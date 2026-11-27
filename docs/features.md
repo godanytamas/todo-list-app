@@ -25,14 +25,19 @@
     link (az alapértelmezett böngészőben nyílik), felsorolás, számozott
     lista, kód (soron belüli és blokk).
   - **Részfeladatok**: a fő feladat mutatja a készültséget (pl. `2/5 · 40%`).
-  - **Címkék**: az új címke elmentődik, legközelebb listából választható.
+  - **Címkék**: csak a hozzáadottak látszanak; gépelés közben felajánlja a
+    korábban elmentett, egyező címkéket.
   - **Sürgős** jelölés (prioritás helyett): piros zászló, és külön
     szegmens az összesítőn.
   - **Ismétlődés** (ütemezett feladat): naponta, hetente (a hét kiválasztott
     napjain), havonta, évente, mindegyik N-enként is (pl. „minden második
     csütörtökön” = 2 hetente, csütörtök). Teljesítéskor automatikusan
     létrejön a következő alkalom.
-  - **Határidő**, opcionális időponttal (emlékeztető).
+  - **Határidő**, opcionális időponttal (emlékeztető). Ha van dátum, csak
+    az látszik (x-szel törölhető, ekkor visszajönnek a Ma / Holnap gombok);
+    az időpont szöveges bevitellel adható meg.
+  - Az adatlap fejlécében a kész pipa, az űrlap alján a törlés gomb van; a
+    sürgős sornál csak a kapcsoló kattintható.
 - **Összesítő** (Summary): keresztnéven köszön a fejlécben, a napi
   cél számlálóval egy sorban (magyarul a név utolsó
   tagja, angolul az első), gyors feladatfelvétel, majd a szegmensek:

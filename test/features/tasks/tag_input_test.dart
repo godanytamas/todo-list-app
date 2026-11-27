@@ -24,8 +24,14 @@ void main() {
       ),
     );
 
+    // Üres mezőnél nincs ajánlás, gépeléskor felajánlja az egyezőket.
+    expect(find.byType(ActionChip), findsNothing);
+    await tester.enterText(find.byType(TextField), 'mu');
+    await tester.pump();
+    expect(find.widgetWithText(ActionChip, 'Otthon'), findsNothing);
     await tester.tap(find.widgetWithText(ActionChip, 'Munka'));
     await tester.pump();
+    expect(find.byType(ActionChip), findsNothing);
     expect(selected, ['Munka']);
     expect(find.widgetWithText(ActionChip, 'Munka'), findsNothing);
 

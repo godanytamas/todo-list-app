@@ -72,7 +72,12 @@ class _NotesEditorState extends State<NotesEditor> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    // A helyőrző ugyanolyan, mint a többi mező hint szövege.
+    final hintStyle = (theme.textTheme.bodyLarge ?? const TextStyle())
+        .copyWith(color: scheme.onSurfaceVariant)
+        .merge(theme.inputDecorationTheme.hintStyle);
     final controller = widget.controller.quillController;
     return Container(
       decoration: BoxDecoration(
@@ -87,6 +92,7 @@ class _NotesEditorState extends State<NotesEditor> {
             controller: controller,
             config: const quill.QuillSimpleToolbarConfig(
               multiRowsDisplay: true,
+              toolbarIconAlignment: WrapAlignment.start,
               showDividers: false,
               showFontFamily: false,
               showFontSize: false,
@@ -132,6 +138,15 @@ class _NotesEditorState extends State<NotesEditor> {
               scrollController: _scroll,
               config: quill.QuillEditorConfig(
                 placeholder: context.l10n.taskNotesHint,
+                customStyles: quill.DefaultStyles(
+                  placeHolder: quill.DefaultTextBlockStyle(
+                    hintStyle,
+                    quill.HorizontalSpacing.zero,
+                    quill.VerticalSpacing.zero,
+                    quill.VerticalSpacing.zero,
+                    null,
+                  ),
+                ),
                 padding: const EdgeInsets.all(14),
                 onLaunchUrl: openExternalLink,
               ),

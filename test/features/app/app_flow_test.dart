@@ -587,4 +587,65 @@ void main() {
     expect(urgent, lessThan(quick));
     expect(find.text('Kenyér'), findsOneWidget);
   });
+
+  testWidgets('feladat adatlap: határidő, kész pipa a fejlécben, törlés alul', (
+    tester,
+  ) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
+    await tester.pumpAndSettle();
+
+    // Új feladat: nincs kész pipa és törlés gomb.
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    final sheet = find.byType(TaskEditorSheet);
+    Finder inSheet(Finder f) => find.descendant(of: sheet, matching: f);
+    expect(inSheet(find.byKey(const Key('taskDoneToggle'))), findsNothing);
+    expect(inSheet(find.byKey(const Key('taskDelete'))), findsNothing);
+
+    // Ma → csak a kiválasztott dátum látszik, x-re visszajönnek a gombok.
+    await tester.tap(inSheet(find.text('Holnap')));
+    await tester.pumpAndSettle();
+    expect(inSheet(find.text('Ma')), findsNothing);
+    final dateChip = inSheet(find.byKey(const Key('dueDateChip')));
+    expect(
+      find.descendant(of: dateChip, matching: find.text('Holnap')),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.descendant(of: dateChip, matching: find.byIcon(Icons.clear)),
+    );
+    await tester.pumpAndSettle();
+    expect(inSheet(find.text('Ma')), findsOneWidget);
+    expect(inSheet(find.text('Holnap')), findsOneWidget);
+
+    // Sürgős: a sor szövegére kattintva nem kapcsol.
+    await tester.tap(inSheet(find.text('Sürgős')));
+    await tester.pump();
+    expect(
+      tester.widget<Switch>(find.byKey(const Key('urgentSwitch'))).value,
+      isFalse,
+    );
+    await tester.tap(find.byKey(const Key('urgentSwitch')));
+    await tester.pump();
+    expect(
+      tester.widget<Switch>(find.byKey(const Key('urgentSwitch'))).value,
+      isTrue,
+    );
+    await tester.tap(find.text('Mégse'));
+    await tester.pumpAndSettle();
+
+    // Meglévő feladat: kész pipa a fejlécben, törlés az űrlap alján.
+    await tester.tap(find.text('Fűnyírás'));
+    await tester.pumpAndSettle();
+    expect(inSheet(find.byKey(const Key('taskDoneToggle'))), findsOneWidget);
+    expect(inSheet(find.byType(CheckboxListTile)), findsNothing);
+    await tester.scrollUntilVisible(
+      inSheet(find.byKey(const Key('taskDelete'))),
+      200,
+      scrollable: inSheet(find.byType(Scrollable)).first,
+    );
+    expect(inSheet(find.byKey(const Key('taskDelete'))), findsOneWidget);
+  });
 }

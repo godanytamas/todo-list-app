@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../domain/tag.dart';
 
-/// Címkék megadása: új címke begépelhető, a korábban elmentettek pedig
-/// egy kattintással kiválaszthatók.
+/// Címkék megadása: csak a hozzáadott címkék látszanak; gépelés közben a
+/// korábban elmentett, egyező címkéket ajánlja fel.
 class TagInput extends StatefulWidget {
   const TagInput({
     super.key,
@@ -55,11 +55,13 @@ class _TagInputState extends State<TagInput> {
   @override
   Widget build(BuildContext context) {
     final query = Tag.keyOf(_controller.text);
-    final suggestions = widget.saved
-        .where((t) => !_selectedKeys.contains(Tag.keyOf(t)))
-        .where((t) => query.isEmpty || Tag.keyOf(t).contains(query))
-        .take(12)
-        .toList();
+    final suggestions = query.isEmpty
+        ? const <String>[]
+        : widget.saved
+              .where((t) => !_selectedKeys.contains(Tag.keyOf(t)))
+              .where((t) => Tag.keyOf(t).contains(query))
+              .take(8)
+              .toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -101,6 +103,7 @@ class _TagInputState extends State<TagInput> {
             children: [
               for (final t in suggestions)
                 ActionChip(
+                  key: ValueKey('tagSuggestion-$t'),
                   label: Text(t),
                   avatar: const Icon(Icons.add, size: 16),
                   onPressed: () => _add(t),

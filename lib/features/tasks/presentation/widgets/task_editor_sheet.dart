@@ -117,6 +117,8 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     final base = _due ?? DateTime.now();
     final picked = await showTimePicker(
       context: context,
+      // Csak szöveges bevitel, óra számlap nélkül.
+      initialEntryMode: TimePickerEntryMode.inputOnly,
       initialTime: _hasTime
           ? TimeOfDay.fromDateTime(base)
           : const TimeOfDay(hour: 9, minute: 0),
@@ -279,9 +281,15 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                 ),
                 if (!_isNew)
                   IconButton(
-                    tooltip: l10n.commonDelete,
-                    onPressed: _delete,
-                    icon: Icon(Icons.delete_outline, color: scheme.error),
+                    key: const Key('taskDoneToggle'),
+                    tooltip: l10n.taskDone,
+                    isSelected: _isDone,
+                    onPressed: () => setState(() => _isDone = !_isDone),
+                    icon: const Icon(Icons.check_circle_outline),
+                    selectedIcon: const Icon(
+                      Icons.check_circle,
+                      color: AppColors.success,
+                    ),
                   ),
               ],
             ),
@@ -305,43 +313,60 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                   value: _location,
                   onChanged: (v) => setState(() => _location = v),
                 ),
-                if (!_isNew) ...[
-                  const SizedBox(height: 4),
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: _isDone,
-                    title: Text(l10n.taskDone),
-                    controlAffinity: ListTileControlAffinity.leading,
-                    onChanged: (v) => setState(() => _isDone = v ?? false),
-                  ),
-                ],
-                const SizedBox(height: 4),
-                SwitchListTile(
-                  key: const Key('urgentSwitch'),
-                  contentPadding: EdgeInsets.zero,
-                  secondary: Icon(
-                    _urgent ? Icons.flag_rounded : Icons.outlined_flag_rounded,
-                    color: _urgent ? AppColors.urgent : null,
-                  ),
-                  title: Text(l10n.taskUrgent),
-                  subtitle: Text(l10n.taskUrgentHint),
-                  value: _urgent,
-                  onChanged: (v) => setState(() => _urgent = v),
+                const SizedBox(height: 16),
+                // Csak maga a kapcsoló kattintható, a sor nem.
+                Row(
+                  children: [
+                    Icon(
+                      _urgent
+                          ? Icons.flag_rounded
+                          : Icons.outlined_flag_rounded,
+                      color: _urgent ? AppColors.urgent : null,
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.taskUrgent,
+                            style: theme.textTheme.bodyLarge,
+                          ),
+                          Text(
+                            l10n.taskUrgentHint,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Switch(
+                      key: const Key('urgentSwitch'),
+                      value: _urgent,
+                      onChanged: (v) => setState(() => _urgent = v),
+                    ),
+                  ],
                 ),
                 _Section(title: l10n.taskDue),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    ActionChip(
-                      label: Text(l10n.taskToday),
-                      onPressed: () => _setQuickDate(0),
-                    ),
-                    ActionChip(
-                      label: Text(l10n.taskTomorrow),
-                      onPressed: () => _setQuickDate(1),
-                    ),
+                    // Ha van dátum, csak az látszik; törlés után visszajönnek
+                    // a gyors gombok.
+                    if (_due == null) ...[
+                      ActionChip(
+                        label: Text(l10n.taskToday),
+                        onPressed: () => _setQuickDate(0),
+                      ),
+                      ActionChip(
+                        label: Text(l10n.taskTomorrow),
+                        onPressed: () => _setQuickDate(1),
+                      ),
+                    ],
                     InputChip(
+                      key: const Key('dueDateChip'),
                       avatar: const Icon(Icons.event_outlined, size: 18),
                       label: Text(
                         _due == null
@@ -446,6 +471,21 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                   ),
                   onSubmitted: (_) => _addSubtask(),
                 ),
+                if (!_isNew) ...[
+                  const SizedBox(height: 24),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      key: const Key('taskDelete'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: scheme.error,
+                      ),
+                      onPressed: _delete,
+                      icon: const Icon(Icons.delete_outline),
+                      label: Text(l10n.taskDeleteTitle),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
