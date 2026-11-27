@@ -24,6 +24,15 @@ firebase login
 dart pub global activate flutterfire_cli
 ```
 
+> **`flutterfire: command not found`?** A `dart pub global` a
+> `~/.pub-cache/bin` mappába telepít, ezt add hozzá a PATH-hoz:
+>
+> ```bash
+> echo 'export PATH="$PATH:$HOME/.pub-cache/bin"' >> ~/.zshrc && source ~/.zshrc
+> ```
+>
+> Vagy futtasd így: `dart pub global run flutterfire_cli:flutterfire configure`.
+
 ## 3. Az app összekötése a projekttel
 
 A projekt gyökerében:
