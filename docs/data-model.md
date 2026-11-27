@@ -41,8 +41,9 @@ Lista törlésekor a listához tartozó feladatok is törlődnek.
 
 | Mező | Típus | Leírás |
 | --- | --- | --- |
-| `projectId`, `listId` | string | hova tartozik |
-| `title`, `notes` | string | cím, jegyzet |
+| `projectId`, `listId` | string | hova tartozik: mappa (mindkettő), közvetlenül a projekt (`listId` üres), Gyors lista (mindkettő üres) |
+| `title`, `notes` | string | cím, jegyzet egyszerű szövegként (kereséshez, előnézethez) |
+| `notesDelta` | string? | a formázott jegyzet Quill Delta JSON-ként |
 | `isDone` | bool | elvégezve |
 | `priority` | string | `none` / `low` / `medium` / `high` / `critical` |
 | `dueDate` | timestamp? | határidő / emlékeztető időpont |

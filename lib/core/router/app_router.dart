@@ -7,12 +7,12 @@ import '../../features/auth/presentation/register_screen.dart';
 import '../../features/auth/presentation/sign_in_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/navigation/presentation/app_shell.dart';
-import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/projects/presentation/project_detail_screen.dart';
 import '../../features/projects/presentation/projects_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/tasks/presentation/list_detail_screen.dart';
 import '../providers/firebase_providers.dart';
+import '../widgets/breakpoints.dart';
 import '../widgets/splash_screen.dart';
 
 abstract final class AppRoutes {
@@ -23,7 +23,6 @@ abstract final class AppRoutes {
   static const home = '/home';
   static const projects = '/projects';
   static const settings = '/settings';
-  static const profile = '/settings/profile';
 
   static String project(String id) => '/projects/$id';
   static String list(String projectId, String listId) =>
@@ -112,9 +111,25 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               child: const SettingsScreen(),
             ),
             routes: [
+              // Széles képernyőn a beállítások oldala helyben cserélődik,
+              // keskenyen új oldalként nyílik (vissza gombbal).
               GoRoute(
-                path: 'profile',
-                builder: (_, _) => const ProfileScreen(),
+                path: ':section',
+                redirect: (_, state) =>
+                    SettingsSection.tryParse(state.pathParameters['section']) ==
+                        null
+                    ? AppRoutes.settings
+                    : null,
+                pageBuilder: (context, state) {
+                  final child = SettingsScreen(
+                    section: SettingsSection.tryParse(
+                      state.pathParameters['section'],
+                    ),
+                  );
+                  return Breakpoints.isWide(context)
+                      ? NoTransitionPage(key: state.pageKey, child: child)
+                      : MaterialPage(key: state.pageKey, child: child);
+                },
               ),
             ],
           ),

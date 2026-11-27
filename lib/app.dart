@@ -2,12 +2,15 @@ import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
+import 'package:flutter_quill/flutter_quill.dart'
+    show FlutterQuillLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/l10n/l10n.dart';
 import 'core/router/app_router.dart';
+import 'core/settings/app_preferences.dart';
 import 'core/theme/app_theme.dart';
 
 class TodoApp extends ConsumerWidget {
@@ -21,6 +24,7 @@ class TodoApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
+      themeMode: ref.watch(themeModeProvider),
       routerConfig: router,
       // A nyelv a rendszer beállítását követi (magyar vagy angol, egyébként
       // angol).
@@ -30,6 +34,7 @@ class TodoApp extends ConsumerWidget {
         GlobalMaterialLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
+        FlutterQuillLocalizations.delegate,
       ],
       builder: (context, child) {
         // A dátumformázás (intl) a felület nyelvét követi.

@@ -13,16 +13,17 @@ lib/
     l10n/                   `context.l10n` segéd a fordításokhoz
     router/                 útvonalak és bejelentkezés-védelem (go_router)
     theme/                  világos/sötét téma
-    utils/                  dátumkezelés
+    settings/               eszközön tárolt beállítások (téma; shared_preferences)
+    utils/                  dátumkezelés, nevek
     widgets/                közös UI: keret (navigáció), dialógusok, üres állapot
   features/
     auth/                   bejelentkezés, regisztráció, elfelejtett jelszó
-    profile/                profil (név, email, jelszó)
+    profile/                profil (név, email, jelszó); a beállításokban jelenik meg
     projects/               projektek és listák
     tasks/                  feladatok, részfeladatok, címkék, prioritás
-    home/                   főoldal (mai, közelgő, kritikus)
+    home/                   összesítő (gyors lista, mai, közelgő, kritikus)
     navigation/             keret és oldalmenü (Összesítő, Projektek, Beállítások)
-    settings/               beállítások (Profilom)
+    settings/               beállítások (Profilom, Megjelenés, Névjegy)
 packages/
   firebase_kit/             újrafelhasználható Firebase könyvtár
 docs/                       dokumentáció

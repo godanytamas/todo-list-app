@@ -166,30 +166,30 @@ class AppLocalizationsHu extends AppLocalizations {
       'Ez a projekt archivált. A feladatai nem jelennek meg a főoldalon.';
 
   @override
-  String get listsEmpty => 'Még nincs lista';
+  String get listsEmpty => 'Még nincs mappa';
 
   @override
-  String get listsEmptyMessage => 'Hozz létre egy listát a feladatoknak.';
+  String get listsEmptyMessage => 'Hozz létre egy mappát a feladatoknak.';
 
   @override
-  String get listNew => 'Új lista';
+  String get listNew => 'Új mappa';
 
   @override
-  String get listNameHint => 'Lista neve';
+  String get listNameHint => 'Mappa neve';
 
   @override
-  String get listRenameTitle => 'Lista átnevezése';
+  String get listRenameTitle => 'Mappa átnevezése';
 
   @override
-  String get listDeleteTitle => 'Lista törlése';
+  String get listDeleteTitle => 'Mappa törlése';
 
   @override
   String listDeleteMessage(String name) {
-    return 'A(z) „$name” lista és az összes feladata törlődik. Ez nem vonható vissza.';
+    return 'A(z) „$name” mappa és az összes feladata törlődik. Ez nem vonható vissza.';
   }
 
   @override
-  String get listEmpty => 'Üres lista';
+  String get listEmpty => 'Üres mappa';
 
   @override
   String get listEmptyMessage => 'Adj hozzá egy feladatot vagy emlékeztetőt.';
@@ -477,4 +477,66 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get profileEmailVerifiedCheck => 'Már megerősítettem';
+
+  @override
+  String get settingsAppearance => 'Megjelenés';
+
+  @override
+  String get settingsAbout => 'Névjegy';
+
+  @override
+  String get themeTitle => 'Téma';
+
+  @override
+  String get themeSystem => 'Rendszer';
+
+  @override
+  String get themeSystemHint => 'Az eszköz beállítását követi';
+
+  @override
+  String get themeLight => 'Világos';
+
+  @override
+  String get themeDark => 'Sötét';
+
+  @override
+  String aboutVersion(String version) {
+    return 'Verzió: $version';
+  }
+
+  @override
+  String get aboutDescription =>
+      'Letisztult feladatkezelő projektekkel, mappákkal, részfeladatokkal és címkékkel, minden eszközödön szinkronban.';
+
+  @override
+  String get aboutLicenses => 'Nyílt forráskódú licencek';
+
+  @override
+  String aboutCopyright(String year) {
+    return '© $year Godány Tamás';
+  }
+
+  @override
+  String get quickList => 'Gyors lista';
+
+  @override
+  String get quickListEmpty => 'Nincs projekt nélküli feladat.';
+
+  @override
+  String get taskLocation => 'Hely';
+
+  @override
+  String get taskLocationQuick => 'Gyors lista (projekt nélkül)';
+
+  @override
+  String get projectFolders => 'Mappák';
+
+  @override
+  String get projectTasks => 'Feladatok';
+
+  @override
+  String get projectTasksEmpty => 'Még nincs feladat közvetlenül a projektben.';
+
+  @override
+  String get taskHasNotes => 'Jegyzet';
 }

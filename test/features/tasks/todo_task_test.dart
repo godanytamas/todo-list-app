@@ -32,13 +32,13 @@ void main() {
   test('lejárt: dátum nélküli időpont csak másnaptól lejárt', () {
     final now = DateTime(2026, 11, 27, 15);
     TodoTask t(DateTime d, {bool time = false}) => TodoTask(
-          id: '1',
-          projectId: 'p',
-          listId: 'l',
-          title: 'x',
-          dueDate: d,
-          hasDueTime: time,
-        );
+      id: '1',
+      projectId: 'p',
+      listId: 'l',
+      title: 'x',
+      dueDate: d,
+      hasDueTime: time,
+    );
     expect(t(DateTime(2026, 11, 27)).isOverdue(now), isFalse);
     expect(t(DateTime(2026, 11, 26)).isOverdue(now), isTrue);
     expect(t(DateTime(2026, 11, 27, 14), time: true).isOverdue(now), isTrue);

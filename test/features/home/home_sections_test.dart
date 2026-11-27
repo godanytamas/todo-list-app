@@ -4,13 +4,13 @@ import 'package:alpha_todo/features/tasks/domain/priority.dart';
 import 'package:alpha_todo/features/tasks/domain/todo_task.dart';
 
 TodoTask _t(String id, {DateTime? due, Priority p = Priority.none}) => TodoTask(
-      id: id,
-      projectId: 'p',
-      listId: 'l',
-      title: id,
-      dueDate: due,
-      priority: p,
-    );
+  id: id,
+  projectId: 'p',
+  listId: 'l',
+  title: id,
+  dueDate: due,
+  priority: p,
+);
 
 void main() {
   final now = DateTime(2026, 11, 27, 12);

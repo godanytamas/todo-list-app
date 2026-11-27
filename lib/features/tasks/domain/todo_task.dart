@@ -1,7 +1,11 @@
 import 'priority.dart';
 import 'subtask.dart';
 
-/// Feladat vagy emlékeztető egy listában.
+/// Feladat vagy emlékeztető.
+///
+/// Helye: egy projekt mappája (`projectId` + `listId`), közvetlenül egy
+/// projekt (`listId` üres), vagy projekt nélkül a gyors listán (mindkettő
+/// üres).
 class TodoTask {
   const TodoTask({
     required this.id,
@@ -9,6 +13,7 @@ class TodoTask {
     required this.listId,
     required this.title,
     this.notes = '',
+    this.notesDelta,
     this.isDone = false,
     this.priority = Priority.none,
     this.dueDate,
@@ -23,7 +28,15 @@ class TodoTask {
   final String projectId;
   final String listId;
   final String title;
+
+  /// A jegyzet egyszerű szövegként (kereséshez, előnézethez).
   final String notes;
+
+  /// A formázott jegyzet (Quill Delta JSON), ha van.
+  final String? notesDelta;
+
+  /// Projekt nélküli (gyors listás) feladat.
+  bool get isQuick => projectId.isEmpty;
   final bool isDone;
   final Priority priority;
 
@@ -57,8 +70,11 @@ class TodoTask {
   }
 
   TodoTask copyWith({
+    String? projectId,
+    String? listId,
     String? title,
     String? notes,
+    String? Function()? notesDelta,
     bool? isDone,
     Priority? priority,
     DateTime? Function()? dueDate,
@@ -68,10 +84,11 @@ class TodoTask {
     DateTime? Function()? completedAt,
   }) => TodoTask(
     id: id,
-    projectId: projectId,
-    listId: listId,
+    projectId: projectId ?? this.projectId,
+    listId: listId ?? this.listId,
     title: title ?? this.title,
     notes: notes ?? this.notes,
+    notesDelta: notesDelta != null ? notesDelta() : this.notesDelta,
     isDone: isDone ?? this.isDone,
     priority: priority ?? this.priority,
     dueDate: dueDate != null ? dueDate() : this.dueDate,

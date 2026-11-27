@@ -84,13 +84,13 @@
   "projectRestoredSnack": "Project restored",
   "projectNotFound": "Project not found",
   "projectArchivedBanner": "This project is archived. Its tasks are hidden from the home page.",
-  "listsEmpty": "No lists yet",
-  "listsEmptyMessage": "Create a list for your tasks.",
-  "listNew": "New list",
-  "listNameHint": "List name",
-  "listRenameTitle": "Rename list",
-  "listDeleteTitle": "Delete list",
-  "listDeleteMessage": "The list “{name}” and all of its tasks will be deleted. This cannot be undone.",
+  "listsEmpty": "No folders yet",
+  "listsEmptyMessage": "Create a folder for your tasks.",
+  "listNew": "New folder",
+  "listNameHint": "Folder name",
+  "listRenameTitle": "Rename folder",
+  "listDeleteTitle": "Delete folder",
+  "listDeleteMessage": "The folder “{name}” and all of its tasks will be deleted. This cannot be undone.",
   "@listDeleteMessage": {
     "placeholders": {
       "name": {
@@ -98,7 +98,7 @@
       }
     }
   },
-  "listEmpty": "Empty list",
+  "listEmpty": "Empty folder",
   "listEmptyMessage": "Add a task or a reminder.",
   "listAllDone": "All tasks done! 🎉",
   "listCompletedSection": "Completed tasks ({count})",
@@ -216,5 +216,38 @@
   "profileCurrentPassword": "Current password",
   "profileSignOut": "Sign out",
   "profileSignOutConfirm": "Are you sure you want to sign out?",
-  "profileEmailVerifiedCheck": "I have confirmed it"
+  "profileEmailVerifiedCheck": "I have confirmed it",
+  "settingsAppearance": "Appearance",
+  "settingsAbout": "About",
+  "themeTitle": "Theme",
+  "themeSystem": "System",
+  "themeSystemHint": "Follows your device settings",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "aboutVersion": "Version {version}",
+  "@aboutVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutDescription": "A clean task manager with projects, folders, subtasks and tags, in sync on all your devices.",
+  "aboutLicenses": "Open source licenses",
+  "aboutCopyright": "© {year} Godány Tamás",
+  "@aboutCopyright": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "quickList": "Quick list",
+  "quickListEmpty": "No tasks without a project.",
+  "taskLocation": "Location",
+  "taskLocationQuick": "Quick list (no project)",
+  "projectFolders": "Folders",
+  "projectTasks": "Tasks",
+  "projectTasksEmpty": "No tasks directly in this project yet.",
+  "taskHasNotes": "Notes"
 }

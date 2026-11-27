@@ -12,6 +12,7 @@ class HomeSections {
     required this.today,
     required this.upcoming,
     required this.critical,
+    required this.quick,
   });
 
   /// Mai és lejárt feladatok.
@@ -22,6 +23,9 @@ class HomeSections {
 
   /// Kritikus prioritású nyitott feladatok, határidőtől függetlenül.
   final List<TodoTask> critical;
+
+  /// Projekt nélküli feladatok (gyors lista).
+  final List<TodoTask> quick;
 
   static const upcomingDays = 7;
 
@@ -34,7 +38,9 @@ class HomeSections {
     final today = <TodoTask>[];
     final upcoming = <TodoTask>[];
     final critical = <TodoTask>[];
+    final quick = <TodoTask>[];
     for (final t in open) {
+      if (t.isQuick) quick.add(t);
       final due = t.dueDate;
       if (due != null) {
         if (!due.isAfter(endToday)) {
@@ -48,7 +54,13 @@ class HomeSections {
     today.sort(TaskSorting.byDue);
     upcoming.sort(TaskSorting.byDue);
     critical.sort(TaskSorting.byDue);
-    return HomeSections(today: today, upcoming: upcoming, critical: critical);
+    quick.sort(TaskSorting.compareIgnoringDone);
+    return HomeSections(
+      today: today,
+      upcoming: upcoming,
+      critical: critical,
+      quick: quick,
+    );
   }
 }
 

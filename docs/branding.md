@@ -8,11 +8,12 @@ Forrásfájlok: [`store/logo/`](../store/logo/)
 | --- | --- |
 | `logo.svg` / `logo.png` | lekerekített logó (store, web, Windows, az appon belül) |
 | `icon_square.*` | teli négyzetes ikon (iOS, Android legacy). Az iOS maga kerekít. |
-| `icon_macos.*` | macOS ikon (Big Sur stílus: margó + árnyék) |
-| `icon_foreground.*` | Android adaptív ikon előtere (háttér: `#6A64F3`) |
+| `icon_macos.*` | macOS ikon (margóval) |
+| `icon_foreground.*` | Android adaptív ikon előtere (háttér: `#6366F1`) |
 
 A motívum egy „α”, amelynek a farka pipába fut ki: *Alpha* + *ToDo*.
-Színek: `#5B7CFA` → `#7B4DEB` átmenet.
+Flat design: egyszínű `#6366F1` háttér, fehér jel, átmenet, fény és
+árnyék nélkül. A store képek háttere is ez a szín.
 
 Az appon belül a `assets/branding/logo.png` jelenik meg (oldalmenü,
 bejelentkezés) az `AppLogo` widgeten keresztül.

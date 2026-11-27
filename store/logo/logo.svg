@@ -1,17 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#5B7CFA"/>
-      <stop offset="1" stop-color="#7B4DEB"/>
-    </linearGradient>
-    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.18"/>
-      <stop offset="0.55" stop-color="#FFFFFF" stop-opacity="0"/>
-    </linearGradient>
-  </defs>
-  <rect width="1024" height="1024" rx="232" fill="url(#bg)"/>
-  <rect width="1024" height="1024" rx="232" fill="url(#shine)"/>
-  <!-- alfa hurok, amelynek a farka pipába fut ki -->
-  <path transform="translate(-48 0)" d="M 646 336 C 632 410, 615 465, 592 525 C 556 628, 505 684, 440 684 C 338 684, 274 604, 274 510 C 274 416, 338 336, 440 336 C 520 336, 568 410, 600 494 L 694 690 L 862 360"
-        fill="none" stroke="#FFFFFF" stroke-width="88" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Flat: egyszínű háttér, alfa hurok, amelynek a farka pipába fut ki -->
+  <rect width="1024" height="1024" rx="232" fill="#6366F1"/>
+  <path transform="translate(-48 0)" d="M 646 336 C 632 410, 615 465, 592 525 C 556 628, 505 684, 440 684 C 338 684, 274 604, 274 510 C 274 416, 338 336, 440 336 C 520 336, 568 410, 600 494 L 694 690 L 862 360" fill="none" stroke="#FFFFFF" stroke-width="88" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

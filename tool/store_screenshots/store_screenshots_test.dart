@@ -5,11 +5,13 @@
 //
 // A nyers képek: store/screenshots/raw/<nyelv>/<eszköz>/NN_nev.png
 // Részletek: docs/branding.md
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:alpha_todo/app.dart';
 import 'package:alpha_todo/core/providers/firebase_providers.dart';
 import 'package:alpha_todo/core/router/app_router.dart';
+import 'package:alpha_todo/core/settings/app_preferences.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_kit/firebase_kit.dart';
 import 'package:flutter/foundation.dart';
@@ -18,6 +20,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const _fontDir = 'tool/store_screenshots/fonts';
 
@@ -41,9 +44,15 @@ Future<void> _loadFonts() async {
   }
   final root = Platform.environment['FLUTTER_ROOT']!;
   final icons = FontLoader('MaterialIcons')
-    ..addFont(Future.value(ByteData.view(File(
-      '$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
-    ).readAsBytesSync().buffer)));
+    ..addFont(
+      Future.value(
+        ByteData.view(
+          File(
+            '$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+          ).readAsBytesSync().buffer,
+        ),
+      ),
+    );
   await icons.load();
 }
 
@@ -59,12 +68,27 @@ const _devices = [
   _Device('iphone_6.7', Size(430, 932), 3, TargetPlatform.iOS), // 1290x2796
   _Device('ipad_12.9', Size(1024, 1366), 2, TargetPlatform.iOS), // 2048x2732
   _Device('mac', Size(1440, 900), 2, TargetPlatform.macOS), // 2880x1800
-  _Device('android_phone', Size(360, 640), 3, TargetPlatform.android), // 1080x1920
+  _Device(
+    'android_phone',
+    Size(360, 640),
+    3,
+    TargetPlatform.android,
+  ), // 1080x1920
 ];
 
 Map<String, dynamic> _data(String lang) => lang == 'hu'
     ? {
-        'name': 'Anna',
+        'name': 'Kovács Anna',
+        'quick': ['Gyógyszertár munka után', 'Visszahívni Pétert'],
+        'notes': [
+          'Kiadás 2.4',
+          'Nézd át a ',
+          'változásnaplót',
+          ' és a ',
+          'kiadási oldalt',
+          'Képernyőképek frissítése',
+          'Fordítások ellenőrzése',
+        ],
         'projects': [
           ['work', 'Munka', 0xFF4F6BED, 'work'],
           ['home', 'Otthon', 0xFF22A06B, 'home'],
@@ -79,20 +103,113 @@ Map<String, dynamic> _data(String lang) => lang == 'hu'
           ['pack', 'trip', 'Csomagolás'],
         ],
         'tasks': [
-          ['t1', 'sprint', 'Kiadási jegyzet véglegesítése', 'critical', 0, ['kiadás'], ['Changelog', 'Képernyőképek', 'Fordítások', 'Jóváhagyás'], 2, 18],
-          ['t2', 'sprint', 'Bejelentkezési hiba javítása', 'high', 0, ['bug'], [], 0, 20],
-          ['t3', 'sprint', 'Kódátnézés: szinkron modul', 'medium', 1, ['review'], ['Firestore réteg', 'Tesztek'], 1, null],
-          ['t4', 'sprint', 'Dokumentáció frissítése', 'low', 3, [], [], 0, null],
-          ['t5', 'meet', 'Heti egyeztetés a csapattal', 'none', 0, ['meeting'], [], 0, 19],
+          [
+            't1',
+            'sprint',
+            'Kiadási jegyzet véglegesítése',
+            'critical',
+            0,
+            ['kiadás'],
+            ['Changelog', 'Képernyőképek', 'Fordítások', 'Jóváhagyás'],
+            2,
+            18,
+          ],
+          [
+            't2',
+            'sprint',
+            'Bejelentkezési hiba javítása',
+            'high',
+            0,
+            ['bug'],
+            [],
+            0,
+            20,
+          ],
+          [
+            't3',
+            'sprint',
+            'Kódátnézés: szinkron modul',
+            'medium',
+            1,
+            ['review'],
+            ['Firestore réteg', 'Tesztek'],
+            1,
+            null,
+          ],
+          [
+            't4',
+            'sprint',
+            'Dokumentáció frissítése',
+            'low',
+            3,
+            [],
+            [],
+            0,
+            null,
+          ],
+          [
+            't5',
+            'meet',
+            'Heti egyeztetés a csapattal',
+            'none',
+            0,
+            ['meeting'],
+            [],
+            0,
+            19,
+          ],
           ['t6', 'shop', 'Tej, kenyér, gyümölcs', 'none', 0, [], [], 0, null],
-          ['t7', 'reno', 'Festék kiválasztása a nappaliba', 'medium', 4, ['otthon'], ['Színminták', 'Árajánlat'], 1, null],
-          ['t8', 'pack', 'Útlevél ellenőrzése', 'critical', 2, ['utazás'], [], 0, null],
-          ['t9', 'pack', 'Szállás visszaigazolása', 'high', 5, ['utazás'], [], 0, null],
+          [
+            't7',
+            'reno',
+            'Festék kiválasztása a nappaliba',
+            'medium',
+            4,
+            ['otthon'],
+            ['Színminták', 'Árajánlat'],
+            1,
+            null,
+          ],
+          [
+            't8',
+            'pack',
+            'Útlevél ellenőrzése',
+            'critical',
+            2,
+            ['utazás'],
+            [],
+            0,
+            null,
+          ],
+          [
+            't9',
+            'pack',
+            'Szállás visszaigazolása',
+            'high',
+            5,
+            ['utazás'],
+            [],
+            0,
+            null,
+          ],
         ],
-        'done': [['d1', 'sprint', 'Tervezési megbeszélés'], ['d2', 'sprint', 'Ikonok exportálása']],
+        'done': [
+          ['d1', 'sprint', 'Tervezési megbeszélés'],
+          ['d2', 'sprint', 'Ikonok exportálása'],
+        ],
       }
     : {
-        'name': 'Anna',
+        'name': 'Anna Smith',
+        'quick': ['Pharmacy after work', 'Call Peter back'],
+        'notes': [
+          'Release 2.4',
+          'Check the ',
+          'changelog',
+          ' and the ',
+          'release page',
+          'Update screenshots',
+          'Review translations',
+        ],
         'projects': [
           ['work', 'Work', 0xFF4F6BED, 'work'],
           ['home', 'Home', 0xFF22A06B, 'home'],
@@ -107,18 +224,121 @@ Map<String, dynamic> _data(String lang) => lang == 'hu'
           ['pack', 'trip', 'Packing'],
         ],
         'tasks': [
-          ['t1', 'sprint', 'Finalize release notes', 'critical', 0, ['release'], ['Changelog', 'Screenshots', 'Translations', 'Sign-off'], 2, 18],
-          ['t2', 'sprint', 'Fix sign-in bug', 'high', 0, ['bug'], [], 0, 20],
-          ['t3', 'sprint', 'Code review: sync module', 'medium', 1, ['review'], ['Firestore layer', 'Tests'], 1, null],
+          [
+            't1',
+            'sprint',
+            'Finalize release notes',
+            'critical',
+            0,
+            ['release'],
+            ['Changelog', 'Screenshots', 'Translations', 'Sign-off'],
+            2,
+            18,
+          ],
+          [
+            't2',
+            'sprint',
+            'Fix sign-in bug',
+            'high',
+            0,
+            ['bug'],
+            [],
+            0,
+            20,
+          ],
+          [
+            't3',
+            'sprint',
+            'Code review: sync module',
+            'medium',
+            1,
+            ['review'],
+            ['Firestore layer', 'Tests'],
+            1,
+            null,
+          ],
           ['t4', 'sprint', 'Update documentation', 'low', 3, [], [], 0, null],
-          ['t5', 'meet', 'Weekly team sync', 'none', 0, ['meeting'], [], 0, 19],
+          [
+            't5',
+            'meet',
+            'Weekly team sync',
+            'none',
+            0,
+            ['meeting'],
+            [],
+            0,
+            19,
+          ],
           ['t6', 'shop', 'Milk, bread, fruit', 'none', 0, [], [], 0, null],
-          ['t7', 'reno', 'Pick paint for the living room', 'medium', 4, ['home'], ['Color samples', 'Quote'], 1, null],
-          ['t8', 'pack', 'Check passport', 'critical', 2, ['travel'], [], 0, null],
-          ['t9', 'pack', 'Confirm accommodation', 'high', 5, ['travel'], [], 0, null],
+          [
+            't7',
+            'reno',
+            'Pick paint for the living room',
+            'medium',
+            4,
+            ['home'],
+            ['Color samples', 'Quote'],
+            1,
+            null,
+          ],
+          [
+            't8',
+            'pack',
+            'Check passport',
+            'critical',
+            2,
+            ['travel'],
+            [],
+            0,
+            null,
+          ],
+          [
+            't9',
+            'pack',
+            'Confirm accommodation',
+            'high',
+            5,
+            ['travel'],
+            [],
+            0,
+            null,
+          ],
         ],
-        'done': [['d1', 'sprint', 'Planning meeting'], ['d2', 'sprint', 'Export icons']],
+        'done': [
+          ['d1', 'sprint', 'Planning meeting'],
+          ['d2', 'sprint', 'Export icons'],
+        ],
       };
+
+/// Formázott jegyzet (Quill Delta) a kiemelt feladathoz.
+String _notesDelta(List n) => jsonEncode([
+  {'insert': n[0]},
+  {
+    'insert': '\n',
+    'attributes': {'header': 3},
+  },
+  {'insert': n[1]},
+  {
+    'insert': n[2],
+    'attributes': {'bold': true},
+  },
+  {'insert': n[3]},
+  {
+    'insert': n[4],
+    'attributes': {'link': 'https://example.com'},
+  },
+  {'insert': '.\n'},
+  {'insert': n[5]},
+  {
+    'insert': '\n',
+    'attributes': {'list': 'bullet'},
+  },
+  {'insert': n[6]},
+  {
+    'insert': '\n',
+    'attributes': {'list': 'bullet'},
+  },
+]);
 
 Future<FakeFirebaseFirestore> _seed(String lang) async {
   final d = _data(lang);
@@ -156,7 +376,8 @@ Future<FakeFirebaseFirestore> _seed(String lang) async {
       'projectId': listProject[t[1]],
       'listId': t[1],
       'title': t[2],
-      'notes': '',
+      'notes': t[0] == 't1' ? (d['notes'] as List).join(' ') : '',
+      if (t[0] == 't1') 'notesDelta': _notesDelta(d['notes'] as List),
       'isDone': false,
       'priority': t[3],
       'dueDate': hour == null ? day : day.add(Duration(hours: hour)),
@@ -179,6 +400,19 @@ Future<FakeFirebaseFirestore> _seed(String lang) async {
       'tags': <String>[],
       'subtasks': <Map<String, dynamic>>[],
       'createdAt': today,
+    });
+  }
+  final quick = d['quick'] as List;
+  for (var q = 0; q < quick.length; q++) {
+    await root.collection('tasks').doc('q$q').set({
+      'projectId': '',
+      'listId': '',
+      'title': quick[q],
+      'isDone': false,
+      'priority': q == 0 ? 'medium' : 'none',
+      'tags': <String>[],
+      'subtasks': <Map<String, dynamic>>[],
+      'createdAt': today.add(Duration(minutes: i++)),
     });
   }
   for (final tag in tags) {
@@ -205,6 +439,9 @@ void main() {
         addTearDown(tester.platformDispatcher.clearLocalesTestValue);
 
         final db = await _seed(lang);
+        // ignore: invalid_use_of_visible_for_testing_member
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
         final user = AuthUser(
           uid: 'u1',
           email: 'anna@example.com',
@@ -215,6 +452,7 @@ void main() {
           ProviderScope(
             overrides: [
               authStateProvider.overrideWith((ref) => Stream.value(user)),
+              sharedPreferencesProvider.overrideWithValue(prefs),
               userStoreProvider.overrideWithValue(
                 UserScopedStore(uid: 'u1', firestore: db),
               ),
@@ -244,9 +482,13 @@ void main() {
         await shot('02_list');
 
         // 3. Feladat szerkesztése
-        await tester.tap(find.text(
-          lang == 'hu' ? 'Kiadási jegyzet véglegesítése' : 'Finalize release notes',
-        ));
+        await tester.tap(
+          find.text(
+            lang == 'hu'
+                ? 'Kiadási jegyzet véglegesítése'
+                : 'Finalize release notes',
+          ),
+        );
         await shot('03_task');
         await tester.tapAt(const Offset(5, 5));
         await tester.pumpAndSettle();

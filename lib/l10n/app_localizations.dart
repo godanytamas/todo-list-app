@@ -377,49 +377,49 @@ abstract class AppLocalizations {
   /// No description provided for @listsEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No lists yet'**
+  /// **'No folders yet'**
   String get listsEmpty;
 
   /// No description provided for @listsEmptyMessage.
   ///
   /// In en, this message translates to:
-  /// **'Create a list for your tasks.'**
+  /// **'Create a folder for your tasks.'**
   String get listsEmptyMessage;
 
   /// No description provided for @listNew.
   ///
   /// In en, this message translates to:
-  /// **'New list'**
+  /// **'New folder'**
   String get listNew;
 
   /// No description provided for @listNameHint.
   ///
   /// In en, this message translates to:
-  /// **'List name'**
+  /// **'Folder name'**
   String get listNameHint;
 
   /// No description provided for @listRenameTitle.
   ///
   /// In en, this message translates to:
-  /// **'Rename list'**
+  /// **'Rename folder'**
   String get listRenameTitle;
 
   /// No description provided for @listDeleteTitle.
   ///
   /// In en, this message translates to:
-  /// **'Delete list'**
+  /// **'Delete folder'**
   String get listDeleteTitle;
 
   /// No description provided for @listDeleteMessage.
   ///
   /// In en, this message translates to:
-  /// **'The list “{name}” and all of its tasks will be deleted. This cannot be undone.'**
+  /// **'The folder “{name}” and all of its tasks will be deleted. This cannot be undone.'**
   String listDeleteMessage(String name);
 
   /// No description provided for @listEmpty.
   ///
   /// In en, this message translates to:
-  /// **'Empty list'**
+  /// **'Empty folder'**
   String get listEmpty;
 
   /// No description provided for @listEmptyMessage.
@@ -967,6 +967,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'I have confirmed it'**
   String get profileEmailVerifiedCheck;
+
+  /// No description provided for @settingsAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get settingsAppearance;
+
+  /// No description provided for @settingsAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get settingsAbout;
+
+  /// No description provided for @themeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get themeTitle;
+
+  /// No description provided for @themeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get themeSystem;
+
+  /// No description provided for @themeSystemHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Follows your device settings'**
+  String get themeSystemHint;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeDark;
+
+  /// No description provided for @aboutVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String aboutVersion(String version);
+
+  /// No description provided for @aboutDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'A clean task manager with projects, folders, subtasks and tags, in sync on all your devices.'**
+  String get aboutDescription;
+
+  /// No description provided for @aboutLicenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Open source licenses'**
+  String get aboutLicenses;
+
+  /// No description provided for @aboutCopyright.
+  ///
+  /// In en, this message translates to:
+  /// **'© {year} Godány Tamás'**
+  String aboutCopyright(String year);
+
+  /// No description provided for @quickList.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick list'**
+  String get quickList;
+
+  /// No description provided for @quickListEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No tasks without a project.'**
+  String get quickListEmpty;
+
+  /// No description provided for @taskLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get taskLocation;
+
+  /// No description provided for @taskLocationQuick.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick list (no project)'**
+  String get taskLocationQuick;
+
+  /// No description provided for @projectFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders'**
+  String get projectFolders;
+
+  /// No description provided for @projectTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks'**
+  String get projectTasks;
+
+  /// No description provided for @projectTasksEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No tasks directly in this project yet.'**
+  String get projectTasksEmpty;
+
+  /// No description provided for @taskHasNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get taskHasNotes;
 }
 
 class _AppLocalizationsDelegate

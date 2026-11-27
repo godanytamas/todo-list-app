@@ -21,6 +21,15 @@ class TasksRepository {
   Stream<List<TodoTask>> watchByList(String listId) =>
       _col.watchAll(query: (q) => q.where('listId', isEqualTo: listId));
 
+  /// A projekt közvetlen (mappán kívüli) feladatai.
+  Stream<List<TodoTask>> watchDirectInProject(String projectId) => _col
+      .watchAll(query: (q) => q.where('projectId', isEqualTo: projectId))
+      .map((tasks) => tasks.where((t) => t.listId.isEmpty).toList());
+
+  /// A projekt nélküli (gyors listás) feladatok.
+  Stream<List<TodoTask>> watchQuick() =>
+      _col.watchAll(query: (q) => q.where('projectId', isEqualTo: ''));
+
   /// Az összes nyitott feladat (a nyitólap nézeteihez).
   Stream<List<TodoTask>> watchOpen() =>
       _col.watchAll(query: (q) => q.where('isDone', isEqualTo: false));
@@ -54,6 +63,7 @@ class TasksRepository {
     'listId': t.listId,
     'title': t.title,
     'notes': t.notes,
+    'notesDelta': t.notesDelta,
     'isDone': t.isDone,
     'priority': t.priority.name,
     'dueDate': FirestoreConverters.fromDateTime(t.dueDate),
@@ -74,6 +84,7 @@ class TasksRepository {
     listId: d['listId'] as String? ?? '',
     title: d['title'] as String? ?? '',
     notes: d['notes'] as String? ?? '',
+    notesDelta: d['notesDelta'] as String?,
     isDone: d['isDone'] as bool? ?? false,
     priority: Priority.fromName(d['priority']),
     dueDate: FirestoreConverters.toDateTime(d['dueDate']),

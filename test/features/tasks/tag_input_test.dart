@@ -4,8 +4,9 @@ import 'package:alpha_todo/core/l10n/l10n.dart';
 import 'package:alpha_todo/features/tasks/presentation/widgets/tag_input.dart';
 
 void main() {
-  testWidgets('elmentett címke kiválasztható, duplikátum nem kerül be',
-      (tester) async {
+  testWidgets('elmentett címke kiválasztható, duplikátum nem kerül be', (
+    tester,
+  ) async {
     var selected = <String>[];
     await tester.pumpWidget(
       MaterialApp(

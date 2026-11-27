@@ -6,17 +6,20 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
-import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../navigation/presentation/app_shell.dart';
 import '../../tasks/application/tasks_providers.dart';
+import '../../tasks/presentation/widgets/task_editor_sheet.dart';
+import '../../tasks/presentation/widgets/task_list_view.dart';
 import '../application/projects_providers.dart';
 import '../domain/project.dart';
 import '../domain/project_list.dart';
 import 'widgets/project_appearance.dart';
 import 'widgets/project_editor_dialog.dart';
 
+/// Projekt: felül a mappák egymás mellett, alattuk a közvetlenül a
+/// projektbe felvett feladatok.
 class ProjectDetailScreen extends ConsumerWidget {
   const ProjectDetailScreen({super.key, required this.projectId});
 
@@ -51,23 +54,11 @@ class ProjectDetailScreen extends ConsumerWidget {
     if (!p.archived) context.go(AppRoutes.projects);
   }
 
-  Future<void> _addList(BuildContext context, WidgetRef ref) async {
-    final name = await showTextInputDialog(
-      context,
-      title: context.l10n.listNew,
-      hint: context.l10n.listNameHint,
-      confirmLabel: context.l10n.commonCreate,
-    );
-    if (name == null) return;
-    ref.read(listsRepositoryProvider).create(projectId: projectId, name: name);
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final project = ref.watch(projectProvider(projectId));
-    final lists = ref.watch(projectListsProvider(projectId));
-    final counts = ref.watch(openCountsProvider).byList;
     final l10n = context.l10n;
+    final theme = Theme.of(context);
 
     if (project == null) {
       return Scaffold(
@@ -77,6 +68,15 @@ class ProjectDetailScreen extends ConsumerWidget {
             : EmptyState(icon: Icons.search_off, title: l10n.projectNotFound),
       );
     }
+
+    final lists = ref.watch(projectListsProvider(projectId)).value ?? const [];
+    final counts = ref.watch(openCountsProvider).byList;
+    final color = Color(project.colorValue);
+
+    Widget heading(String text) => Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 10),
+      child: Text(text, style: theme.textTheme.titleSmall),
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -116,10 +116,11 @@ class ProjectDetailScreen extends ConsumerWidget {
       ),
       floatingActionButton: project.archived
           ? null
-          : FloatingActionButton.extended(
-              onPressed: () => _addList(context, ref),
-              icon: const Icon(Icons.playlist_add),
-              label: Text(l10n.listNew),
+          : FloatingActionButton(
+              tooltip: l10n.taskNew,
+              onPressed: () =>
+                  showTaskEditor(context, projectId: projectId, listId: ''),
+              child: const Icon(Icons.add),
             ),
       body: Column(
         children: [
@@ -134,24 +135,29 @@ class ProjectDetailScreen extends ConsumerWidget {
               ],
             ),
           Expanded(
-            child: AsyncValueView(
-              value: lists,
-              data: (lists) => lists.isEmpty
-                  ? EmptyState(
-                      icon: Icons.list_alt_outlined,
-                      title: l10n.listsEmpty,
-                      message: l10n.listsEmptyMessage,
-                    )
-                  : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-                      itemCount: lists.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
-                      itemBuilder: (context, i) => _ListCard(
-                        list: lists[i],
-                        color: Color(project.colorValue),
-                        openCount: counts[lists[i].id] ?? 0,
+            child: TaskListView(
+              tasks: ref.watch(projectDirectTasksProvider(projectId)),
+              projectId: projectId,
+              listId: '',
+              emptyText: l10n.projectTasksEmpty,
+              header: [
+                heading(l10n.projectFolders),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    for (final list in lists)
+                      _FolderCard(
+                        list: list,
+                        color: color,
+                        openCount: counts[list.id] ?? 0,
                       ),
-                    ),
+                    if (!project.archived) _NewFolderCard(projectId: projectId),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                heading(l10n.projectTasks),
+              ],
             ),
           ),
         ],
@@ -160,8 +166,10 @@ class ProjectDetailScreen extends ConsumerWidget {
   }
 }
 
-class _ListCard extends ConsumerWidget {
-  const _ListCard({
+const _folderWidth = 176.0;
+
+class _FolderCard extends ConsumerWidget {
+  const _FolderCard({
     required this.list,
     required this.color,
     required this.openCount,
@@ -197,26 +205,97 @@ class _ListCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        contentPadding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
-        leading: Icon(Icons.format_list_bulleted_rounded, color: color),
-        title: Text(list.name, style: theme.textTheme.titleMedium),
-        subtitle: Text(context.l10n.projectOpenTasks(openCount)),
-        onTap: () => context.go(AppRoutes.list(list.projectId, list.id)),
-        trailing: PopupMenuButton<String>(
-          onSelected: (v) =>
-              v == 'rename' ? _rename(context, ref) : _delete(context, ref),
-          itemBuilder: (_) => [
-            PopupMenuItem(
-              value: 'rename',
-              child: Text(context.l10n.commonRename),
+    return SizedBox(
+      width: _folderWidth,
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => context.go(AppRoutes.list(list.projectId, list.id)),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 2, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.folder_rounded, color: color, size: 28),
+                    const Spacer(),
+                    PopupMenuButton<String>(
+                      iconSize: 20,
+                      onSelected: (v) => v == 'rename'
+                          ? _rename(context, ref)
+                          : _delete(context, ref),
+                      itemBuilder: (_) => [
+                        PopupMenuItem(
+                          value: 'rename',
+                          child: Text(context.l10n.commonRename),
+                        ),
+                        PopupMenuItem(
+                          value: 'delete',
+                          child: Text(context.l10n.commonDelete),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  list.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall,
+                ),
+                Text(
+                  context.l10n.projectOpenTasks(openCount),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ),
-            PopupMenuItem(
-              value: 'delete',
-              child: Text(context.l10n.commonDelete),
-            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NewFolderCard extends ConsumerWidget {
+  const _NewFolderCard({required this.projectId});
+
+  final String projectId;
+
+  Future<void> _add(BuildContext context, WidgetRef ref) async {
+    final name = await showTextInputDialog(
+      context,
+      title: context.l10n.listNew,
+      hint: context.l10n.listNameHint,
+      confirmLabel: context.l10n.commonCreate,
+    );
+    if (name == null) return;
+    ref.read(listsRepositoryProvider).create(projectId: projectId, name: name);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      width: _folderWidth,
+      height: 104,
+      child: OutlinedButton(
+        style: OutlinedButton.styleFrom(
+          side: BorderSide(color: scheme.outlineVariant),
+          foregroundColor: scheme.onSurfaceVariant,
+        ),
+        onPressed: () => _add(context, ref),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.create_new_folder_outlined),
+            const SizedBox(height: 6),
+            Text(context.l10n.listNew),
           ],
         ),
       ),

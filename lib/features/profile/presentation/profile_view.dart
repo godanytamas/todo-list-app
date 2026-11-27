@@ -12,8 +12,10 @@ import '../../auth/application/validators.dart';
 import '../../auth/presentation/widgets/auth_layout.dart';
 
 /// Profil: név, email-cím (megerősítéssel) és jelszó módosítása.
-class ProfileScreen extends ConsumerWidget {
-  const ProfileScreen({super.key});
+///
+/// A beállítások egyik oldala (Scaffold nélkül).
+class ProfileView extends ConsumerWidget {
+  const ProfileView({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -26,113 +28,107 @@ class ProfileScreen extends ConsumerWidget {
         ? user.displayName!.trim()[0].toUpperCase()
         : (user.email ?? '?')[0].toUpperCase();
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.settingsProfile)),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 32,
-                        child: Text(
-                          initials,
-                          style: theme.textTheme.headlineSmall,
-                        ),
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      children: [
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 32,
+                      child: Text(
+                        initials,
+                        style: theme.textTheme.headlineSmall,
                       ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              user.displayName ?? '',
-                              style: theme.textTheme.titleLarge,
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            user.displayName ?? '',
+                            style: theme.textTheme.titleLarge,
+                          ),
+                          Text(
+                            user.email ?? '',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
                             ),
-                            Text(
-                              user.email ?? '',
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                if (!user.emailVerified)
+                  _UnverifiedBanner(
+                    auth: auth,
+                    onResend: () => _run(
+                      context,
+                      () => auth.resendEmailVerification(),
+                      l10n.profileVerificationSent,
+                    ),
+                  ),
+                const SizedBox(height: 8),
+                Card(
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.badge_outlined),
+                        title: Text(l10n.profileChangeName),
+                        subtitle: Text(user.displayName ?? '–'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => _changeName(context, auth, user),
+                      ),
+                      const Divider(indent: 16, endIndent: 16),
+                      ListTile(
+                        leading: const Icon(Icons.alternate_email),
+                        title: Text(l10n.profileChangeEmail),
+                        subtitle: Text(user.email ?? '–'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => _changeEmail(context, auth),
+                      ),
+                      const Divider(indent: 16, endIndent: 16),
+                      ListTile(
+                        leading: const Icon(Icons.password),
+                        title: Text(l10n.profileChangePassword),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => _changePassword(context, auth),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
-                  if (!user.emailVerified)
-                    _UnverifiedBanner(
-                      auth: auth,
-                      onResend: () => _run(
+                ),
+                const SizedBox(height: 16),
+                Card(
+                  child: ListTile(
+                    leading: Icon(Icons.logout, color: theme.colorScheme.error),
+                    title: Text(
+                      l10n.profileSignOut,
+                      style: TextStyle(color: theme.colorScheme.error),
+                    ),
+                    onTap: () async {
+                      final ok = await showConfirmDialog(
                         context,
-                        () => auth.resendEmailVerification(),
-                        l10n.profileVerificationSent,
-                      ),
-                    ),
-                  const SizedBox(height: 8),
-                  Card(
-                    child: Column(
-                      children: [
-                        ListTile(
-                          leading: const Icon(Icons.badge_outlined),
-                          title: Text(l10n.profileChangeName),
-                          subtitle: Text(user.displayName ?? '–'),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => _changeName(context, auth, user),
-                        ),
-                        const Divider(indent: 16, endIndent: 16),
-                        ListTile(
-                          leading: const Icon(Icons.alternate_email),
-                          title: Text(l10n.profileChangeEmail),
-                          subtitle: Text(user.email ?? '–'),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => _changeEmail(context, auth),
-                        ),
-                        const Divider(indent: 16, endIndent: 16),
-                        ListTile(
-                          leading: const Icon(Icons.password),
-                          title: Text(l10n.profileChangePassword),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => _changePassword(context, auth),
-                        ),
-                      ],
-                    ),
+                        title: l10n.profileSignOut,
+                        message: l10n.profileSignOutConfirm,
+                        confirmLabel: l10n.profileSignOut,
+                      );
+                      if (ok) await auth.signOut();
+                    },
                   ),
-                  const SizedBox(height: 16),
-                  Card(
-                    child: ListTile(
-                      leading: Icon(
-                        Icons.logout,
-                        color: theme.colorScheme.error,
-                      ),
-                      title: Text(
-                        l10n.profileSignOut,
-                        style: TextStyle(color: theme.colorScheme.error),
-                      ),
-                      onTap: () async {
-                        final ok = await showConfirmDialog(
-                          context,
-                          title: l10n.profileSignOut,
-                          message: l10n.profileSignOutConfirm,
-                          confirmLabel: l10n.profileSignOut,
-                        );
-                        if (ok) await auth.signOut();
-                      },
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 

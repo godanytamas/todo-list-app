@@ -167,30 +167,30 @@ class AppLocalizationsEn extends AppLocalizations {
       'This project is archived. Its tasks are hidden from the home page.';
 
   @override
-  String get listsEmpty => 'No lists yet';
+  String get listsEmpty => 'No folders yet';
 
   @override
-  String get listsEmptyMessage => 'Create a list for your tasks.';
+  String get listsEmptyMessage => 'Create a folder for your tasks.';
 
   @override
-  String get listNew => 'New list';
+  String get listNew => 'New folder';
 
   @override
-  String get listNameHint => 'List name';
+  String get listNameHint => 'Folder name';
 
   @override
-  String get listRenameTitle => 'Rename list';
+  String get listRenameTitle => 'Rename folder';
 
   @override
-  String get listDeleteTitle => 'Delete list';
+  String get listDeleteTitle => 'Delete folder';
 
   @override
   String listDeleteMessage(String name) {
-    return 'The list “$name” and all of its tasks will be deleted. This cannot be undone.';
+    return 'The folder “$name” and all of its tasks will be deleted. This cannot be undone.';
   }
 
   @override
-  String get listEmpty => 'Empty list';
+  String get listEmpty => 'Empty folder';
 
   @override
   String get listEmptyMessage => 'Add a task or a reminder.';
@@ -478,4 +478,66 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileEmailVerifiedCheck => 'I have confirmed it';
+
+  @override
+  String get settingsAppearance => 'Appearance';
+
+  @override
+  String get settingsAbout => 'About';
+
+  @override
+  String get themeTitle => 'Theme';
+
+  @override
+  String get themeSystem => 'System';
+
+  @override
+  String get themeSystemHint => 'Follows your device settings';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String aboutVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get aboutDescription =>
+      'A clean task manager with projects, folders, subtasks and tags, in sync on all your devices.';
+
+  @override
+  String get aboutLicenses => 'Open source licenses';
+
+  @override
+  String aboutCopyright(String year) {
+    return '© $year Godány Tamás';
+  }
+
+  @override
+  String get quickList => 'Quick list';
+
+  @override
+  String get quickListEmpty => 'No tasks without a project.';
+
+  @override
+  String get taskLocation => 'Location';
+
+  @override
+  String get taskLocationQuick => 'Quick list (no project)';
+
+  @override
+  String get projectFolders => 'Folders';
+
+  @override
+  String get projectTasks => 'Tasks';
+
+  @override
+  String get projectTasksEmpty => 'No tasks directly in this project yet.';
+
+  @override
+  String get taskHasNotes => 'Notes';
 }

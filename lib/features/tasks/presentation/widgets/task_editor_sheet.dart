@@ -12,7 +12,9 @@ import '../../domain/subtask.dart';
 import '../../domain/tag.dart';
 import '../../domain/todo_task.dart';
 import 'priority_ui.dart';
+import 'notes_editor.dart';
 import 'tag_input.dart';
+import 'task_location_picker.dart';
 
 /// Feladat létrehozása / szerkesztése.
 Future<void> showTaskEditor(
@@ -57,7 +59,14 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
   late final _title = TextEditingController(
     text: widget.initial?.title ?? widget.initialTitle,
   );
-  late final _notes = TextEditingController(text: widget.initial?.notes ?? '');
+  late final _notes = NotesController(
+    deltaJson: widget.initial?.notesDelta,
+    plainText: widget.initial?.notes ?? '',
+  );
+  late TaskLocation _location = (
+    projectId: widget.initial?.projectId ?? widget.projectId,
+    listId: widget.initial?.listId ?? widget.listId,
+  );
   final _newSubtask = TextEditingController();
 
   late Priority _priority = widget.initial?.priority ?? Priority.none;
@@ -163,8 +172,11 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
           title: title,
         );
     final task = base.copyWith(
+      projectId: _location.projectId,
+      listId: _location.listId,
       title: title,
-      notes: _notes.text.trim(),
+      notes: _notes.plainText,
+      notesDelta: () => _notes.deltaJson,
       isDone: _isDone,
       priority: _priority,
       dueDate: () => _due,
@@ -242,12 +254,11 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                   style: theme.textTheme.titleMedium,
                 ),
                 const SizedBox(height: 12),
-                TextField(
-                  controller: _notes,
-                  minLines: 2,
-                  maxLines: 6,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: InputDecoration(hintText: l10n.taskNotesHint),
+                NotesEditor(controller: _notes),
+                _Section(title: l10n.taskLocation),
+                TaskLocationPicker(
+                  value: _location,
+                  onChanged: (v) => setState(() => _location = v),
                 ),
                 if (!_isNew) ...[
                   const SizedBox(height: 4),

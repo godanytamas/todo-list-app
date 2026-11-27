@@ -25,6 +25,21 @@ final listTasksProvider = StreamProvider.family<List<TodoTask>, String>(
       .map(TaskSorting.sorted),
 );
 
+/// Egy projekt közvetlen (mappán kívüli) feladatai, rendezve.
+final projectDirectTasksProvider =
+    StreamProvider.family<List<TodoTask>, String>(
+      (ref, projectId) => ref
+          .watch(tasksRepositoryProvider)
+          .watchDirectInProject(projectId)
+          .map(TaskSorting.sorted),
+    );
+
+/// A projekt nélküli (gyors listás) feladatok.
+final quickTasksProvider = StreamProvider<List<TodoTask>>(
+  (ref) =>
+      ref.watch(tasksRepositoryProvider).watchQuick().map(TaskSorting.sorted),
+);
+
 /// Minden nyitott feladat, az archivált projektek feladatai nélkül.
 final openTasksProvider = Provider<AsyncValue<List<TodoTask>>>((ref) {
   final tasks = ref.watch(_rawOpenTasksProvider);
@@ -47,7 +62,10 @@ final openCountsProvider =
       final byList = <String, int>{};
       final byProject = <String, int>{};
       for (final t in tasks) {
-        byList.update(t.listId, (v) => v + 1, ifAbsent: () => 1);
+        if (t.projectId.isEmpty) continue; // gyors lista
+        if (t.listId.isNotEmpty) {
+          byList.update(t.listId, (v) => v + 1, ifAbsent: () => 1);
+        }
         byProject.update(t.projectId, (v) => v + 1, ifAbsent: () => 1);
       }
       return (byList: byList, byProject: byProject);

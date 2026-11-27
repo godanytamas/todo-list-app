@@ -2,8 +2,10 @@ import 'package:firebase_kit/firebase_kit.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'core/settings/app_preferences.dart';
 import 'core/widgets/config_error_app.dart';
 import 'firebase_options.dart';
 
@@ -20,5 +22,11 @@ Future<void> main() async {
     return;
   }
 
-  runApp(const ProviderScope(child: TodoApp()));
+  final prefs = await SharedPreferences.getInstance();
+  runApp(
+    ProviderScope(
+      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      child: const TodoApp(),
+    ),
+  );
 }

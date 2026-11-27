@@ -4,18 +4,21 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/firebase_providers.dart';
+import '../../../core/utils/names.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../navigation/presentation/app_shell.dart';
 import '../../projects/application/projects_providers.dart';
 import '../../tasks/application/tasks_providers.dart';
 import '../../tasks/domain/todo_task.dart';
+import '../../tasks/presentation/widgets/task_editor_sheet.dart';
 import '../../tasks/presentation/widgets/task_tile.dart';
 import '../application/home_providers.dart';
 
-/// Főoldal: mai, közelgő és kritikus feladatok.
+/// Összesítő: gyors lista (projekt nélküli feladatok), mai, közelgő és
+/// kritikus feladatok.
 ///
 /// Az itt kipipált feladatok a helyükön maradnak, amíg el nem navigálsz
-/// a főoldalról.
+/// az összesítőről.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -26,6 +29,26 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// Az itt kipipált feladatok (kész állapotú másolattal).
   final _justCompleted = <String, TodoTask>{};
+  final _quickAdd = TextEditingController();
+
+  @override
+  void dispose() {
+    _quickAdd.dispose();
+    super.dispose();
+  }
+
+  /// Új feladat az összesítőről: alapból projekt nélkül (gyors lista), a
+  /// szerkesztőben áthelyezhető projektbe/mappába.
+  void _newTask([String title = '']) {
+    showTaskEditor(
+      context,
+      projectId: '',
+      listId: '',
+      initialTitle: title,
+      onDoneChanged: _onDoneChanged,
+    );
+    _quickAdd.clear();
+  }
 
   void _onDoneChanged(TodoTask task, bool done) {
     setState(() {
@@ -58,16 +81,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
     final projects = ref.watch(projectsByIdProvider);
     final lists = ref.watch(allListsByIdProvider).value ?? const {};
-    final name = user?.displayName?.split(' ').first;
+    final name = firstNameOf(
+      user?.displayName,
+      Localizations.localeOf(context).languageCode,
+    );
 
-    String contextOf(TodoTask t) => [
-      projects[t.projectId]?.name,
-      lists[t.listId]?.name,
-    ].whereType<String>().join(' · ');
+    String contextOf(TodoTask t) => t.isQuick
+        ? l10n.quickList
+        : [
+            projects[t.projectId]?.name,
+            lists[t.listId]?.name,
+          ].whereType<String>().join(' · ');
 
     final menu = shellMenuButton(context);
     return Scaffold(
       appBar: menu == null ? null : AppBar(leading: menu),
+      floatingActionButton: FloatingActionButton(
+        tooltip: l10n.taskNew,
+        onPressed: _newTask,
+        child: const Icon(Icons.add),
+      ),
       body: SafeArea(
         child: AsyncValueView(
           value: sections,
@@ -99,9 +132,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
+                      const SizedBox(height: 16),
+                      TextField(
+                        controller: _quickAdd,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: InputDecoration(
+                          hintText: l10n.taskQuickAdd,
+                          prefixIcon: const Icon(Icons.add_task),
+                        ),
+                        onSubmitted: (v) {
+                          if (v.trim().isNotEmpty) _newTask(v.trim());
+                        },
+                      ),
                     ],
                   ),
                 ),
+              ),
+              ..._section(
+                context,
+                icon: Icons.bolt_rounded,
+                title: l10n.quickList,
+                empty: l10n.quickListEmpty,
+                tasks: s.quick,
+                contextOf: (_) => '',
               ),
               ..._section(
                 context,
@@ -129,7 +182,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 contextOf: contextOf,
                 color: const Color(0xFFE5484D),
               ),
-              const SliverToBoxAdapter(child: SizedBox(height: 32)),
+              const SliverToBoxAdapter(child: SizedBox(height: 96)),
             ],
           ),
         ),
@@ -183,12 +236,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
               const SizedBox(width: 8),
               if (tasks.isNotEmpty)
-                Text(
-                  '${tasks.length}',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
+                _CountBadge(count: tasks.length, color: color),
             ],
           ),
         ),
@@ -214,11 +262,44 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             itemBuilder: (context, i) => TaskTile(
               key: ValueKey('$title-${tasks[i].id}'),
               task: tasks[i],
-              contextLabel: contextOf(tasks[i]),
+              contextLabel: contextOf(tasks[i]).isEmpty
+                  ? null
+                  : contextOf(tasks[i]),
               onDoneChanged: _onDoneChanged,
             ),
           ),
         ),
     ];
+  }
+}
+
+/// Darabszám jelvény a szekciók fejlécében.
+class _CountBadge extends StatelessWidget {
+  const _CountBadge({required this.count, this.color});
+
+  final int count;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final bg = color ?? scheme.primary;
+    return Container(
+      constraints: const BoxConstraints(minWidth: 24),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: bg.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        '$count',
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          color: color ?? scheme.primary,
+          fontWeight: FontWeight.w700,
+          fontSize: 12,
+        ),
+      ),
+    );
   }
 }

@@ -8,13 +8,13 @@ Futtatás a projekt gyökeréből: python3 tool/store_screenshots/compose.py
 """
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
 RAW = ROOT / "store/screenshots/raw"
 OUT = ROOT / "store/screenshots"
 FONTS = Path(__file__).resolve().parent / "fonts"
-TOP, BOTTOM = (0x5B, 0x7C, 0xFA), (0x7B, 0x4D, 0xEB)
+BRAND = (0x63, 0x66, 0xF1)  # flat, egyszínű háttér (a logó színe)
 
 HEADLINES = {
     "hu": {
@@ -34,19 +34,8 @@ HEADLINES = {
 }
 
 
-def gradient(w, h):
-    img = Image.new("RGB", (w, h))
-    px = img.load()
-    for y in range(h):
-        for x in range(0, w):
-            t = (x / w * 0.35 + y / h * 0.65)
-            px[x, y] = tuple(int(a + (b - a) * t) for a, b in zip(TOP, BOTTOM))
-    return img
-
-
-def fast_gradient(w, h):
-    small = gradient(64, 64)
-    return small.resize((w, h), Image.BICUBIC)
+def background(w, h):
+    return Image.new("RGB", (w, h), BRAND)
 
 
 def rounded(img, r):
@@ -65,7 +54,7 @@ def compose(shot: Path, lang: str, key: str, dst: Path):
     raw = Image.open(shot).convert("RGB")
     W, H = raw.size
     landscape = W > H
-    canvas = fast_gradient(W, H).convert("RGBA")
+    canvas = background(W, H).convert("RGBA")
     draw = ImageDraw.Draw(canvas)
 
     title = HEADLINES[lang][key]
@@ -85,12 +74,6 @@ def compose(shot: Path, lang: str, key: str, dst: Path):
     x = (W - sw) // 2
     y = int(bbox[3]) + int(H * 0.04)
 
-    shadow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(shadow).rounded_rectangle(
-        (x, y + int(H * 0.01), x + sw, y + sh + int(H * 0.01)), radius,
-        fill=(20, 10, 60, 110))
-    shadow = shadow.filter(ImageFilter.GaussianBlur(int(W * 0.02)))
-    canvas = Image.alpha_composite(canvas, shadow)
     canvas.alpha_composite(shot_img, (x, y))
 
     dst.parent.mkdir(parents=True, exist_ok=True)
@@ -99,7 +82,7 @@ def compose(shot: Path, lang: str, key: str, dst: Path):
 
 def feature_graphic(lang):
     W, H = 1024, 500
-    canvas = fast_gradient(W, H).convert("RGBA")
+    canvas = background(W, H).convert("RGBA")
     logo = Image.open(ROOT / "store/logo/logo.png").convert("RGBA").resize((220, 220), Image.LANCZOS)
     # világos keret a logó köré, hogy a háttérből kiváljon
     ring = Image.new("RGBA", (244, 244), (0, 0, 0, 0))
