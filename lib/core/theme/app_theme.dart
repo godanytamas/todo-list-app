@@ -1,17 +1,22 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'app_colors.dart';
+
 /// Letisztult, Material 3 alapú téma világos és sötét módhoz.
 abstract final class AppTheme {
-  static const _seed = Color(0xFF4F6BED);
-
   static ThemeData light() => _build(Brightness.light);
   static ThemeData dark() => _build(Brightness.dark);
 
   static ThemeData _build(Brightness brightness) {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: _seed,
+    // A színséma a brand színből készül; világos módban a primary pontosan
+    // a brand szín, sötétben a belőle számolt világosabb árnyalat.
+    final seeded = ColorScheme.fromSeed(
+      seedColor: AppColors.brand,
       brightness: brightness,
     );
+    final scheme = brightness == Brightness.light
+        ? seeded.copyWith(primary: AppColors.brand, onPrimary: Colors.white)
+        : seeded;
     final radius = BorderRadius.circular(14);
     final base = ThemeData(useMaterial3: true, colorScheme: scheme);
     return ThemeData(

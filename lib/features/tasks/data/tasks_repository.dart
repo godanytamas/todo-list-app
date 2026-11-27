@@ -1,6 +1,8 @@
+import 'dart:async';
+
 import 'package:firebase_kit/firebase_kit.dart';
 
-import '../domain/priority.dart';
+import '../domain/recurrence.dart';
 import '../domain/subtask.dart';
 import '../domain/todo_task.dart';
 
@@ -52,11 +54,42 @@ class TasksRepository {
           'updatedAt': FirestoreConverters.serverTimestamp,
         });
 
-  Future<void> setDone(TodoTask task, bool done) => _col.update(task.id, {
-    'isDone': done,
-    'completedAt': done ? FirestoreConverters.serverTimestamp : null,
-    'updatedAt': FirestoreConverters.serverTimestamp,
-  });
+  /// Kész állapot beállítása. Ütemezett feladat teljesítésekor létrejön a
+  /// következő előfordulás (új feladat a következő határidővel, kipipálatlan
+  /// részfeladatokkal); a pipa visszavonásakor ez törlődik, ha még nincs
+  /// kész.
+  Future<void> setDone(TodoTask task, bool done, {DateTime? now}) async {
+    final rule = task.recurrence;
+    String? nextId = task.nextId;
+    if (done && rule != null && nextId == null) {
+      nextId = newId();
+      final next = TodoTask(
+        id: nextId,
+        projectId: task.projectId,
+        listId: task.listId,
+        title: task.title,
+        notes: task.notes,
+        notesDelta: task.notesDelta,
+        isUrgent: task.isUrgent,
+        dueDate: rule.nextDue(task.dueDate, now ?? DateTime.now()),
+        hasDueTime: task.hasDueTime,
+        tags: task.tags,
+        subtasks: [for (final s in task.subtasks) s.copyWith(isDone: false)],
+        recurrence: rule,
+      );
+      unawaited(_col.set(nextId, next));
+    } else if (!done && nextId != null) {
+      final next = await _col.get(nextId);
+      if (next != null && !next.isDone) unawaited(_col.delete(nextId));
+      nextId = null;
+    }
+    await _col.update(task.id, {
+      'isDone': done,
+      'completedAt': done ? FirestoreConverters.serverTimestamp : null,
+      'nextId': nextId,
+      'updatedAt': FirestoreConverters.serverTimestamp,
+    });
+  }
 
   Future<void> updateSubtasks(String taskId, List<Subtask> subtasks) =>
       _col.update(taskId, {
@@ -76,7 +109,8 @@ class TasksRepository {
     'notes': t.notes,
     'notesDelta': t.notesDelta,
     'isDone': t.isDone,
-    'priority': t.priority.name,
+    'isUrgent': t.isUrgent,
+    'recurrence': t.recurrence?.toMap(),
     'dueDate': FirestoreConverters.fromDateTime(t.dueDate),
     'hasDueTime': t.hasDueTime,
     'tags': t.tags,
@@ -97,7 +131,12 @@ class TasksRepository {
     notes: d['notes'] as String? ?? '',
     notesDelta: d['notesDelta'] as String?,
     isDone: d['isDone'] as bool? ?? false,
-    priority: Priority.fromName(d['priority']),
+    // Régi adatok: a kritikus/magas prioritás sürgősnek számít.
+    isUrgent:
+        d['isUrgent'] as bool? ??
+        const {'critical', 'high'}.contains(d['priority']),
+    recurrence: Recurrence.fromMap(d['recurrence']),
+    nextId: d['nextId'] as String?,
     dueDate: FirestoreConverters.toDateTime(d['dueDate']),
     hasDueTime: d['hasDueTime'] as bool? ?? false,
     tags: FirestoreConverters.toStringList(d['tags']),

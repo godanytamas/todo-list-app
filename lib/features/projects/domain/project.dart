@@ -12,7 +12,7 @@ class Project {
   final String id;
   final String name;
 
-  /// ARGB színkód (pl. 0xFF4F6BED).
+  /// ARGB színkód (pl. 0xFF003049).
   final int colorValue;
 
   /// Az ikon kulcsa (a megjelenítés a UI rétegben dől el).

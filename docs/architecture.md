@@ -20,8 +20,8 @@ lib/
     auth/                   bejelentkezés, regisztráció, elfelejtett jelszó
     profile/                profil (név, email, jelszó); a beállításokban jelenik meg
     projects/               projektek és listák
-    tasks/                  feladatok, részfeladatok, címkék, prioritás
-    home/                   összesítő (gyors lista, mai, közelgő, kritikus)
+    tasks/                  feladatok, részfeladatok, címkék, sürgős, ismétlődés
+    home/                   összesítő (sürgős, gyors lista, mai, közelgő)
     search/                 keresés, szűrés, címkefelhő, összes címke
     goals/                  napi cél (ma elvégzett feladatok számlálója)
     navigation/             keret és oldalmenü (Összesítő, Projektek, Beállítások)
@@ -49,9 +49,13 @@ Szabályok:
   providereken/repository-kon keresztül.
 - A `domain` és `application` rétegben nincs widget import, ezért ezek UI
   nélkül tesztelhetők (`test/features/...`).
-- A megjelenítési döntések (színek, ikonok, címkék szövege) a
-  `presentation` rétegben vannak (pl. `priority_ui.dart`,
-  `project_appearance.dart`); a domain csak kulcsot/értéket tárol.
+- A megjelenítési döntések (ikonok, címkék szövege) a `presentation`
+  rétegben vannak (pl. `recurrence_picker.dart`, `project_appearance.dart`);
+  a domain csak kulcsot/értéket tárol.
+- **Színek**: minden rögzített szín egy helyen, a
+  `lib/core/theme/app_colors.dart` fájlban (`AppColors.brand` = `#003049`,
+  sürgős, siker, projekt paletta). A téma (`AppTheme`) a brand színből
+  számolja a színsémát; világos módban a primary maga a brand szín.
 
 ## Állapotkezelés
 

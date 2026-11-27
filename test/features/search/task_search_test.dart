@@ -1,5 +1,4 @@
 import 'package:alpha_todo/features/search/application/task_search.dart';
-import 'package:alpha_todo/features/tasks/domain/priority.dart';
 import 'package:alpha_todo/features/tasks/domain/todo_task.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -9,7 +8,7 @@ TodoTask _t(
   List<String> tags = const [],
   String notes = '',
   bool done = false,
-  Priority priority = Priority.none,
+  bool urgent = false,
 }) => TodoTask(
   id: id,
   projectId: '',
@@ -18,14 +17,14 @@ TodoTask _t(
   tags: tags,
   notes: notes,
   isDone: done,
-  priority: priority,
+  isUrgent: urgent,
 );
 
 void main() {
   final tasks = [
     _t('1', 'Fűnyírás', tags: ['kert']),
     _t('2', 'Bevásárlás', tags: ['bolt'], notes: 'tej, kenyér'),
-    _t('3', 'Számla befizetése', priority: Priority.critical),
+    _t('3', 'Számla befizetése', urgent: true),
     _t('4', 'Régi', tags: ['bolt'], done: true),
   ];
 
@@ -40,7 +39,7 @@ void main() {
     expect(ids(const TaskSearchFilter(query: 'tej kert')), isEmpty);
   });
 
-  test('címke, prioritás és állapot szűrő', () {
+  test('címke, sürgősség, projekt és állapot szűrő', () {
     expect(ids(const TaskSearchFilter(tags: {'bolt'})), ['2']);
     expect(
       ids(const TaskSearchFilter(tags: {'bolt'}, status: TaskStatusFilter.all)),
@@ -52,7 +51,7 @@ void main() {
       ),
       ['4'],
     );
-    expect(ids(const TaskSearchFilter(priorities: {Priority.critical})), ['3']);
+    expect(ids(const TaskSearchFilter(urgentOnly: true)), ['3']);
   });
 
   test('címkék gyakoriság szerint', () {

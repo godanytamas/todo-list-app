@@ -85,24 +85,12 @@ class AppLocalizationsHu extends AppLocalizations {
   String get homeToday => 'Mai feladatok';
 
   @override
-  String get homeTodayEmpty => 'Mára nincs feladat. 🎉';
-
-  @override
   String get homeUpcoming => 'Közelgő feladatok';
 
   @override
   String homeUpcomingSubtitle(int days) {
     return 'következő $days nap';
   }
-
-  @override
-  String get homeUpcomingEmpty => 'Nincs közelgő határidő.';
-
-  @override
-  String get homeCritical => 'Kritikus feladatok';
-
-  @override
-  String get homeCriticalEmpty => 'Nincs kritikus feladat.';
 
   @override
   String get projectsArchivedFilter => 'Archiváltak';
@@ -221,9 +209,6 @@ class AppLocalizationsHu extends AppLocalizations {
   String get taskDone => 'Elvégezve';
 
   @override
-  String get taskPriority => 'Prioritás';
-
-  @override
   String get taskDue => 'Határidő / emlékeztető';
 
   @override
@@ -263,21 +248,6 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get taskDeleteMessage => 'Biztosan törlöd ezt a feladatot?';
-
-  @override
-  String get priorityNone => 'Nincs';
-
-  @override
-  String get priorityLow => 'Alacsony';
-
-  @override
-  String get priorityMedium => 'Közepes';
-
-  @override
-  String get priorityHigh => 'Magas';
-
-  @override
-  String get priorityCritical => 'Kritikus';
 
   @override
   String get dateToday => 'Ma';
@@ -517,9 +487,6 @@ class AppLocalizationsHu extends AppLocalizations {
   String get quickList => 'Gyors lista';
 
   @override
-  String get quickListEmpty => 'Nincs projekt nélküli feladat.';
-
-  @override
   String get taskLocation => 'Hely';
 
   @override
@@ -584,8 +551,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get searchNoResults => 'Nincs a feltételeknek megfelelő feladat.';
 
   @override
-  String get searchPrompt =>
-      'Írj be keresőszót, vagy válassz címkét, prioritást.';
+  String get searchPrompt => 'Írj be keresőszót, vagy válassz szűrőt.';
 
   @override
   String get searchClear => 'Szűrők törlése';
@@ -622,9 +588,6 @@ class AppLocalizationsHu extends AppLocalizations {
   String get searchStatus => 'Állapot';
 
   @override
-  String get searchPriority => 'Prioritás';
-
-  @override
   String get searchTags => 'Címkék';
 
   @override
@@ -637,9 +600,84 @@ class AppLocalizationsHu extends AppLocalizations {
   String get filterDone => 'Kész';
 
   @override
-  String get homeAllClearTitle => 'Nincs egy feladat sem';
+  String get homeAllClearTitle => 'Tarts egy kávészünetet!';
 
   @override
   String get homeAllClearMessage =>
-      'Élvezd a nyugalmat, vagy vegyél fel egy újat fent.';
+      'Nincs egy feladat sem. Ha valami eszedbe jut, vedd fel fent.';
+
+  @override
+  String get taskUrgent => 'Sürgős';
+
+  @override
+  String get taskUrgentHint => 'Külön szegmensben látszik az összesítőn';
+
+  @override
+  String get homeUrgent => 'Sürgős';
+
+  @override
+  String get searchUrgency => 'Sürgősség';
+
+  @override
+  String get searchUrgencyAll => 'Sürgősség: mind';
+
+  @override
+  String get taskRecurrence => 'Ismétlődés';
+
+  @override
+  String get recurNone => 'Nem ismétlődik';
+
+  @override
+  String recurEveryDays(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n naponta',
+      one: 'Naponta',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recurEveryWeeks(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n hetente',
+      one: 'Hetente',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recurEveryMonths(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n havonta',
+      one: 'Havonta',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recurEveryYears(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n évente',
+      one: 'Évente',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recurLess => 'Gyakrabban';
+
+  @override
+  String get recurMore => 'Ritkábban';
+
+  @override
+  String get recurHint =>
+      'Teljesítéskor automatikusan létrejön a következő alkalom.';
 }

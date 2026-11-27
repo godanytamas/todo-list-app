@@ -1,4 +1,4 @@
-import 'priority.dart';
+import 'recurrence.dart';
 import 'subtask.dart';
 
 /// Feladat vagy emlékeztető.
@@ -15,7 +15,9 @@ class TodoTask {
     this.notes = '',
     this.notesDelta,
     this.isDone = false,
-    this.priority = Priority.none,
+    this.isUrgent = false,
+    this.recurrence,
+    this.nextId,
     this.dueDate,
     this.hasDueTime = false,
     this.tags = const [],
@@ -38,7 +40,18 @@ class TodoTask {
   /// Projekt nélküli (gyors listás) feladat.
   bool get isQuick => projectId.isEmpty;
   final bool isDone;
-  final Priority priority;
+
+  /// Sürgős feladat (külön szegmens az összesítőn).
+  final bool isUrgent;
+
+  /// Ütemezett feladat ismétlődési szabálya, vagy null.
+  final Recurrence? recurrence;
+
+  /// Ismétlődő feladat teljesítésekor létrehozott következő előfordulás
+  /// azonosítója (a pipa visszavonásakor ezt töröljük).
+  final String? nextId;
+
+  bool get isRecurring => recurrence != null;
 
   /// Határidő / emlékeztető időpontja.
   final DateTime? dueDate;
@@ -76,7 +89,9 @@ class TodoTask {
     String? notes,
     String? Function()? notesDelta,
     bool? isDone,
-    Priority? priority,
+    bool? isUrgent,
+    Recurrence? Function()? recurrence,
+    String? Function()? nextId,
     DateTime? Function()? dueDate,
     bool? hasDueTime,
     List<String>? tags,
@@ -90,7 +105,9 @@ class TodoTask {
     notes: notes ?? this.notes,
     notesDelta: notesDelta != null ? notesDelta() : this.notesDelta,
     isDone: isDone ?? this.isDone,
-    priority: priority ?? this.priority,
+    isUrgent: isUrgent ?? this.isUrgent,
+    recurrence: recurrence != null ? recurrence() : this.recurrence,
+    nextId: nextId != null ? nextId() : this.nextId,
     dueDate: dueDate != null ? dueDate() : this.dueDate,
     hasDueTime: hasDueTime ?? this.hasDueTime,
     tags: tags ?? this.tags,

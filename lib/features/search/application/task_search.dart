@@ -1,16 +1,15 @@
-import '../../tasks/domain/priority.dart';
 import '../../tasks/domain/todo_task.dart';
 
 /// Melyik állapotú feladatok között keresünk.
 enum TaskStatusFilter { open, done, all }
 
 /// Keresési feltételek: szabad szöveg (cím, címke, leírás), címkék,
-/// prioritások és állapot.
+/// projektek, sürgősség és állapot.
 class TaskSearchFilter {
   const TaskSearchFilter({
     this.query = '',
     this.tags = const {},
-    this.priorities = const {},
+    this.urgentOnly = false,
     this.projectIds = const {},
     this.status = TaskStatusFilter.open,
   });
@@ -20,29 +19,26 @@ class TaskSearchFilter {
   /// Mindegyik címkének rajta kell lennie a feladaton.
   final Set<String> tags;
 
-  /// Ha nem üres, csak ezek a prioritások.
-  final Set<Priority> priorities;
+  /// Csak a sürgős feladatok.
+  final bool urgentOnly;
 
   /// Ha nem üres, csak ezekből a projektekből ('' = Gyors lista).
   final Set<String> projectIds;
   final TaskStatusFilter status;
 
   bool get isEmpty =>
-      query.trim().isEmpty &&
-      tags.isEmpty &&
-      priorities.isEmpty &&
-      projectIds.isEmpty;
+      query.trim().isEmpty && tags.isEmpty && !urgentOnly && projectIds.isEmpty;
 
   TaskSearchFilter copyWith({
     String? query,
     Set<String>? tags,
-    Set<Priority>? priorities,
+    bool? urgentOnly,
     Set<String>? projectIds,
     TaskStatusFilter? status,
   }) => TaskSearchFilter(
     query: query ?? this.query,
     tags: tags ?? this.tags,
-    priorities: priorities ?? this.priorities,
+    urgentOnly: urgentOnly ?? this.urgentOnly,
     projectIds: projectIds ?? this.projectIds,
     status: status ?? this.status,
   );
@@ -85,9 +81,7 @@ abstract final class TaskSearch {
           return false;
         default:
       }
-      if (f.priorities.isNotEmpty && !f.priorities.contains(t.priority)) {
-        return false;
-      }
+      if (f.urgentOnly && !t.isUrgent) return false;
       if (f.projectIds.isNotEmpty && !f.projectIds.contains(t.projectId)) {
         return false;
       }

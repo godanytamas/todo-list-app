@@ -10,8 +10,8 @@ users/{uid}
   tags/{tagKey}
 ```
 
-A lapos szerkezet miatt a nyitólap lekérdezései (mai / közelgő /
-kritikus) egyetlen egymezős szűrővel (`isDone == false`) megoldhatók,
+A lapos szerkezet miatt az összesítő lekérdezései (sürgős / mai /
+közelgő) egyetlen egymezős szűrővel (`isDone == false`) megoldhatók,
 összetett index nélkül.
 
 ## projects
@@ -45,7 +45,9 @@ Lista törlésekor a listához tartozó feladatok is törlődnek.
 | `title`, `notes` | string | cím, jegyzet egyszerű szövegként (kereséshez, előnézethez) |
 | `notesDelta` | string? | a formázott jegyzet Quill Delta JSON-ként |
 | `isDone` | bool | elvégezve |
-| `priority` | string | `none` / `low` / `medium` / `high` / `critical` |
+| `isUrgent` | bool | sürgős feladat (régi adatoknál hiányzik: a `priority` = `critical`/`high` sürgősnek számít) |
+| `recurrence` | map? | ütemezett feladat: `{unit: day/week/month/year, interval: N, weekdays: [1..7]}` |
+| `nextId` | string? | ismétlődő feladat teljesítésekor létrejött következő alkalom azonosítója |
 | `dueDate` | timestamp? | határidő / emlékeztető időpont |
 | `hasDueTime` | bool | igaz, ha a `dueDate` konkrét időpont |
 | `tags` | string[] | címkék nevei |
@@ -62,3 +64,11 @@ A dokumentum azonosítója a címke kisbetűs neve (duplikáció ellen), a
 `name` mező az eredeti írásmódot őrzi. Egy feladat mentésekor az új
 címkék automatikusan bekerülnek ide, és legközelebb a listából
 választhatók.
+
+## Ismétlődő (ütemezett) feladatok
+
+Egy ütemezett feladat teljesítésekor (`TasksRepository.setDone`) a régi
+példány kész lesz, és létrejön egy új, kipipálatlan példány a következő
+határidővel (`Recurrence.nextDue`): a határidő utáni első alkalom, ami már
+nem esik mára vagy korábbra. A részfeladatok kipipálatlanul másolódnak. A
+pipa visszavonásakor a még el nem végzett következő példány törlődik.

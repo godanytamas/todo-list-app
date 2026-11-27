@@ -3,7 +3,7 @@ import 'package:alpha_todo/core/providers/firebase_providers.dart';
 import 'package:alpha_todo/core/router/app_router.dart';
 import 'package:alpha_todo/core/settings/app_preferences.dart';
 import 'package:alpha_todo/core/widgets/app_logo.dart';
-import 'package:alpha_todo/features/home/presentation/widgets/zen_illustration.dart';
+import 'package:alpha_todo/features/home/presentation/widgets/coffee_illustration.dart';
 import 'package:alpha_todo/features/settings/presentation/settings_screen.dart';
 import 'package:alpha_todo/features/tasks/presentation/widgets/quick_add_field.dart';
 import 'package:alpha_todo/features/tasks/presentation/widgets/task_editor_sheet.dart';
@@ -54,6 +54,7 @@ Future<FakeFirebaseFirestore> _seed() async {
     String listId = 'l1',
     List<String> tags = const [],
     String notes = '',
+    bool urgent = false,
   }) => root.collection('tasks').doc(id).set({
     'projectId': projectId,
     'listId': listId,
@@ -61,13 +62,19 @@ Future<FakeFirebaseFirestore> _seed() async {
     'isDone': done,
     'completedAt': done ? now : null,
     'notes': notes,
-    'priority': 'none',
+    'isUrgent': urgent,
     'tags': tags,
     'subtasks': <Map<String, dynamic>>[],
     'createdAt': now,
   });
   await task('t1', 'Tej', tags: ['bolt', 'reggeli']);
-  await task('t2', 'Kenyér', tags: ['bolt'], notes: 'teljes kiőrlésű');
+  await task(
+    't2',
+    'Kenyér',
+    tags: ['bolt'],
+    notes: 'teljes kiőrlésű',
+    urgent: true,
+  );
   await task('t3', 'Alma', done: true, tags: ['bolt']);
   await task('t4', 'Fűnyírás', listId: '', tags: ['kert']);
   await task('t5', 'Postára menni', projectId: '', listId: '');
@@ -385,16 +392,29 @@ void main() {
     final container = await _pumpApp(tester, db, size: const Size(400, 800));
     container.read(appRouterProvider).go(AppRoutes.searchPath);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('filterPriority')));
+    await tester.tap(find.byKey(const Key('filterTags')));
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsOneWidget);
-    await tester.tap(find.text('Kritikus'));
-    await tester.tap(find.text('Magas'));
+    await tester.tap(find.text('bolt'));
+    await tester.tap(find.text('reggeli'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kész'));
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsNothing);
-    expect(find.text('Prioritás: 2'), findsOneWidget);
+    expect(find.text('Címkék: 2'), findsOneWidget);
+    expect(find.text('Tej'), findsOneWidget);
+    expect(find.text('Kenyér'), findsNothing);
+
+    // Sürgősség: egyszerre egy, a panel választáskor bezárul.
+    await tester.tap(find.byKey(const Key('filterUrgent')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sürgős').last);
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(
+      find.text('Nincs a feltételeknek megfelelő feladat.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('mappa a projekt oldalán helyben nyílik, morzsamenü fejléc', (
@@ -421,10 +441,10 @@ void main() {
     expect(find.byKey(const Key('folderBack')), findsNothing);
   });
 
-  testWidgets('üres összesítő: zen grafika', (tester) async {
+  testWidgets('üres összesítő: kávéscsésze', (tester) async {
     await _pumpApp(tester, FakeFirebaseFirestore());
-    expect(find.byType(ZenIllustration), findsOneWidget);
-    expect(find.text('Nincs egy feladat sem'), findsOneWidget);
+    expect(find.byType(CoffeeIllustration), findsOneWidget);
+    expect(find.text('Tarts egy kávészünetet!'), findsOneWidget);
     expect(find.text('Gyors lista'), findsNothing);
   });
 
@@ -518,5 +538,14 @@ void main() {
         .get();
     expect(tasks.docs.single.data()['listId'], folderId);
     expect(tasks.docs.single.data()['projectId'], 'p1');
+  });
+
+  testWidgets('sürgős feladatok külön szegmensben, elöl', (tester) async {
+    final db = await _seed();
+    await _pumpApp(tester, db);
+    final urgent = tester.getTopLeft(find.text('Sürgős').first).dy;
+    final quick = tester.getTopLeft(find.text('Gyors lista')).dy;
+    expect(urgent, lessThan(quick));
+    expect(find.text('Kenyér'), findsOneWidget);
   });
 }

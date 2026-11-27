@@ -47,7 +47,6 @@
     }
   },
   "homeToday": "Today's tasks",
-  "homeTodayEmpty": "Nothing due today. 🎉",
   "homeUpcoming": "Upcoming tasks",
   "homeUpcomingSubtitle": "next {days} days",
   "@homeUpcomingSubtitle": {
@@ -57,9 +56,6 @@
       }
     }
   },
-  "homeUpcomingEmpty": "No upcoming deadlines.",
-  "homeCritical": "Critical tasks",
-  "homeCriticalEmpty": "No critical tasks.",
   "projectsArchivedFilter": "Archived",
   "projectsEmptyArchived": "No archived projects",
   "projectsEmpty": "No projects yet",
@@ -115,7 +111,6 @@
   "taskTitleHint": "What needs to be done?",
   "taskNotesHint": "Notes",
   "taskDone": "Done",
-  "taskPriority": "Priority",
   "taskDue": "Due date / reminder",
   "taskToday": "Today",
   "taskTomorrow": "Tomorrow",
@@ -142,11 +137,6 @@
   "taskTitleRequired": "Give the task a title.",
   "taskDeleteTitle": "Delete task",
   "taskDeleteMessage": "Are you sure you want to delete this task?",
-  "priorityNone": "None",
-  "priorityLow": "Low",
-  "priorityMedium": "Medium",
-  "priorityHigh": "High",
-  "priorityCritical": "Critical",
   "dateToday": "Today",
   "dateTomorrow": "Tomorrow",
   "dateYesterday": "Yesterday",
@@ -242,7 +232,6 @@
     }
   },
   "quickList": "Quick list",
-  "quickListEmpty": "No tasks without a project.",
   "taskLocation": "Location",
   "taskLocationQuick": "Quick list (no project)",
   "projectFolders": "Folders",
@@ -283,7 +272,7 @@
     }
   },
   "searchNoResults": "No matching tasks.",
-  "searchPrompt": "Type something to search, or pick a tag or priority.",
+  "searchPrompt": "Type something to search, or pick a filter.",
   "searchClear": "Clear filters",
   "dailyGoalTooltip": "Daily goal: complete {goal} tasks",
   "@dailyGoalTooltip": {
@@ -317,11 +306,52 @@
   "languageSystem": "System language",
   "languageSystemHint": "Follows your device (English if it isn't supported)",
   "searchStatus": "Status",
-  "searchPriority": "Priority",
   "searchTags": "Tags",
   "searchProjects": "Projects",
   "filterClear": "Clear",
   "filterDone": "Done",
-  "homeAllClearTitle": "Nothing to do",
-  "homeAllClearMessage": "Enjoy the calm, or add a new task above."
+  "homeAllClearTitle": "Time for a coffee break",
+  "homeAllClearMessage": "There's nothing to do. If something comes up, add it above.",
+  "taskUrgent": "Urgent",
+  "taskUrgentHint": "Shown in its own section on the Summary",
+  "homeUrgent": "Urgent",
+  "searchUrgency": "Urgency",
+  "searchUrgencyAll": "Urgency: any",
+  "taskRecurrence": "Repeat",
+  "recurNone": "Does not repeat",
+  "recurEveryDays": "{n, plural, =1{Daily} other{Every {n} days}}",
+  "@recurEveryDays": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "recurEveryWeeks": "{n, plural, =1{Weekly} other{Every {n} weeks}}",
+  "@recurEveryWeeks": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "recurEveryMonths": "{n, plural, =1{Monthly} other{Every {n} months}}",
+  "@recurEveryMonths": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "recurEveryYears": "{n, plural, =1{Yearly} other{Every {n} years}}",
+  "@recurEveryYears": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "recurLess": "More often",
+  "recurMore": "Less often",
+  "recurHint": "When you complete it, the next occurrence is created automatically."
 }

@@ -2,13 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../goals/presentation/daily_goal_chip.dart';
 import '../../navigation/presentation/app_shell.dart';
 import '../../projects/application/projects_providers.dart';
-import '../../tasks/domain/priority.dart';
 import '../../tasks/domain/todo_task.dart';
-import '../../tasks/presentation/widgets/priority_ui.dart';
 import '../../tasks/presentation/widgets/task_tile.dart';
 import '../application/search_providers.dart';
 import '../application/task_search.dart';
@@ -132,24 +131,26 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     onChanged: (s) =>
                         _update(_filter.copyWith(status: s.first)),
                   ),
-                  FilterSelect<Priority>(
-                    key: const Key('filterPriority'),
-                    label: l10n.searchPriority,
-                    icon: Icons.flag_outlined,
+                  FilterSelect<bool>(
+                    key: const Key('filterUrgent'),
+                    label: l10n.searchUrgency,
+                    icon: Icons.outlined_flag_rounded,
+                    multiple: false,
                     options: [
-                      for (final p in Priority.values.reversed)
-                        FilterOption(
-                          p,
-                          p.label(l10n),
-                          leading: Icon(
-                            p.icon,
-                            size: 18,
-                            color: p.color(theme.colorScheme),
-                          ),
+                      FilterOption(false, l10n.searchUrgencyAll),
+                      FilterOption(
+                        true,
+                        l10n.taskUrgent,
+                        leading: const Icon(
+                          Icons.flag_rounded,
+                          size: 18,
+                          color: AppColors.urgent,
                         ),
+                      ),
                     ],
-                    selected: _filter.priorities,
-                    onChanged: (s) => _update(_filter.copyWith(priorities: s)),
+                    selected: {_filter.urgentOnly},
+                    onChanged: (s) =>
+                        _update(_filter.copyWith(urgentOnly: s.first)),
                   ),
                   FilterSelect<String>(
                     key: const Key('filterTags'),

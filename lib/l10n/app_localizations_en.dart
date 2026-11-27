@@ -85,24 +85,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeToday => 'Today\'s tasks';
 
   @override
-  String get homeTodayEmpty => 'Nothing due today. 🎉';
-
-  @override
   String get homeUpcoming => 'Upcoming tasks';
 
   @override
   String homeUpcomingSubtitle(int days) {
     return 'next $days days';
   }
-
-  @override
-  String get homeUpcomingEmpty => 'No upcoming deadlines.';
-
-  @override
-  String get homeCritical => 'Critical tasks';
-
-  @override
-  String get homeCriticalEmpty => 'No critical tasks.';
 
   @override
   String get projectsArchivedFilter => 'Archived';
@@ -222,9 +210,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get taskDone => 'Done';
 
   @override
-  String get taskPriority => 'Priority';
-
-  @override
   String get taskDue => 'Due date / reminder';
 
   @override
@@ -264,21 +249,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get taskDeleteMessage => 'Are you sure you want to delete this task?';
-
-  @override
-  String get priorityNone => 'None';
-
-  @override
-  String get priorityLow => 'Low';
-
-  @override
-  String get priorityMedium => 'Medium';
-
-  @override
-  String get priorityHigh => 'High';
-
-  @override
-  String get priorityCritical => 'Critical';
 
   @override
   String get dateToday => 'Today';
@@ -518,9 +488,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quickList => 'Quick list';
 
   @override
-  String get quickListEmpty => 'No tasks without a project.';
-
-  @override
   String get taskLocation => 'Location';
 
   @override
@@ -597,8 +564,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchNoResults => 'No matching tasks.';
 
   @override
-  String get searchPrompt =>
-      'Type something to search, or pick a tag or priority.';
+  String get searchPrompt => 'Type something to search, or pick a filter.';
 
   @override
   String get searchClear => 'Clear filters';
@@ -635,9 +601,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchStatus => 'Status';
 
   @override
-  String get searchPriority => 'Priority';
-
-  @override
   String get searchTags => 'Tags';
 
   @override
@@ -650,8 +613,84 @@ class AppLocalizationsEn extends AppLocalizations {
   String get filterDone => 'Done';
 
   @override
-  String get homeAllClearTitle => 'Nothing to do';
+  String get homeAllClearTitle => 'Time for a coffee break';
 
   @override
-  String get homeAllClearMessage => 'Enjoy the calm, or add a new task above.';
+  String get homeAllClearMessage =>
+      'There\'s nothing to do. If something comes up, add it above.';
+
+  @override
+  String get taskUrgent => 'Urgent';
+
+  @override
+  String get taskUrgentHint => 'Shown in its own section on the Summary';
+
+  @override
+  String get homeUrgent => 'Urgent';
+
+  @override
+  String get searchUrgency => 'Urgency';
+
+  @override
+  String get searchUrgencyAll => 'Urgency: any';
+
+  @override
+  String get taskRecurrence => 'Repeat';
+
+  @override
+  String get recurNone => 'Does not repeat';
+
+  @override
+  String recurEveryDays(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Every $n days',
+      one: 'Daily',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recurEveryWeeks(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Every $n weeks',
+      one: 'Weekly',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recurEveryMonths(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Every $n months',
+      one: 'Monthly',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recurEveryYears(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Every $n years',
+      one: 'Yearly',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recurLess => 'More often';
+
+  @override
+  String get recurMore => 'Less often';
+
+  @override
+  String get recurHint =>
+      'When you complete it, the next occurrence is created automatically.';
 }

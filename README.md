@@ -1,7 +1,7 @@
 # Alpha Plus
 
 Letisztult feladatkezelő Flutterben, Firebase háttérrel. Projektek, listák,
-feladatok részfeladatokkal, címkékkel és prioritással; a feladatok minden
+feladatok részfeladatokkal, címkékkel, sürgős jelöléssel és ismétlődéssel; a feladatok minden
 eszközön valós időben szinkronizálódnak.
 
 | Platform | Állapot |

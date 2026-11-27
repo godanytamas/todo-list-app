@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <!-- Alpha Plus: alfa és egy „+” jel, flat -->
-  <rect width="1024" height="1024" rx="232" fill="#6366F1"/>
+  <rect width="1024" height="1024" rx="232" fill="#003049"/>
   <g transform="translate(-33 39)"><g transform="translate(-40 30)"><path d="M 640 336 C 626 410, 609 465, 586 525 C 550 628, 499 684, 434 684 C 332 684, 268 604, 268 510 C 268 416, 332 336, 434 336 C 514 336, 562 410, 594 494 C 616 566, 640 646, 700 690" fill="none" stroke="#FFFFFF" stroke-width="88" stroke-linecap="round" stroke-linejoin="round"/></g><path d="M 790 214 V 382 M 706 298 H 874" fill="none" stroke="#FFFFFF" stroke-width="64" stroke-linecap="round"/></g>
 </svg>

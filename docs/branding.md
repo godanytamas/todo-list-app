@@ -9,10 +9,10 @@ Forrásfájlok: [`store/logo/`](../store/logo/)
 | `logo.svg` / `logo.png` | lekerekített logó (store, web, Windows, az appon belül) |
 | `icon_square.*` | teli négyzetes ikon (iOS, Android legacy). Az iOS maga kerekít. |
 | `icon_macos.*` | macOS ikon (margóval) |
-| `icon_foreground.*` | Android adaptív ikon előtere (háttér: `#6366F1`) |
+| `icon_foreground.*` | Android adaptív ikon előtere (háttér: `#003049`) |
 
 A motívum egy „α” és mellette felső indexben egy „+” jel: *Alpha Plus*.
-Flat design: egyszínű `#6366F1` háttér, fehér jel, átmenet, fény és
+Flat design: egyszínű `#003049` háttér, fehér jel, átmenet, fény és
 árnyék nélkül. A store képek háttere is ez a szín.
 
 Az appon belül a `assets/branding/logo.png` jelenik meg (oldalmenü,

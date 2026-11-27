@@ -6,9 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../../application/tasks_providers.dart';
-import '../../domain/priority.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../domain/todo_task.dart';
-import 'priority_ui.dart';
+import 'recurrence_picker.dart';
 import 'task_editor_sheet.dart';
 
 /// Egy feladat sora: pipa, cím, prioritás, határidő, címkék és a
@@ -40,11 +40,11 @@ class TaskTile extends ConsumerWidget {
     final l10n = context.l10n;
 
     final meta = <Widget>[
-      if (task.priority != Priority.none)
+      if (task.isUrgent)
         _Meta(
           icon: Icons.flag_rounded,
-          text: task.priority.label(l10n),
-          color: task.priority.color(scheme),
+          text: l10n.taskUrgent,
+          color: AppColors.urgent,
         ),
       if (task.dueDate != null)
         _Meta(
@@ -57,6 +57,12 @@ class TaskTile extends ConsumerWidget {
             withTime: task.hasDueTime,
           ),
           color: overdue ? scheme.error : muted,
+        ),
+      if (task.recurrence != null)
+        _Meta(
+          icon: Icons.repeat_rounded,
+          text: RecurrenceText.describe(task.recurrence!, l10n),
+          color: muted,
         ),
       if (progress != null)
         _Meta(
@@ -89,9 +95,7 @@ class TaskTile extends ConsumerWidget {
                 value: task.isDone,
                 shape: const CircleBorder(),
                 side: BorderSide(
-                  color: task.priority == Priority.none
-                      ? scheme.outline
-                      : task.priority.color(scheme),
+                  color: task.isUrgent ? AppColors.urgent : scheme.outline,
                   width: 2,
                 ),
                 onChanged: (v) {

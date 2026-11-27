@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:alpha_todo/features/tasks/application/task_sorting.dart';
-import 'package:alpha_todo/features/tasks/domain/priority.dart';
 import 'package:alpha_todo/features/tasks/domain/subtask.dart';
 import 'package:alpha_todo/features/tasks/domain/todo_task.dart';
 
@@ -45,28 +44,32 @@ void main() {
     expect(t(DateTime(2026, 11, 27, 16), time: true).isOverdue(now), isFalse);
   });
 
-  test('rendezés: nyitott elöl, prioritás, majd határidő', () {
-    TodoTask t(String id, Priority p, {bool done = false, DateTime? due}) =>
-        TodoTask(
-          id: id,
-          projectId: 'p',
-          listId: 'l',
-          title: id,
-          priority: p,
-          isDone: done,
-          dueDate: due,
-        );
+  test('rendezés: nyitott elöl, a sürgősek, majd határidő', () {
+    TodoTask t(
+      String id, {
+      bool urgent = false,
+      bool done = false,
+      DateTime? due,
+    }) => TodoTask(
+      id: id,
+      projectId: 'p',
+      listId: 'l',
+      title: id,
+      isUrgent: urgent,
+      isDone: done,
+      dueDate: due,
+    );
     final sorted = TaskSorting.sorted([
-      t('done', Priority.critical, done: true),
-      t('low', Priority.low),
-      t('highLate', Priority.high, due: DateTime(2026, 12, 2)),
-      t('highEarly', Priority.high, due: DateTime(2026, 12, 1)),
+      t('done', urgent: true, done: true),
+      t('normal'),
+      t('urgentLate', urgent: true, due: DateTime(2026, 12, 2)),
+      t('urgentEarly', urgent: true, due: DateTime(2026, 12, 1)),
     ]);
-    expect(sorted.map((e) => e.id), ['highEarly', 'highLate', 'low', 'done']);
-  });
-
-  test('prioritás visszaolvasása névből', () {
-    expect(Priority.fromName('critical'), Priority.critical);
-    expect(Priority.fromName('ismeretlen'), Priority.none);
+    expect(sorted.map((e) => e.id), [
+      'urgentEarly',
+      'urgentLate',
+      'normal',
+      'done',
+    ]);
   });
 }

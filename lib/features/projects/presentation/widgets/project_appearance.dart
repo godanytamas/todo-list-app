@@ -1,21 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_colors.dart';
+
 /// A projektekhez választható színek és ikonok (csak megjelenítés).
 abstract final class ProjectAppearance {
-  static const colors = <int>[
-    0xFF4F6BED, // indigó
-    0xFF2E9BF0, // kék
-    0xFF14B8A6, // türkiz
-    0xFF22A06B, // zöld
-    0xFF84CC16, // lime
-    0xFFF5B400, // sárga
-    0xFFF97316, // narancs
-    0xFFEF4444, // piros
-    0xFFEC4899, // rózsaszín
-    0xFFA855F7, // lila
-    0xFF8B5E3C, // barna
-    0xFF64748B, // pala
-  ];
+  static const colors = AppColors.projectPalette;
 
   static const icons = <String, IconData>{
     'folder': Icons.folder_rounded,

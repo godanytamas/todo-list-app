@@ -3,15 +3,15 @@
 flutter_launcher_icons:
   image_path: "store/logo/icon_square.png"
   android: true
-  adaptive_icon_background: "#6366F1"
+  adaptive_icon_background: "#003049"
   adaptive_icon_foreground: "store/logo/icon_foreground.png"
   ios: true
   remove_alpha_ios: true
   web:
     generate: true
     image_path: "store/logo/logo.png"
-    background_color: "#6366F1"
-    theme_color: "#6366F1"
+    background_color: "#003049"
+    theme_color: "#003049"
   windows:
     generate: true
     image_path: "store/logo/logo.png"

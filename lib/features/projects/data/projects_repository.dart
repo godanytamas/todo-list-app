@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:firebase_kit/firebase_kit.dart';
 
+import '../../../core/theme/app_colors.dart';
 import '../domain/project.dart';
 
 /// Projektek tárolása: `users/{uid}/projects`.
@@ -53,7 +54,8 @@ class ProjectsRepository {
   static Project _from(String id, Map<String, dynamic> d) => Project(
     id: id,
     name: d['name'] as String? ?? '',
-    colorValue: (d['colorValue'] as num?)?.toInt() ?? 0xFF4F6BED,
+    colorValue:
+        (d['colorValue'] as num?)?.toInt() ?? AppColors.projectPalette.first,
     iconKey: d['iconKey'] as String? ?? 'folder',
     archived: d['archived'] as bool? ?? false,
     createdAt: FirestoreConverters.toDateTime(d['createdAt']),

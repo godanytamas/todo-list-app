@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/providers/firebase_providers.dart';
 import '../../../core/utils/names.dart';
 import '../../../core/widgets/async_value_view.dart';
@@ -14,7 +15,7 @@ import '../../tasks/presentation/widgets/quick_add_field.dart';
 import '../../tasks/presentation/widgets/task_editor_sheet.dart';
 import '../../tasks/presentation/widgets/task_tile.dart';
 import '../application/home_providers.dart';
-import 'widgets/zen_illustration.dart';
+import 'widgets/coffee_illustration.dart';
 import '../../goals/presentation/daily_goal_chip.dart';
 
 /// Összesítő: gyors lista (projekt nélküli feladatok), mai, közelgő és
@@ -139,7 +140,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               if (s.quick.isEmpty &&
                   s.today.isEmpty &&
                   s.upcoming.isEmpty &&
-                  s.critical.isEmpty)
+                  s.urgent.isEmpty)
                 SliverFillRemaining(
                   hasScrollBody: false,
                   child: _AllClear(
@@ -147,6 +148,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     message: l10n.homeAllClearMessage,
                   ),
                 ),
+              // A sürgős feladatok elöl, külön szegmensben.
+              ..._section(
+                context,
+                icon: Icons.flag_rounded,
+                title: l10n.homeUrgent,
+                tasks: s.urgent,
+                contextOf: contextOf,
+                color: AppColors.urgent,
+              ),
               ..._section(
                 context,
                 icon: Icons.bolt_rounded,
@@ -168,14 +178,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 subtitle: l10n.homeUpcomingSubtitle(HomeSections.upcomingDays),
                 tasks: s.upcoming,
                 contextOf: contextOf,
-              ),
-              ..._section(
-                context,
-                icon: Icons.priority_high_rounded,
-                title: l10n.homeCritical,
-                tasks: s.critical,
-                contextOf: contextOf,
-                color: const Color(0xFFE5484D),
               ),
               const SliverToBoxAdapter(child: SizedBox(height: 96)),
             ],
@@ -272,7 +274,7 @@ class _AllClear extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ZenIllustration(
+            CoffeeIllustration(
               width: (MediaQuery.sizeOf(context).width - 80)
                   .clamp(200, 360)
                   .toDouble(),

@@ -106,62 +106,88 @@ class ProjectDetailScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         leading: shellMenuButton(context),
-        titleSpacing: folder != null && !Breakpoints.isWide(context) ? 0 : null,
-        title: Row(
-          children: [
-            if (folder != null) ...[
-              IconButton(
-                key: const Key('folderBack'),
-                visualDensity: VisualDensity.compact,
-                tooltip: l10n.commonBack,
-                icon: const Icon(Icons.arrow_back),
-                onPressed: () => context.go(AppRoutes.project(projectId)),
-              ),
-            ],
-            // Telefonon mappánál az ikon helyett a szövegnek adunk helyet.
-            if (folder == null || Breakpoints.isWide(context)) ...[
-              ProjectAvatar(
-                colorValue: project.colorValue,
-                iconKey: project.iconKey,
-                size: 32,
-              ),
-              const SizedBox(width: 12),
-            ],
-            Flexible(
-              // Telefonon a morzsamenü két sorban: projekt fölött, mappa alatta.
-              child: folder != null && !Breakpoints.isWide(context)
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${project.name} /',
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        Text(folder.name, overflow: TextOverflow.ellipsis),
-                      ],
-                    )
-                  : Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(text: project.name),
-                          if (folder != null) ...[
-                            TextSpan(
-                              text: '  /  ',
-                              style: TextStyle(
+        // Telefonon fix térköz, hogy mappaváltáskor ne ugorjon a fejléc.
+        titleSpacing: Breakpoints.isWide(context) ? null : 0,
+        // Mappaváltáskor a fejléc animáltan cserélődik (beúszik).
+        title: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 280),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          layoutBuilder: (current, previous) => Stack(
+            alignment: AlignmentDirectional.centerStart,
+            children: [...previous, ?current],
+          ),
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+              position: Tween(
+                begin: const Offset(0.06, 0),
+                end: Offset.zero,
+              ).animate(animation),
+              child: child,
+            ),
+          ),
+          child: KeyedSubtree(
+            key: ValueKey('title-$folderId'),
+            child: Row(
+              children: [
+                if (folder != null) ...[
+                  IconButton(
+                    key: const Key('folderBack'),
+                    visualDensity: VisualDensity.compact,
+                    tooltip: l10n.commonBack,
+                    icon: const Icon(Icons.arrow_back),
+                    onPressed: () => context.go(AppRoutes.project(projectId)),
+                  ),
+                ],
+                if (folder == null && !Breakpoints.isWide(context))
+                  const SizedBox(width: 8),
+                // Telefonon mappánál az ikon helyett a szövegnek adunk helyet.
+                if (folder == null || Breakpoints.isWide(context)) ...[
+                  ProjectAvatar(
+                    colorValue: project.colorValue,
+                    iconKey: project.iconKey,
+                    size: 32,
+                  ),
+                  const SizedBox(width: 12),
+                ],
+                Flexible(
+                  // Telefonon a morzsamenü két sorban: projekt fölött, mappa alatta.
+                  child: folder != null && !Breakpoints.isWide(context)
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${project.name} /',
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall?.copyWith(
                                 color: theme.colorScheme.onSurfaceVariant,
                               ),
                             ),
-                            TextSpan(text: folder.name),
+                            Text(folder.name, overflow: TextOverflow.ellipsis),
                           ],
-                        ],
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                        )
+                      : Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(text: project.name),
+                              if (folder != null) ...[
+                                TextSpan(
+                                  text: '  /  ',
+                                  style: TextStyle(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                TextSpan(text: folder.name),
+                              ],
+                            ],
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
         actions: appBarActions([
           // Telefonon egy menübe kerülnek, hogy a fejléc elférjen.

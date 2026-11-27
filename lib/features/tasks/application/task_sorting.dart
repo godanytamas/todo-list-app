@@ -1,7 +1,7 @@
 import '../domain/todo_task.dart';
 
 abstract final class TaskSorting {
-  /// Nyitottak elöl; azon belül magasabb prioritás, majd korábbi határidő.
+  /// Nyitottak elöl; azon belül a sürgősek, majd korábbi határidő.
   static List<TodoTask> sorted(List<TodoTask> tasks) =>
       [...tasks]..sort(compare);
 
@@ -13,8 +13,7 @@ abstract final class TaskSorting {
   /// Mint [compare], de a kész állapotot figyelmen kívül hagyja (így egy
   /// éppen kipipált feladat a helyén marad).
   static int compareIgnoringDone(TodoTask a, TodoTask b) {
-    final p = b.priority.index.compareTo(a.priority.index);
-    if (p != 0) return p;
+    if (a.isUrgent != b.isUrgent) return a.isUrgent ? -1 : 1;
     final ad = a.dueDate, bd = b.dueDate;
     if (ad != null && bd != null) {
       final d = ad.compareTo(bd);
@@ -27,7 +26,7 @@ abstract final class TaskSorting {
     return a.title.compareTo(b.title);
   }
 
-  /// Határidő szerint, azon belül prioritás szerint.
+  /// Határidő szerint, azon belül a sürgősek elöl.
   static int byDue(TodoTask a, TodoTask b) {
     final ad = a.dueDate, bd = b.dueDate;
     if (ad != null && bd != null) {
@@ -36,6 +35,7 @@ abstract final class TaskSorting {
     } else if (ad != null || bd != null) {
       return ad != null ? -1 : 1;
     }
-    return b.priority.index.compareTo(a.priority.index);
+    if (a.isUrgent != b.isUrgent) return a.isUrgent ? -1 : 1;
+    return 0;
   }
 }

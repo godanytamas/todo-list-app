@@ -2,16 +2,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/theme/app_colors.dart';
 import '../application/daily_goal_providers.dart';
 
 /// Napi cél számláló (pl. 3/5) a fejlécek jobb felső sarkában.
 ///
-/// Változáskor animál (a kör kitöltődik, a szám beúszik), a szélessége
-/// pedig fix: a számjegyek egyforma szélesek, így a jelvény nem ugrál.
+/// Változáskor csak a karika animál (kitöltődik), a szám azonnal vált. A
+/// szélesség fix: a számjegyek egyforma szélesek, így a jelvény nem ugrál.
 class DailyGoalChip extends ConsumerWidget {
   const DailyGoalChip({super.key});
 
-  static const _reachedColor = Color(0xFF22A06B);
+  static const _reachedColor = AppColors.success;
   static const _duration = Duration(milliseconds: 450);
   static const _textStyle = TextStyle(
     fontWeight: FontWeight.w700,
@@ -48,9 +49,8 @@ class DailyGoalChip extends ConsumerWidget {
       child: Semantics(
         label: l10n.dailyGoalSemantics(done, dailyGoal),
         excludeSemantics: true,
-        child: AnimatedContainer(
+        child: Container(
           key: const Key('dailyGoal'),
-          duration: _duration,
           height: 32,
           padding: const EdgeInsets.only(left: 6, right: 12),
           decoration: BoxDecoration(
@@ -95,24 +95,11 @@ class DailyGoalChip extends ConsumerWidget {
               const SizedBox(width: 8),
               SizedBox(
                 width: _textWidth(context, done),
-                child: AnimatedSwitcher(
-                  duration: _duration,
-                  transitionBuilder: (child, a) => FadeTransition(
-                    opacity: a,
-                    child: SlideTransition(
-                      position: Tween(
-                        begin: const Offset(0, 0.5),
-                        end: Offset.zero,
-                      ).animate(a),
-                      child: child,
-                    ),
-                  ),
-                  child: Text(
-                    '$done/$dailyGoal',
-                    key: ValueKey(done),
-                    textAlign: TextAlign.center,
-                    style: _textStyle.copyWith(color: color),
-                  ),
+                // A szám animáció nélkül vált; csak a karika animál.
+                child: Text(
+                  '$done/$dailyGoal',
+                  textAlign: TextAlign.center,
+                  style: _textStyle.copyWith(color: color),
                 ),
               ),
             ],

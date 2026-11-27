@@ -236,12 +236,6 @@ abstract class AppLocalizations {
   /// **'Today\'s tasks'**
   String get homeToday;
 
-  /// No description provided for @homeTodayEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing due today. 🎉'**
-  String get homeTodayEmpty;
-
   /// No description provided for @homeUpcoming.
   ///
   /// In en, this message translates to:
@@ -253,24 +247,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'next {days} days'**
   String homeUpcomingSubtitle(int days);
-
-  /// No description provided for @homeUpcomingEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'No upcoming deadlines.'**
-  String get homeUpcomingEmpty;
-
-  /// No description provided for @homeCritical.
-  ///
-  /// In en, this message translates to:
-  /// **'Critical tasks'**
-  String get homeCritical;
-
-  /// No description provided for @homeCriticalEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'No critical tasks.'**
-  String get homeCriticalEmpty;
 
   /// No description provided for @projectsArchivedFilter.
   ///
@@ -476,12 +452,6 @@ abstract class AppLocalizations {
   /// **'Done'**
   String get taskDone;
 
-  /// No description provided for @taskPriority.
-  ///
-  /// In en, this message translates to:
-  /// **'Priority'**
-  String get taskPriority;
-
   /// No description provided for @taskDue.
   ///
   /// In en, this message translates to:
@@ -559,36 +529,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Are you sure you want to delete this task?'**
   String get taskDeleteMessage;
-
-  /// No description provided for @priorityNone.
-  ///
-  /// In en, this message translates to:
-  /// **'None'**
-  String get priorityNone;
-
-  /// No description provided for @priorityLow.
-  ///
-  /// In en, this message translates to:
-  /// **'Low'**
-  String get priorityLow;
-
-  /// No description provided for @priorityMedium.
-  ///
-  /// In en, this message translates to:
-  /// **'Medium'**
-  String get priorityMedium;
-
-  /// No description provided for @priorityHigh.
-  ///
-  /// In en, this message translates to:
-  /// **'High'**
-  String get priorityHigh;
-
-  /// No description provided for @priorityCritical.
-  ///
-  /// In en, this message translates to:
-  /// **'Critical'**
-  String get priorityCritical;
 
   /// No description provided for @dateToday.
   ///
@@ -1034,12 +974,6 @@ abstract class AppLocalizations {
   /// **'Quick list'**
   String get quickList;
 
-  /// No description provided for @quickListEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'No tasks without a project.'**
-  String get quickListEmpty;
-
   /// No description provided for @taskLocation.
   ///
   /// In en, this message translates to:
@@ -1157,7 +1091,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchPrompt.
   ///
   /// In en, this message translates to:
-  /// **'Type something to search, or pick a tag or priority.'**
+  /// **'Type something to search, or pick a filter.'**
   String get searchPrompt;
 
   /// No description provided for @searchClear.
@@ -1214,12 +1148,6 @@ abstract class AppLocalizations {
   /// **'Status'**
   String get searchStatus;
 
-  /// No description provided for @searchPriority.
-  ///
-  /// In en, this message translates to:
-  /// **'Priority'**
-  String get searchPriority;
-
   /// No description provided for @searchTags.
   ///
   /// In en, this message translates to:
@@ -1247,14 +1175,98 @@ abstract class AppLocalizations {
   /// No description provided for @homeAllClearTitle.
   ///
   /// In en, this message translates to:
-  /// **'Nothing to do'**
+  /// **'Time for a coffee break'**
   String get homeAllClearTitle;
 
   /// No description provided for @homeAllClearMessage.
   ///
   /// In en, this message translates to:
-  /// **'Enjoy the calm, or add a new task above.'**
+  /// **'There\'s nothing to do. If something comes up, add it above.'**
   String get homeAllClearMessage;
+
+  /// No description provided for @taskUrgent.
+  ///
+  /// In en, this message translates to:
+  /// **'Urgent'**
+  String get taskUrgent;
+
+  /// No description provided for @taskUrgentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown in its own section on the Summary'**
+  String get taskUrgentHint;
+
+  /// No description provided for @homeUrgent.
+  ///
+  /// In en, this message translates to:
+  /// **'Urgent'**
+  String get homeUrgent;
+
+  /// No description provided for @searchUrgency.
+  ///
+  /// In en, this message translates to:
+  /// **'Urgency'**
+  String get searchUrgency;
+
+  /// No description provided for @searchUrgencyAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Urgency: any'**
+  String get searchUrgencyAll;
+
+  /// No description provided for @taskRecurrence.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat'**
+  String get taskRecurrence;
+
+  /// No description provided for @recurNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Does not repeat'**
+  String get recurNone;
+
+  /// No description provided for @recurEveryDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{Daily} other{Every {n} days}}'**
+  String recurEveryDays(int n);
+
+  /// No description provided for @recurEveryWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{Weekly} other{Every {n} weeks}}'**
+  String recurEveryWeeks(int n);
+
+  /// No description provided for @recurEveryMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{Monthly} other{Every {n} months}}'**
+  String recurEveryMonths(int n);
+
+  /// No description provided for @recurEveryYears.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{Yearly} other{Every {n} years}}'**
+  String recurEveryYears(int n);
+
+  /// No description provided for @recurLess.
+  ///
+  /// In en, this message translates to:
+  /// **'More often'**
+  String get recurLess;
+
+  /// No description provided for @recurMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Less often'**
+  String get recurMore;
+
+  /// No description provided for @recurHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When you complete it, the next occurrence is created automatically.'**
+  String get recurHint;
 }
 
 class _AppLocalizationsDelegate

@@ -8,11 +8,12 @@ import '../../../../core/utils/date_utils.dart';
 import '../../../../core/widgets/dialogs.dart';
 import '../../../projects/application/projects_providers.dart';
 import '../../application/tasks_providers.dart';
-import '../../domain/priority.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../domain/recurrence.dart';
 import '../../domain/subtask.dart';
 import '../../domain/tag.dart';
 import '../../domain/todo_task.dart';
-import 'priority_ui.dart';
+import 'recurrence_picker.dart';
 import 'notes_editor.dart';
 import 'tag_input.dart';
 import 'task_location_picker.dart';
@@ -71,7 +72,8 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
   );
   final _newSubtask = TextEditingController();
 
-  late Priority _priority = widget.initial?.priority ?? Priority.none;
+  late bool _urgent = widget.initial?.isUrgent ?? false;
+  late Recurrence? _recurrence = widget.initial?.recurrence;
   late DateTime? _due = widget.initial?.dueDate;
   late bool _hasTime = widget.initial?.hasDueTime ?? false;
   late List<String> _tags = [...?widget.initial?.tags];
@@ -170,6 +172,12 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     final knownTags = {
       for (final t in ref.read(tagsProvider).value ?? const <Tag>[]) t.id,
     };
+    // Ütemezett feladatnak kell határidő: alapból ma.
+    if (_recurrence != null && _due == null) {
+      final now = DateTime.now();
+      _due = DateTime(now.year, now.month, now.day);
+      _hasTime = false;
+    }
     final location = _location;
     final isNew = _isNew;
     final wasDone = widget.initial?.isDone ?? false;
@@ -189,7 +197,8 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
       notes: _notes.plainText,
       notesDelta: () => _notes.deltaJson,
       isDone: _isDone,
-      priority: _priority,
+      isUrgent: _urgent,
+      recurrence: () => _recurrence,
       dueDate: () => _due,
       hasDueTime: _due != null && _hasTime,
       tags: _tags,
@@ -306,20 +315,18 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                     onChanged: (v) => setState(() => _isDone = v ?? false),
                   ),
                 ],
-                _Section(title: l10n.taskPriority),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final p in Priority.values)
-                      ChoiceChip(
-                        avatar: Icon(p.icon, size: 16, color: p.color(scheme)),
-                        label: Text(p.label(l10n)),
-                        selected: _priority == p,
-                        showCheckmark: false,
-                        onSelected: (_) => setState(() => _priority = p),
-                      ),
-                  ],
+                const SizedBox(height: 4),
+                SwitchListTile(
+                  key: const Key('urgentSwitch'),
+                  contentPadding: EdgeInsets.zero,
+                  secondary: Icon(
+                    _urgent ? Icons.flag_rounded : Icons.outlined_flag_rounded,
+                    color: _urgent ? AppColors.urgent : null,
+                  ),
+                  title: Text(l10n.taskUrgent),
+                  subtitle: Text(l10n.taskUrgentHint),
+                  value: _urgent,
+                  onChanged: (v) => setState(() => _urgent = v),
                 ),
                 _Section(title: l10n.taskDue),
                 Wrap(
@@ -370,6 +377,12 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                           : null,
                     ),
                   ],
+                ),
+                _Section(title: l10n.taskRecurrence),
+                RecurrencePicker(
+                  value: _recurrence,
+                  startWeekday: _due?.weekday,
+                  onChanged: (r) => setState(() => _recurrence = r),
                 ),
                 _Section(title: l10n.taskTags),
                 TagInput(

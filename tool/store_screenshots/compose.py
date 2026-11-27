@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 RAW = ROOT / "store/screenshots/raw"
 OUT = ROOT / "store/screenshots"
 FONTS = Path(__file__).resolve().parent / "fonts"
-BRAND = (0x63, 0x66, 0xF1)  # flat, egyszínű háttér (a logó színe)
+BRAND = (0x00, 0x30, 0x49)  # flat, egyszínű háttér (a logó színe, AppColors.brand)
 
 HEADLINES = {
     "hu": {

@@ -9,7 +9,8 @@
   telefonon vízszintesen görgethető sorban), alattuk a közvetlenül a
   projekthez tartozó feladatok. Egy mappára kattintva ugyanezen az oldalon
   a mappa feladatai jelennek meg (a mappa kiemelve), a fejléc pedig:
-  vissza • projekt / mappa (telefonon két sorban).
+  vissza • projekt / mappa (telefonon két sorban); mappaváltáskor a fejléc
+  animáltan cserélődik.
 - **Feladatok / emlékeztetők**: létrehozás (gyors hozzáadás is), módosítás,
   törlés, kész állapot. Helyük lehet egy mappa, közvetlenül egy projekt,
   vagy projekt nélkül a **Gyors lista** (ez csak az összesítőn látszik).
@@ -24,24 +25,29 @@
     lista, kód (soron belüli és blokk).
   - **Részfeladatok**: a fő feladat mutatja a készültséget (pl. `2/5 · 40%`).
   - **Címkék**: az új címke elmentődik, legközelebb listából választható.
-  - **Prioritás**: nincs, alacsony, közepes, magas, kritikus.
+  - **Sürgős** jelölés (prioritás helyett): piros zászló, és külön
+    szegmens az összesítőn.
+  - **Ismétlődés** (ütemezett feladat): naponta, hetente (a hét kiválasztott
+    napjain), havonta, évente, mindegyik N-enként is (pl. „minden második
+    csütörtökön” = 2 hetente, csütörtök). Teljesítéskor automatikusan
+    létrejön a következő alkalom.
   - **Határidő**, opcionális időponttal (emlékeztető).
 - **Összesítő** (Summary): keresztnéven köszön (magyarul a név utolsó
-  tagja, angolul az első), gyors feladatfelvétel, Gyors lista, mai (és
-  lejárt), közelgő (7 nap) és kritikus feladatok, a fejlécekben
+  tagja, angolul az első), gyors feladatfelvétel, majd a szegmensek:
+  sürgős, Gyors lista, mai (és lejárt), közelgő (7 nap), a fejlécekben
   darabszám jelvénnyel. Az üres szekciók nem jelennek meg; ha egyik
-  szekcióban sincs feladat, egy nagy zen grafika és a „Nincs egy feladat
-  sem” felirat látszik.
+  szekcióban sincs feladat, egy gőzölgő kávéscsésze grafika és a „Tarts egy
+  kávészünetet!” felirat látszik.
 - **Kipipálás**: a kipipált feladat áthúzva a helyén marad, és csak a
   lista/összesítő elhagyása után kerül át a lista alján lévő, alapból csukott
   **Lezárt feladatok** szekcióba.
 - **Napi cél**: a jobb felső sarokban mindig látszik, hány feladatot
   végeztél el ma az 5-ből (`3/5`); a cél elérésekor zöld pipára vált.
-  Változáskor animál, a szélessége fix (nem ugrál).
+  Változáskor csak a karika animál, a szám azonnal vált; a szélessége fix.
 - **Keresés és szűrés**: szabad szavas keresés címben, címkében és
   leírásban (kis-/nagybetűtől és ékezettől függetlenül). Szűrők select
   formában: állapot (egy választható: nyitott / elvégzett / mind),
-  prioritás, címke és projekt (több is választható). Desktopon és weben
+  sürgősség (egy választható), címke és projekt (több is választható). Desktopon és weben
   lenyíló menü, telefonon alulról felúszó panel.
 - **Címkefelhő** az oldalmenüben a projektek alatt: a 10 leggyakoribb
   címke; egy címkére kattintva a keresés nyílik meg arra szűrve. Ha több
