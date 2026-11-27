@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'sync_errors.dart';
+
 /// Egy dokumentum azonosítóból és nyers adatból modellt készít.
 typedef DocDecoder<T> = T Function(String id, Map<String, dynamic> data);
 
@@ -62,7 +64,9 @@ class TypedCollection<T> {
   /// Nem várjuk meg a szerver visszaigazolását offline módban, ezért a
   /// visszatérő Future-t a hívó nyugodtan figyelmen kívül hagyhatja.
   Future<void> set(String id, T value, {bool merge = false}) =>
-      _ref.doc(id).set(toFirestore(value), SetOptions(merge: merge));
+      SyncErrors.watch(
+        _ref.doc(id).set(toFirestore(value), SetOptions(merge: merge)),
+      );
 
   /// Új dokumentum generált azonosítóval; az azonosítót adja vissza.
   Future<String> add(T value) async {
@@ -72,9 +76,9 @@ class TypedCollection<T> {
   }
 
   Future<void> update(String id, Map<String, Object?> fields) =>
-      _ref.doc(id).update(fields);
+      SyncErrors.watch(_ref.doc(id).update(fields));
 
-  Future<void> delete(String id) => _ref.doc(id).delete();
+  Future<void> delete(String id) => SyncErrors.watch(_ref.doc(id).delete());
 
   /// Több dokumentum törlése egy kötegben (max. 500 / köteg).
   Future<void> deleteWhere(QueryBuilder query) async {

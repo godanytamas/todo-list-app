@@ -10,6 +10,8 @@ import '../../../core/widgets/dialogs.dart';
 import '../../auth/application/auth_messages.dart';
 import '../../auth/application/validators.dart';
 import '../../auth/presentation/widgets/auth_layout.dart';
+import '../application/user_profile.dart';
+import 'name_fields.dart';
 
 /// Profil: név, email-cím (megerősítéssel) és jelszó módosítása.
 ///
@@ -24,8 +26,13 @@ class ProfileView extends ConsumerWidget {
     if (user == null) return const SizedBox.shrink();
     final auth = ref.read(authServiceProvider);
     final l10n = context.l10n;
-    final initials = (user.displayName?.trim().isNotEmpty ?? false)
-        ? user.displayName!.trim()[0].toUpperCase()
+    final profile = ref.watch(userProfileProvider).value ?? const UserProfile();
+    final lang = Localizations.localeOf(context).languageCode;
+    final fullName = profile.isEmpty
+        ? (user.displayName ?? '')
+        : profile.fullName(lang);
+    final initials = fullName.trim().isNotEmpty
+        ? fullName.trim()[0].toUpperCase()
         : (user.email ?? '?')[0].toUpperCase();
 
     return ListView(
@@ -51,10 +58,7 @@ class ProfileView extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            user.displayName ?? '',
-                            style: theme.textTheme.titleLarge,
-                          ),
+                          Text(fullName, style: theme.textTheme.titleLarge),
                           Text(
                             user.email ?? '',
                             style: theme.textTheme.bodyMedium?.copyWith(
@@ -83,9 +87,9 @@ class ProfileView extends ConsumerWidget {
                       ListTile(
                         leading: const Icon(Icons.badge_outlined),
                         title: Text(l10n.profileChangeName),
-                        subtitle: Text(user.displayName ?? '–'),
+                        subtitle: Text(fullName.isEmpty ? '–' : fullName),
                         trailing: const Icon(Icons.chevron_right),
-                        onTap: () => _changeName(context, auth, user),
+                        onTap: () => _changeName(context, ref, user, profile),
                       ),
                       const Divider(indent: 16, endIndent: 16),
                       ListTile(
@@ -149,21 +153,35 @@ class ProfileView extends ConsumerWidget {
 
   Future<void> _changeName(
     BuildContext context,
-    AuthService auth,
+    WidgetRef ref,
     AuthUser user,
+    UserProfile profile,
   ) async {
-    final name = await showTextInputDialog(
-      context,
-      title: context.l10n.profileChangeName,
-      initialValue: user.displayName ?? '',
-      hint: context.l10n.profileFullNameHint,
-    );
-    if (name == null || !context.mounted) return;
+    // Régi fióknál a teljes névből javasolunk kezdőértéket.
+    final lang = Localizations.localeOf(context).languageCode;
+    final initial = profile.isEmpty
+        ? _split(user.displayName ?? '', lang)
+        : profile;
+    final updated = await showNameDialog(context, initial: initial);
+    if (updated == null || !context.mounted) return;
     await _run(
       context,
-      () => auth.updateDisplayName(name),
+      () => ref.read(userProfileRepositoryProvider).save(updated),
       context.l10n.profileNameUpdated,
     );
+  }
+
+  static UserProfile _split(String name, String lang) {
+    final parts = name.trim().split(RegExp(r'\s+'))
+      ..removeWhere((p) => p.isEmpty);
+    if (parts.isEmpty) return const UserProfile();
+    if (parts.length == 1) return UserProfile(firstName: parts.single);
+    return lang == 'hu'
+        ? UserProfile(lastName: parts.first, firstName: parts.skip(1).join(' '))
+        : UserProfile(
+            firstName: parts.first,
+            lastName: parts.skip(1).join(' '),
+          );
   }
 
   Future<void> _changeEmail(BuildContext context, AuthService auth) {

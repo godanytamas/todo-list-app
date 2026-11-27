@@ -1267,6 +1267,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'When you complete it, the next occurrence is created automatically.'**
   String get recurHint;
+
+  /// No description provided for @navRecentlyDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently completed'**
+  String get navRecentlyDone;
+
+  /// No description provided for @recentlyDoneEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing completed yet.'**
+  String get recentlyDoneEmpty;
+
+  /// No description provided for @authFirstName.
+  ///
+  /// In en, this message translates to:
+  /// **'First name'**
+  String get authFirstName;
+
+  /// No description provided for @authLastName.
+  ///
+  /// In en, this message translates to:
+  /// **'Last name'**
+  String get authLastName;
+
+  /// No description provided for @syncWriteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save to the cloud ({code}). This change may only show on this device.'**
+  String syncWriteFailed(String code);
+
+  /// No description provided for @timeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid time (00:00–23:59).'**
+  String get timeInvalid;
 }
 
 class _AppLocalizationsDelegate

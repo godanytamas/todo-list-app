@@ -1,0 +1,96 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/l10n/l10n.dart';
+import '../../../core/utils/date_utils.dart';
+import '../../../core/widgets/async_value_view.dart';
+import '../../../core/widgets/empty_state.dart';
+import '../../goals/presentation/daily_goal_chip.dart';
+import '../../navigation/presentation/app_shell.dart';
+import '../../projects/application/projects_providers.dart';
+import '../../tasks/domain/todo_task.dart';
+import '../../tasks/presentation/widgets/task_tile.dart';
+import '../application/search_providers.dart';
+
+/// A lezárt feladatok, a lezárás ideje szerint csökkenő sorrendben,
+/// naponként csoportosítva.
+class RecentlyDoneScreen extends ConsumerWidget {
+  const RecentlyDoneScreen({super.key});
+
+  /// Ennyi feladatot mutatunk legfeljebb.
+  static const limit = 100;
+
+  /// Lezárt feladatok, a legutóbb lezárt elöl. A még szerverre nem ért
+  /// lezárás (nincs időbélyeg) a legfrissebbnek számít.
+  static List<TodoTask> sorted(List<TodoTask> tasks, {DateTime? now}) {
+    final n = now ?? DateTime.now();
+    final done = tasks.where((t) => t.isDone).toList()
+      ..sort((a, b) => (b.completedAt ?? n).compareTo(a.completedAt ?? n));
+    return done.take(limit).toList();
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final projects = ref.watch(projectsByIdProvider);
+    final lists = ref.watch(allListsByIdProvider).value ?? const {};
+
+    String? contextOf(TodoTask t) {
+      final label = t.isQuick
+          ? l10n.quickList
+          : [
+              projects[t.projectId]?.name,
+              lists[t.listId]?.name,
+            ].whereType<String>().join(' · ');
+      return label.isEmpty ? null : label;
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        leading: shellMenuButton(context),
+        title: Text(l10n.navRecentlyDone),
+        actions: appBarActions(),
+      ),
+      body: AsyncValueView(
+        value: ref.watch(allTasksProvider),
+        data: (all) {
+          final now = DateTime.now();
+          final done = sorted(all, now: now);
+          if (done.isEmpty) {
+            return EmptyState(
+              icon: Icons.task_alt,
+              title: l10n.recentlyDoneEmpty,
+            );
+          }
+          String? lastDay;
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+            children: [
+              for (final t in done) ...[
+                if (AppDates.friendly(t.completedAt ?? now, l10n) != lastDay)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
+                    child: Text(
+                      lastDay = AppDates.friendly(t.completedAt ?? now, l10n),
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: TaskTile(
+                    key: ValueKey(t.id),
+                    task: t,
+                    contextLabel: contextOf(t),
+                  ),
+                ),
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
+}

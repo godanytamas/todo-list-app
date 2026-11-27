@@ -3,7 +3,7 @@
 Minden adat a felhasználó saját ágában van, lapos kollekciókban:
 
 ```
-users/{uid}
+users/{uid}            (profil: firstName, lastName)
   projects/{projectId}
   lists/{listId}
   tasks/{taskId}

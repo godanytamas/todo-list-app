@@ -2,10 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/count_badge.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/providers/firebase_providers.dart';
-import '../../../core/utils/names.dart';
+import '../../profile/application/user_profile.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../navigation/presentation/app_shell.dart';
 import '../../projects/application/projects_providers.dart';
@@ -76,10 +77,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
     final projects = ref.watch(projectsByIdProvider);
     final lists = ref.watch(allListsByIdProvider).value ?? const {};
-    final name = firstNameOf(
-      user?.displayName,
-      Localizations.localeOf(context).languageCode,
-    );
+    final name = (ref.watch(userProfileProvider).value ?? const UserProfile())
+        .greetingName(
+          user?.displayName,
+          Localizations.localeOf(context).languageCode,
+        );
 
     String contextOf(TodoTask t) => t.isQuick
         ? l10n.quickList
@@ -239,7 +241,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
               const SizedBox(width: 8),
               if (tasks.isNotEmpty)
-                _CountBadge(count: tasks.length, color: color),
+                CountBadge(count: tasks.length, color: color),
             ],
           ),
         ),
@@ -304,37 +306,6 @@ class _AllClear extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Darabszám jelvény a szekciók fejlécében.
-class _CountBadge extends StatelessWidget {
-  const _CountBadge({required this.count, this.color});
-
-  final int count;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final bg = color ?? scheme.primary;
-    return Container(
-      constraints: const BoxConstraints(minWidth: 24),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: bg.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(
-        '$count',
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          color: color ?? scheme.primary,
-          fontWeight: FontWeight.w700,
-          fontSize: 12,
         ),
       ),
     );

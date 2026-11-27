@@ -194,5 +194,11 @@
   "recurEveryYears": "{n, plural, =1{Évente} other{{n} évente}}",
   "recurLess": "Gyakrabban",
   "recurMore": "Ritkábban",
-  "recurHint": "Teljesítéskor automatikusan létrejön a következő alkalom."
+  "recurHint": "Teljesítéskor automatikusan létrejön a következő alkalom.",
+  "navRecentlyDone": "Nemrég lezárt",
+  "recentlyDoneEmpty": "Még nincs lezárt feladat.",
+  "authFirstName": "Keresztnév",
+  "authLastName": "Vezetéknév",
+  "syncWriteFailed": "Nem sikerült menteni a felhőbe ({code}). Ez a változás lehet, hogy csak ezen az eszközön látszik.",
+  "timeInvalid": "Adj meg érvényes időpontot (00:00–23:59)."
 }

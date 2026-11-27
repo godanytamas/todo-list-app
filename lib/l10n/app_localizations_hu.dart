@@ -680,4 +680,24 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String get recurHint =>
       'Teljesítéskor automatikusan létrejön a következő alkalom.';
+
+  @override
+  String get navRecentlyDone => 'Nemrég lezárt';
+
+  @override
+  String get recentlyDoneEmpty => 'Még nincs lezárt feladat.';
+
+  @override
+  String get authFirstName => 'Keresztnév';
+
+  @override
+  String get authLastName => 'Vezetéknév';
+
+  @override
+  String syncWriteFailed(String code) {
+    return 'Nem sikerült menteni a felhőbe ($code). Ez a változás lehet, hogy csak ezen az eszközön látszik.';
+  }
+
+  @override
+  String get timeInvalid => 'Adj meg érvényes időpontot (00:00–23:59).';
 }

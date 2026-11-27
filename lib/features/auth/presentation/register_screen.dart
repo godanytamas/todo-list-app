@@ -1,3 +1,4 @@
+import 'package:firebase_kit/firebase_kit.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/providers/firebase_providers.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../profile/application/user_profile.dart';
+import '../../profile/presentation/name_fields.dart';
 import '../application/auth_messages.dart';
 import '../application/validators.dart';
 import 'widgets/auth_layout.dart';
@@ -18,7 +21,8 @@ class RegisterScreen extends ConsumerStatefulWidget {
 
 class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _form = GlobalKey<FormState>();
-  final _name = TextEditingController();
+  final _firstName = TextEditingController();
+  final _lastName = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _password2 = TextEditingController();
@@ -27,7 +31,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   @override
   void dispose() {
-    for (final c in [_name, _email, _password, _password2]) {
+    for (final c in [_firstName, _lastName, _email, _password, _password2]) {
       c.dispose();
     }
     super.dispose();
@@ -40,13 +44,21 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       _error = null;
     });
     try {
-      await ref
-          .read(authServiceProvider)
-          .register(
-            email: _email.text,
-            password: _password.text,
-            displayName: _name.text,
-          );
+      final profile = UserProfile(
+        firstName: _firstName.text.trim(),
+        lastName: _lastName.text.trim(),
+      );
+      final auth = ref.read(authServiceProvider);
+      final user = await auth.register(
+        email: _email.text,
+        password: _password.text,
+        displayName: profile.fullName('en'),
+      );
+      // A név külön mezőkben is elmentődik a profilba (minden eszközön).
+      await UserProfileRepository(
+        UserScopedStore(uid: user.uid),
+        auth,
+      ).save(profile);
       // Sikeres regisztráció után a felhasználó be van jelentkezve,
       // a megerősítő emailt a firebase_kit küldi ki.
     } catch (e) {
@@ -71,16 +83,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TextFormField(
-                  controller: _name,
-                  textCapitalization: TextCapitalization.words,
-                  autofillHints: const [AutofillHints.name],
-                  validator: (s) => v.required(s, l10n.valNameRequired),
-                  decoration: InputDecoration(
-                    labelText: l10n.authName,
-                    prefixIcon: const Icon(Icons.person_outline),
-                  ),
-                ),
+                NameFields(firstName: _firstName, lastName: _lastName),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _email,

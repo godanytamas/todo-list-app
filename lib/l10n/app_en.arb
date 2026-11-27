@@ -353,5 +353,18 @@
   },
   "recurLess": "More often",
   "recurMore": "Less often",
-  "recurHint": "When you complete it, the next occurrence is created automatically."
+  "recurHint": "When you complete it, the next occurrence is created automatically.",
+  "navRecentlyDone": "Recently completed",
+  "recentlyDoneEmpty": "Nothing completed yet.",
+  "authFirstName": "First name",
+  "authLastName": "Last name",
+  "syncWriteFailed": "Couldn't save to the cloud ({code}). This change may only show on this device.",
+  "@syncWriteFailed": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "timeInvalid": "Enter a valid time (00:00–23:59)."
 }

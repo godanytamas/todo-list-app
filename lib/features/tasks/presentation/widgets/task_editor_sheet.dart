@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/utils/date_utils.dart';
+import '../../../../core/widgets/adaptive_pickers.dart';
 import '../../../../core/widgets/dialogs.dart';
 import '../../../projects/application/projects_providers.dart';
 import '../../application/tasks_providers.dart';
@@ -92,8 +93,8 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
 
   Future<void> _pickDate() async {
     final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
+    final picked = await showAdaptiveDatePicker(
+      context,
       initialDate: _due ?? now,
       firstDate: DateTime(now.year - 5),
       lastDate: DateTime(now.year + 10),
@@ -115,10 +116,9 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
 
   Future<void> _pickTime() async {
     final base = _due ?? DateTime.now();
-    final picked = await showTimePicker(
-      context: context,
-      // Csak szöveges bevitel, óra számlap nélkül.
-      initialEntryMode: TimePickerEntryMode.inputOnly,
+    // Csak szöveges bevitel, óra számlap nélkül; telefonon alsó panelen.
+    final picked = await showAdaptiveTimePicker(
+      context,
       initialTime: _hasTime
           ? TimeOfDay.fromDateTime(base)
           : const TimeOfDay(hour: 9, minute: 0),

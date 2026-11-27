@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/count_badge.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/app_logo.dart';
@@ -80,6 +81,12 @@ class AppSidebar extends ConsumerWidget {
           selected: location == AppRoutes.searchPath,
           onTap: () => go(AppRoutes.searchPath),
         ),
+        _NavItem(
+          icon: Icons.task_alt,
+          label: l10n.navRecentlyDone,
+          selected: location == AppRoutes.recentlyDone,
+          onTap: () => go(AppRoutes.recentlyDone),
+        ),
         const SizedBox(height: 16),
         Padding(
           padding: const EdgeInsets.only(left: 12, right: 8),
@@ -123,7 +130,12 @@ class AppSidebar extends ConsumerWidget {
                     size: 26,
                   ),
                   label: p.name,
-                  trailing: (counts[p.id] ?? 0) > 0 ? '${counts[p.id]}' : null,
+                  trailing: (counts[p.id] ?? 0) > 0
+                      ? CountBadge(
+                          key: Key('navBadge-${p.id}'),
+                          count: counts[p.id]!,
+                        )
+                      : null,
                   selected: location.startsWith(AppRoutes.project(p.id)),
                   onTap: () => go(AppRoutes.project(p.id)),
                 ),
@@ -233,7 +245,7 @@ class _NavItem extends StatelessWidget {
   final IconData? selectedIcon;
   final Widget? leading;
   final String label;
-  final String? trailing;
+  final Widget? trailing;
   final bool selected;
   final VoidCallback onTap;
 
@@ -270,14 +282,7 @@ class _NavItem extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (trailing != null)
-                  Text(
-                    trailing!,
-                    style: TextStyle(
-                      color: scheme.onSurfaceVariant,
-                      fontSize: 12,
-                    ),
-                  ),
+                if (trailing != null) ...[const SizedBox(width: 8), trailing!],
               ],
             ),
           ),

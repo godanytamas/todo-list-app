@@ -1,6 +1,8 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/l10n/l10n.dart';
+import '../../../../core/settings/app_preferences.dart';
 import '../../../../core/widgets/app_logo.dart';
 
 /// Középre igazított, keskeny kártya a hitelesítési képernyőkhöz.
@@ -21,39 +23,87 @@ class AuthLayout extends StatelessWidget {
     final theme = Theme.of(context);
     return Scaffold(
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 400),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Center(child: AppLogo(size: 72)),
-                  const SizedBox(height: 16),
-                  Text(
-                    title,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  if (subtitle != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      subtitle!,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+        child: Stack(
+          children: [
+            Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 400),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Center(child: AppLogo(size: 72)),
+                      const SizedBox(height: 16),
+                      Text(
+                        title,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
-                  ],
-                  const SizedBox(height: 32),
-                  ...children,
-                ],
+                      if (subtitle != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          subtitle!,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 32),
+                      ...children,
+                    ],
+                  ),
+                ),
               ),
             ),
-          ),
+            // Nyelvválasztó már bejelentkezés előtt is.
+            const PositionedDirectional(
+              top: 8,
+              end: 8,
+              child: AuthLanguageButton(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Nyelvválasztó a hitelesítési képernyők jobb felső sarkában.
+class AuthLanguageButton extends ConsumerWidget {
+  const AuthLanguageButton({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final current = Localizations.localeOf(context).languageCode;
+    final chosen = ref.watch(localeProvider)?.languageCode ?? '';
+    return PopupMenuButton<String>(
+      key: const Key('authLanguage'),
+      tooltip: l10n.languageTitle,
+      initialValue: chosen,
+      onSelected: (code) => ref
+          .read(localeProvider.notifier)
+          .set(code.isEmpty ? null : Locale(code)),
+      itemBuilder: (_) => [
+        PopupMenuItem(value: '', child: Text(l10n.languageSystem)),
+        // A nyelvek a saját nevükön szerepelnek.
+        const PopupMenuItem(value: 'en', child: Text('English')),
+        const PopupMenuItem(value: 'hu', child: Text('Magyar')),
+      ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.language, size: 20),
+            const SizedBox(width: 6),
+            Text(current.toUpperCase()),
+            const Icon(Icons.arrow_drop_down),
+          ],
         ),
       ),
     );

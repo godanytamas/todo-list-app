@@ -693,4 +693,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get recurHint =>
       'When you complete it, the next occurrence is created automatically.';
+
+  @override
+  String get navRecentlyDone => 'Recently completed';
+
+  @override
+  String get recentlyDoneEmpty => 'Nothing completed yet.';
+
+  @override
+  String get authFirstName => 'First name';
+
+  @override
+  String get authLastName => 'Last name';
+
+  @override
+  String syncWriteFailed(String code) {
+    return 'Couldn\'t save to the cloud ($code). This change may only show on this device.';
+  }
+
+  @override
+  String get timeInvalid => 'Enter a valid time (00:00–23:59).';
 }

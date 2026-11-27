@@ -10,6 +10,7 @@ import '../../features/navigation/presentation/app_shell.dart';
 import '../../features/projects/presentation/project_detail_screen.dart';
 import '../../features/projects/presentation/projects_screen.dart';
 import '../../features/search/presentation/search_screen.dart';
+import '../../features/search/presentation/recently_done_screen.dart';
 import '../../features/search/presentation/tags_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../providers/firebase_providers.dart';
@@ -26,6 +27,7 @@ abstract final class AppRoutes {
   static const settings = '/settings';
   static const searchPath = '/search';
   static const tags = '/tags';
+  static const recentlyDone = '/recently-done';
 
   /// Keresés, opcionálisan előre kitöltött szöveggel vagy címkével.
   static String search({String? query, String? tag}) => Uri(
@@ -99,6 +101,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 initialQuery: state.uri.queryParameters['q'] ?? '',
                 initialTag: state.uri.queryParameters['tag'],
               ),
+            ),
+          ),
+          GoRoute(
+            path: AppRoutes.recentlyDone,
+            pageBuilder: (_, state) => NoTransitionPage(
+              key: state.pageKey,
+              child: const RecentlyDoneScreen(),
             ),
           ),
           GoRoute(

@@ -11,5 +11,6 @@ export 'src/auth/auth_failure.dart';
 export 'src/auth/auth_service.dart';
 export 'src/auth/auth_user.dart';
 export 'src/firestore/firestore_converters.dart';
+export 'src/firestore/sync_errors.dart';
 export 'src/firestore/typed_collection.dart';
 export 'src/firestore/user_scoped_store.dart';

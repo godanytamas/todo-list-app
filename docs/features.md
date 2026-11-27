@@ -56,11 +56,15 @@
   formában: állapot (egy választható: nyitott / elvégzett / mind),
   sürgősség (egy választható), címke és projekt (több is választható). Desktopon és weben
   lenyíló menü, telefonon alulról felúszó panel.
+- **Nemrég lezárt** (az oldalmenüben a Keresés alatt): a lezárt feladatok a
+  lezárás ideje szerint csökkenő sorrendben, naponként csoportosítva
+  (legfeljebb 100).
 - **Címkefelhő** az oldalmenüben a projektek alatt: a 10 leggyakoribb
   címke; egy címkére kattintva a keresés nyílik meg arra szűrve. Ha több
   címke van, a „további N” gomb az összes címke oldalát nyitja meg.
-- **Oldalmenü**: logó, Összesítő, Keresés, Projektek (a projektjeimmel),
-  Címkék, Beállítások. Telefonon fiókként nyílik. A logó egy szintben van a
+- **Oldalmenü**: logó, Összesítő, Keresés, Nemrég lezárt, Projektek (a
+  projektjeimmel, mellettük a nyitott feladatok száma jelvényben), Címkék,
+  Beállítások. Telefonon fiókként nyílik. A logó egy szintben van a
   megnyitott oldal fejlécével.
 - **Beállítások**: Profilom, Megjelenés (téma: rendszer / világos / sötét;
   nyelv: rendszer / English / Magyar, alapból a rendszer nyelve, ha az nem
@@ -68,10 +72,19 @@
   oldalmenü mellett almenüként jelennek meg, jobbra a kiválasztott oldallal
   (alapból az első nyílik meg); telefonon listából nyílnak külön oldalon.
 - **Nyelvek**: angol és magyar, a rendszer nyelve szerint vagy a
-  beállításokban választva.
+  beállításokban választva; a bejelentkezés, regisztráció és elfelejtett
+  jelszó oldalon a jobb felső sarokban is váltható.
+- **Név**: a vezetéknév és a keresztnév külön mező (regisztrációkor és a
+  profilban, a nyelv szokásos sorrendjében). A megszólítás mindig a
+  keresztnév, nyelvtől függetlenül.
 - **Projektek nézet**: aktív és archivált projektek.
 - **Szinkronizálás** az eszközök között valós időben (Firestore), offline
-  módban is működik.
+  módban is működik: projektek, mappák, feladatok, címkék és a profil név.
+  Ha a szerver elutasít egy írást (pl. nincsenek feltöltve a biztonsági
+  szabályok), az app értesítést mutat. A szabályok feltöltése:
+  `npx -y firebase-tools@13.29.1 deploy --only firestore:rules --project todo-list-app-93be7`.
+- **Dátum- és időválasztó**: telefonon alulról felúszó panel, széles
+  képernyőn párbeszédablak; az időpont szöveges bevitellel adható meg.
 
 ## Fiók
 

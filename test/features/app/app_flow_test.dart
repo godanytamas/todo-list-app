@@ -1,15 +1,25 @@
 import 'package:alpha_todo/app.dart';
+import 'package:alpha_todo/core/l10n/l10n.dart';
 import 'package:alpha_todo/core/providers/firebase_providers.dart';
 import 'package:alpha_todo/core/router/app_router.dart';
 import 'package:alpha_todo/core/settings/app_preferences.dart';
+import 'package:alpha_todo/core/theme/app_colors.dart';
 import 'package:alpha_todo/core/widgets/app_logo.dart';
 import 'package:alpha_todo/features/home/presentation/widgets/coffee_illustration.dart';
 import 'package:alpha_todo/features/settings/presentation/settings_screen.dart';
 import 'package:alpha_todo/features/tasks/presentation/widgets/quick_add_field.dart';
 import 'package:alpha_todo/features/tasks/presentation/widgets/task_editor_sheet.dart';
 import 'package:alpha_todo/features/tasks/presentation/widgets/task_location_picker.dart';
+import 'package:alpha_todo/features/auth/presentation/widgets/auth_layout.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show GlobalCupertinoLocalizations;
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+// A jegyzet szerkesztő a régi material témát olvassa.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart' as fm;
 import 'package:firebase_kit/firebase_kit.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -647,5 +657,125 @@ void main() {
       scrollable: inSheet(find.byType(Scrollable)).first,
     );
     expect(inSheet(find.byKey(const Key('taskDelete'))), findsOneWidget);
+  });
+
+  testWidgets('oldalmenü: nyitott feladatok száma jelvényben', (tester) async {
+    final db = await _seed();
+    await _pumpApp(tester, db);
+    final badge = find.byKey(const Key('navBadge-p1'));
+    expect(badge, findsOneWidget);
+    expect(
+      find.descendant(of: badge, matching: find.text('3')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a régi material téma is az app színeit kapja', (tester) async {
+    final db = await _seed();
+    await _pumpApp(tester, db);
+    final ctx = tester.element(find.byType(Scaffold).first);
+    expect(fm.Theme.of(ctx).colorScheme.primary, AppColors.brand);
+  });
+
+  testWidgets('nemrég lezárt: lezárás szerint csökkenő sorrend', (
+    tester,
+  ) async {
+    final db = await _seed();
+    await db.collection('users/u1/tasks').doc('t6').set({
+      'projectId': 'p1',
+      'listId': '',
+      'title': 'Régi',
+      'isDone': true,
+      'completedAt': DateTime.now().subtract(const Duration(days: 3)),
+      'createdAt': DateTime.now(),
+    });
+    await _pumpApp(tester, db);
+    await tester.tap(find.text('Nemrég lezárt'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tej'), findsNothing);
+    final alma = tester.getTopLeft(find.text('Alma')).dy;
+    final regi = tester.getTopLeft(find.text('Régi')).dy;
+    expect(alma, lessThan(regi));
+  });
+
+  testWidgets('külön kereszt- és vezetéknév: nyelvváltáskor is keresztnév', (
+    tester,
+  ) async {
+    final db = await _seed();
+    // A régi teljes név magyar sorrendű, a profilban külön mezők vannak.
+    await db.collection('users').doc('u1').set({
+      'firstName': 'Elek',
+      'lastName': 'Teszt',
+    });
+    await _pumpApp(tester, db, locale: const Locale('en'));
+    expect(find.textContaining('Elek!'), findsOneWidget);
+    expect(find.textContaining('Teszt!'), findsNothing);
+  });
+
+  testWidgets('telefonon a dátum és az időpont alsó panelen', (tester) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db, size: const Size(400, 800));
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Dátum'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('dateSheet')), findsOneWidget);
+    expect(find.byType(Dialog), findsNothing);
+    await tester.tap(find.byKey(const Key('pickerConfirm')));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('dueDateChip')),
+        matching: find.text('Ma'),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Időpont'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('timeSheet')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('timeHour')), '14');
+    await tester.enterText(find.byKey(const Key('timeMinute')), '30');
+    await tester.tap(find.byKey(const Key('pickerConfirm')));
+    await tester.pumpAndSettle();
+    expect(find.text('14:30'), findsOneWidget);
+  });
+
+  testWidgets('bejelentkezés oldalon nyelvválasztó', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final container = ProviderContainer(
+      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: Consumer(
+          builder: (context, ref, _) => MaterialApp(
+            locale: ref.watch(localeProvider) ?? const Locale('hu'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+            ],
+            home: const AuthLayout(title: 'Belépés', children: []),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('HU'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('authLanguage')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('English').last);
+    await tester.pumpAndSettle();
+    expect(container.read(localeProvider), const Locale('en'));
+    expect(find.text('EN'), findsOneWidget);
   });
 }
