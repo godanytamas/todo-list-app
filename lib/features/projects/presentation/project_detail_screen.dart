@@ -107,87 +107,11 @@ class ProjectDetailScreen extends ConsumerWidget {
       appBar: AppBar(
         leading: shellMenuButton(context),
         // Telefonon fix térköz, hogy mappaváltáskor ne ugorjon a fejléc.
-        titleSpacing: Breakpoints.isWide(context) ? null : 0,
-        // Mappaváltáskor a fejléc animáltan cserélődik (beúszik).
-        title: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 280),
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeInCubic,
-          layoutBuilder: (current, previous) => Stack(
-            alignment: AlignmentDirectional.centerStart,
-            children: [...previous, ?current],
-          ),
-          transitionBuilder: (child, animation) => FadeTransition(
-            opacity: animation,
-            child: SlideTransition(
-              position: Tween(
-                begin: const Offset(0.06, 0),
-                end: Offset.zero,
-              ).animate(animation),
-              child: child,
-            ),
-          ),
-          child: KeyedSubtree(
-            key: ValueKey('title-$folderId'),
-            child: Row(
-              children: [
-                if (folder != null) ...[
-                  IconButton(
-                    key: const Key('folderBack'),
-                    visualDensity: VisualDensity.compact,
-                    tooltip: l10n.commonBack,
-                    icon: const Icon(Icons.arrow_back),
-                    onPressed: () => context.go(AppRoutes.project(projectId)),
-                  ),
-                ],
-                if (folder == null && !Breakpoints.isWide(context))
-                  const SizedBox(width: 8),
-                // Telefonon mappánál az ikon helyett a szövegnek adunk helyet.
-                if (folder == null || Breakpoints.isWide(context)) ...[
-                  ProjectAvatar(
-                    colorValue: project.colorValue,
-                    iconKey: project.iconKey,
-                    size: 32,
-                  ),
-                  const SizedBox(width: 12),
-                ],
-                Flexible(
-                  // Telefonon a morzsamenü két sorban: projekt fölött, mappa alatta.
-                  child: folder != null && !Breakpoints.isWide(context)
-                      ? Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${project.name} /',
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                            Text(folder.name, overflow: TextOverflow.ellipsis),
-                          ],
-                        )
-                      : Text.rich(
-                          TextSpan(
-                            children: [
-                              TextSpan(text: project.name),
-                              if (folder != null) ...[
-                                TextSpan(
-                                  text: '  /  ',
-                                  style: TextStyle(
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                                TextSpan(text: folder.name),
-                              ],
-                            ],
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                ),
-              ],
-            ),
-          ),
+        titleSpacing: Breakpoints.isWide(context) ? null : 8,
+        title: _ProjectTitle(
+          project: project,
+          folderName: folder?.name,
+          onBack: () => context.go(AppRoutes.project(projectId)),
         ),
         actions: appBarActions([
           // Telefonon egy menübe kerülnek, hogy a fejléc elférjen.
@@ -474,6 +398,188 @@ class _NewFolderCard extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// A projekt oldal fejléce: [vissza] • ikon Projekt / Mappa.
+///
+/// Mappa kiválasztásakor a vissza nyíl balról becsúszik, a projekt ikonja
+/// és neve vele együtt jobbra csúszik, és közben megjelenik a „/ mappa”
+/// rész. Telefonon a mappa neve a projekt alatt jelenik meg, és az ikon
+/// helyet ad neki.
+class _ProjectTitle extends StatefulWidget {
+  const _ProjectTitle({
+    required this.project,
+    required this.folderName,
+    required this.onBack,
+  });
+
+  final Project project;
+  final String? folderName;
+  final VoidCallback onBack;
+
+  @override
+  State<_ProjectTitle> createState() => _ProjectTitleState();
+}
+
+class _ProjectTitleState extends State<_ProjectTitle>
+    with SingleTickerProviderStateMixin {
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 320),
+    value: widget.folderName == null ? 0 : 1,
+  );
+  late final _anim = CurvedAnimation(
+    parent: _controller,
+    curve: Curves.easeOutCubic,
+    reverseCurve: Curves.easeInCubic,
+  );
+
+  /// Visszalépéskor is látszik a mappa neve, amíg el nem tűnik.
+  late String _lastFolder = widget.folderName ?? '';
+
+  @override
+  void didUpdateWidget(_ProjectTitle old) {
+    super.didUpdateWidget(old);
+    final name = widget.folderName;
+    if (name != null) {
+      _lastFolder = name;
+      _controller.forward();
+    } else {
+      _controller.reverse();
+    }
+  }
+
+  @override
+  void dispose() {
+    _anim.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final wide = Breakpoints.isWide(context);
+    final p = widget.project;
+    final muted = theme.colorScheme.onSurfaceVariant;
+
+    // A vissza gomb: a szélessége nő (ettől csúszik jobbra a többi), és
+    // közben balról becsúszik.
+    final back = SizeTransition(
+      sizeFactor: _anim,
+      axis: Axis.horizontal,
+      alignment: AlignmentDirectional.centerEnd,
+      child: SlideTransition(
+        position: Tween(
+          begin: const Offset(-1, 0),
+          end: Offset.zero,
+        ).animate(_anim),
+        child: FadeTransition(
+          opacity: _anim,
+          child: Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: IconButton(
+              key: const Key('folderBack'),
+              visualDensity: VisualDensity.compact,
+              tooltip: context.l10n.commonBack,
+              icon: const Icon(Icons.arrow_back),
+              onPressed: widget.folderName == null ? null : widget.onBack,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    // A mappa neve: mappáról mappára váltáskor áttűnik.
+    final folderText = AnimatedSwitcher(
+      duration: const Duration(milliseconds: 200),
+      layoutBuilder: (current, previous) => Stack(
+        alignment: AlignmentDirectional.centerStart,
+        children: [...previous, ?current],
+      ),
+      child: Text(
+        _lastFolder,
+        key: ValueKey(_lastFolder),
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
+
+    final avatar = ProjectAvatar(
+      colorValue: p.colorValue,
+      iconKey: p.iconKey,
+      size: 32,
+    );
+
+    if (wide) {
+      return Row(
+        children: [
+          back,
+          avatar,
+          const SizedBox(width: 12),
+          Flexible(child: Text(p.name, overflow: TextOverflow.ellipsis)),
+          // „/ mappa”: kinyílik a projektnév után.
+          Flexible(
+            child: SizeTransition(
+              sizeFactor: _anim,
+              axis: Axis.horizontal,
+              alignment: AlignmentDirectional.centerStart,
+              child: FadeTransition(
+                opacity: _anim,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('  /  ', style: TextStyle(color: muted)),
+                    Flexible(child: folderText),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    // Telefon: a mappa neve a projekt alatt, az ikon helyet ad.
+    return Row(
+      children: [
+        back,
+        SizeTransition(
+          sizeFactor: ReverseAnimation(_anim),
+          axis: Axis.horizontal,
+          alignment: AlignmentDirectional.centerStart,
+          child: Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: avatar,
+          ),
+        ),
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(p.name, overflow: TextOverflow.ellipsis),
+              SizeTransition(
+                sizeFactor: _anim,
+                alignment: Alignment.topCenter,
+                child: FadeTransition(
+                  opacity: _anim,
+                  child: DefaultTextStyle.merge(
+                    style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                    child: Row(
+                      children: [
+                        const Text('/ '),
+                        Expanded(child: folderText),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

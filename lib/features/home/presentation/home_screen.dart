@@ -90,9 +90,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     final menu = shellMenuButton(context);
     return Scaffold(
+      // A köszöntés a fejlécben, egy sorban a napi cél jelzővel.
       appBar: AppBar(
         leading: menu,
         automaticallyImplyLeading: false,
+        titleSpacing: menu == null ? 20 : 0,
+        title: Text(
+          name == null || name.isEmpty
+              ? l10n.homeGreeting(_greeting(now, l10n))
+              : l10n.homeGreetingNamed(_greeting(now, l10n), name),
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: appBarActions(),
       ),
       floatingActionButton: FloatingActionButton(
@@ -103,85 +111,82 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       body: SafeArea(
         child: AsyncValueView(
           value: sections,
-          data: (s) => CustomScrollView(
-            slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                sliver: SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        name == null || name.isEmpty
-                            ? l10n.homeGreeting(_greeting(now, l10n))
-                            : l10n.homeGreetingNamed(
-                                _greeting(now, l10n),
-                                name,
-                              ),
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
+          data: (s) {
+            final allClear =
+                s.quick.isEmpty &&
+                s.today.isEmpty &&
+                s.upcoming.isEmpty &&
+                s.urgent.isEmpty;
+            return CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          toBeginningOfSentenceCase(
+                            DateFormat.MMMMEEEEd().format(now),
+                          ),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        toBeginningOfSentenceCase(
-                          DateFormat.MMMMEEEEd().format(now),
-                        ),
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      const QuickAddField(projectId: '', listId: ''),
-                    ],
+                        const SizedBox(height: 16),
+                        const QuickAddField(projectId: '', listId: ''),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              if (s.quick.isEmpty &&
-                  s.today.isEmpty &&
-                  s.upcoming.isEmpty &&
-                  s.urgent.isEmpty)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: _AllClear(
-                    title: l10n.homeAllClearTitle,
-                    message: l10n.homeAllClearMessage,
+                if (allClear)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: _AllClear(
+                      title: l10n.homeAllClearTitle,
+                      message: l10n.homeAllClearMessage,
+                    ),
                   ),
+                // A sürgős feladatok elöl, külön szegmensben.
+                ..._section(
+                  context,
+                  icon: Icons.flag_rounded,
+                  title: l10n.homeUrgent,
+                  tasks: s.urgent,
+                  contextOf: contextOf,
+                  color: AppColors.urgent,
                 ),
-              // A sürgős feladatok elöl, külön szegmensben.
-              ..._section(
-                context,
-                icon: Icons.flag_rounded,
-                title: l10n.homeUrgent,
-                tasks: s.urgent,
-                contextOf: contextOf,
-                color: AppColors.urgent,
-              ),
-              ..._section(
-                context,
-                icon: Icons.bolt_rounded,
-                title: l10n.quickList,
-                tasks: s.quick,
-                contextOf: (_) => '',
-              ),
-              ..._section(
-                context,
-                icon: Icons.today_rounded,
-                title: l10n.homeToday,
-                tasks: s.today,
-                contextOf: contextOf,
-              ),
-              ..._section(
-                context,
-                icon: Icons.upcoming_rounded,
-                title: l10n.homeUpcoming,
-                subtitle: l10n.homeUpcomingSubtitle(HomeSections.upcomingDays),
-                tasks: s.upcoming,
-                contextOf: contextOf,
-              ),
-              const SliverToBoxAdapter(child: SizedBox(height: 96)),
-            ],
-          ),
+                ..._section(
+                  context,
+                  icon: Icons.bolt_rounded,
+                  title: l10n.quickList,
+                  tasks: s.quick,
+                  contextOf: (_) => '',
+                ),
+                ..._section(
+                  context,
+                  icon: Icons.today_rounded,
+                  title: l10n.homeToday,
+                  tasks: s.today,
+                  contextOf: contextOf,
+                ),
+                ..._section(
+                  context,
+                  icon: Icons.upcoming_rounded,
+                  title: l10n.homeUpcoming,
+                  subtitle: l10n.homeUpcomingSubtitle(
+                    HomeSections.upcomingDays,
+                  ),
+                  tasks: s.upcoming,
+                  contextOf: contextOf,
+                ),
+                // Hely a lebegő + gombnak (üres oldalon nem kell, ott ne
+                // legyen görgethető az oldal).
+                if (!allClear)
+                  const SliverToBoxAdapter(child: SizedBox(height: 96)),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -270,14 +275,17 @@ class _AllClear extends StatelessWidget {
     final theme = Theme.of(context);
     return Center(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 96),
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             CoffeeIllustration(
-              width: (MediaQuery.sizeOf(context).width - 80)
-                  .clamp(200, 360)
-                  .toDouble(),
+              // Kisebb képernyőn is elférjen görgetés nélkül.
+              width: [
+                MediaQuery.sizeOf(context).width - 80,
+                MediaQuery.sizeOf(context).height * 0.6,
+                360.0,
+              ].reduce((a, b) => a < b ? a : b).clamp(160, 360).toDouble(),
             ),
             const SizedBox(height: 24),
             Text(

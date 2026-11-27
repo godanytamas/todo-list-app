@@ -9,8 +9,9 @@
   telefonon vízszintesen görgethető sorban), alattuk a közvetlenül a
   projekthez tartozó feladatok. Egy mappára kattintva ugyanezen az oldalon
   a mappa feladatai jelennek meg (a mappa kiemelve), a fejléc pedig:
-  vissza • projekt / mappa (telefonon két sorban); mappaváltáskor a fejléc
-  animáltan cserélődik.
+  vissza • projekt / mappa (telefonon két sorban); mappa megnyitásakor a vissza
+  nyíl balról becsúszik, a projektnevet maga előtt jobbra tolja, és a
+  „/ mappa” rész a név után kinyílik (visszafelé fordítva).
 - **Feladatok / emlékeztetők**: létrehozás (gyors hozzáadás is), módosítás,
   törlés, kész állapot. Helyük lehet egy mappa, közvetlenül egy projekt,
   vagy projekt nélkül a **Gyors lista** (ez csak az összesítőn látszik).
@@ -32,12 +33,13 @@
     csütörtökön” = 2 hetente, csütörtök). Teljesítéskor automatikusan
     létrejön a következő alkalom.
   - **Határidő**, opcionális időponttal (emlékeztető).
-- **Összesítő** (Summary): keresztnéven köszön (magyarul a név utolsó
+- **Összesítő** (Summary): keresztnéven köszön a fejlécben, a napi
+  cél számlálóval egy sorban (magyarul a név utolsó
   tagja, angolul az első), gyors feladatfelvétel, majd a szegmensek:
   sürgős, Gyors lista, mai (és lejárt), közelgő (7 nap), a fejlécekben
   darabszám jelvénnyel. Az üres szekciók nem jelennek meg; ha egyik
   szekcióban sincs feladat, egy gőzölgő kávéscsésze grafika és a „Tarts egy
-  kávészünetet!” felirat látszik.
+  kávészünetet!” felirat látszik, és az oldal ilyenkor nem görgethető.
 - **Kipipálás**: a kipipált feladat áthúzva a helyén marad, és csak a
   lista/összesítő elhagyása után kerül át a lista alján lévő, alapból csukott
   **Lezárt feladatok** szekcióba.

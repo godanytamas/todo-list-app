@@ -433,12 +433,37 @@ void main() {
     expect(find.text('Mappák'), findsOneWidget);
     expect(find.text('Tej'), findsOneWidget);
     expect(find.text('Fűnyírás'), findsNothing);
-    expect(find.text('Otthon  /  Bevásárlás'), findsOneWidget);
+    Finder inAppBar(String text) =>
+        find.descendant(of: find.byType(AppBar), matching: find.text(text));
+    expect(inAppBar('Otthon'), findsOneWidget);
+    expect(inAppBar('Bevásárlás'), findsOneWidget);
+    final back = find.byKey(const Key('folderBack'));
+    expect(tester.getSize(back).width, greaterThan(0));
+    // A vissza nyíl balra van a projektnévtől, a mappa neve jobbra.
+    expect(
+      tester.getCenter(back).dx,
+      lessThan(tester.getCenter(inAppBar('Otthon')).dx),
+    );
+    expect(
+      tester.getCenter(inAppBar('Bevásárlás')).dx,
+      greaterThan(tester.getCenter(inAppBar('Otthon')).dx),
+    );
 
-    await tester.tap(find.byKey(const Key('folderBack')));
+    await tester.tap(back);
     await tester.pumpAndSettle();
     expect(find.text('Fűnyírás'), findsOneWidget);
-    expect(find.byKey(const Key('folderBack')), findsNothing);
+    // A vissza gomb összecsukódik és letiltódik.
+    expect(tester.widget<IconButton>(back).onPressed, isNull);
+    expect(
+      tester
+          .getSize(
+            find
+                .ancestor(of: back, matching: find.byType(SizeTransition))
+                .first,
+          )
+          .width,
+      0,
+    );
   });
 
   testWidgets('üres összesítő: kávéscsésze', (tester) async {
@@ -446,6 +471,20 @@ void main() {
     expect(find.byType(CoffeeIllustration), findsOneWidget);
     expect(find.text('Tarts egy kávészünetet!'), findsOneWidget);
     expect(find.text('Gyors lista'), findsNothing);
+    // Üresen nem görgethető, és a köszönés a fejlécben, a számlálóval egy sorban.
+    final scrollable = tester.state<ScrollableState>(
+      find.byType(Scrollable).first,
+    );
+    expect(scrollable.position.maxScrollExtent, 0);
+    final greeting = find.descendant(
+      of: find.byType(AppBar),
+      matching: find.textContaining('!'),
+    );
+    expect(greeting, findsOneWidget);
+    expect(
+      tester.getCenter(greeting).dy,
+      closeTo(tester.getCenter(find.byKey(const Key('dailyGoal'))).dy, 1),
+    );
   });
 
   testWidgets('nyelvválasztás a beállításokban', (tester) async {
