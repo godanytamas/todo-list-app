@@ -1,0 +1,23 @@
+name: firebase_kit
+description: >-
+  Újrafelhasználható Firebase réteg (Auth + Cloud Firestore) Flutter
+  alkalmazásokhoz. Nem tartalmaz alkalmazás-specifikus logikát.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.6.0
+  flutter: ">=3.27.0"
+
+dependencies:
+  cloud_firestore: ^7.2.0
+  firebase_auth: ^7.1.0
+  firebase_core: ^5.2.0
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  fake_cloud_firestore: ^4.5.0

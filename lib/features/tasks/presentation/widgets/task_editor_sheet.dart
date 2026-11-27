@@ -1,0 +1,411 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/utils/date_utils.dart';
+import '../../../../core/widgets/dialogs.dart';
+import '../../application/tasks_providers.dart';
+import '../../domain/priority.dart';
+import '../../domain/subtask.dart';
+import '../../domain/tag.dart';
+import '../../domain/todo_task.dart';
+import 'priority_ui.dart';
+import 'tag_input.dart';
+
+/// Feladat létrehozása / szerkesztése.
+Future<void> showTaskEditor(
+  BuildContext context, {
+  required String projectId,
+  required String listId,
+  TodoTask? initial,
+  String initialTitle = '',
+}) =>
+    showAdaptiveSheet<void>(
+      context,
+      builder: (_) => TaskEditorSheet(
+        projectId: projectId,
+        listId: listId,
+        initial: initial,
+        initialTitle: initialTitle,
+      ),
+    );
+
+class TaskEditorSheet extends ConsumerStatefulWidget {
+  const TaskEditorSheet({
+    super.key,
+    required this.projectId,
+    required this.listId,
+    this.initial,
+    this.initialTitle = '',
+  });
+
+  final String projectId;
+  final String listId;
+  final TodoTask? initial;
+  final String initialTitle;
+
+  @override
+  ConsumerState<TaskEditorSheet> createState() => _TaskEditorSheetState();
+}
+
+class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
+  late final _title =
+      TextEditingController(text: widget.initial?.title ?? widget.initialTitle);
+  late final _notes = TextEditingController(text: widget.initial?.notes ?? '');
+  final _newSubtask = TextEditingController();
+
+  late Priority _priority = widget.initial?.priority ?? Priority.none;
+  late DateTime? _due = widget.initial?.dueDate;
+  late bool _hasTime = widget.initial?.hasDueTime ?? false;
+  late List<String> _tags = [...?widget.initial?.tags];
+  late List<Subtask> _subtasks = [...?widget.initial?.subtasks];
+  late bool _isDone = widget.initial?.isDone ?? false;
+
+  bool get _isNew => widget.initial == null;
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _notes.dispose();
+    _newSubtask.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _due ?? now,
+      firstDate: DateTime(now.year - 5),
+      lastDate: DateTime(now.year + 10),
+    );
+    if (picked == null) return;
+    setState(() {
+      final old = _due;
+      _due = _hasTime && old != null
+          ? DateTime(picked.year, picked.month, picked.day, old.hour, old.minute)
+          : picked;
+    });
+  }
+
+  Future<void> _pickTime() async {
+    final base = _due ?? DateTime.now();
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: _hasTime
+          ? TimeOfDay.fromDateTime(base)
+          : const TimeOfDay(hour: 9, minute: 0),
+    );
+    if (picked == null) return;
+    setState(() {
+      _due = DateTime(base.year, base.month, base.day, picked.hour, picked.minute);
+      _hasTime = true;
+    });
+  }
+
+  void _setQuickDate(int daysFromToday) {
+    final d = AppDates.startOfDay(DateTime.now()).add(Duration(days: daysFromToday));
+    setState(() {
+      final old = _due;
+      _due = _hasTime && old != null
+          ? DateTime(d.year, d.month, d.day, old.hour, old.minute)
+          : d;
+    });
+  }
+
+  void _addSubtask() {
+    final text = _newSubtask.text.trim();
+    if (text.isEmpty) return;
+    setState(() {
+      _subtasks = [
+        ..._subtasks,
+        Subtask(id: DateTime.now().microsecondsSinceEpoch.toString(), title: text),
+      ];
+      _newSubtask.clear();
+    });
+  }
+
+  void _save() {
+    final title = _title.text.trim();
+    if (title.isEmpty) {
+      showSnack(context, 'Adj címet a feladatnak.');
+      return;
+    }
+    final repo = ref.read(tasksRepositoryProvider);
+    final base = widget.initial ??
+        TodoTask(
+          id: repo.newId(),
+          projectId: widget.projectId,
+          listId: widget.listId,
+          title: title,
+        );
+    final task = base.copyWith(
+      title: title,
+      notes: _notes.text.trim(),
+      isDone: _isDone,
+      priority: _priority,
+      dueDate: () => _due,
+      hasDueTime: _due != null && _hasTime,
+      tags: _tags,
+      subtasks: _subtasks,
+    );
+
+    // Írás a helyi cache-be azonnal; a szinkron a háttérben fut (offline is).
+    unawaited(repo.save(task, isNew: _isNew));
+    if (_isDone != (widget.initial?.isDone ?? false)) {
+      unawaited(repo.setDone(task, _isDone));
+    }
+    final known = {
+      for (final t in ref.read(tagsProvider).value ?? const <Tag>[]) t.id,
+    };
+    unawaited(ref.read(tagsRepositoryProvider).ensure(_tags, known: known));
+    Navigator.pop(context);
+  }
+
+  Future<void> _delete() async {
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Feladat törlése',
+      message: 'Biztosan törlöd ezt a feladatot?',
+    );
+    if (!ok || !mounted) return;
+    unawaited(ref.read(tasksRepositoryProvider).delete(widget.initial!.id));
+    Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final savedTags = ref.watch(tagsProvider).value ?? const <Tag>[];
+    final done = _subtasks.where((s) => s.isDone).length;
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 8, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _isNew ? 'Új feladat' : 'Feladat szerkesztése',
+                    style: theme.textTheme.titleLarge,
+                  ),
+                ),
+                if (!_isNew)
+                  IconButton(
+                    tooltip: 'Törlés',
+                    onPressed: _delete,
+                    icon: Icon(Icons.delete_outline, color: scheme.error),
+                  ),
+              ],
+            ),
+          ),
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+              children: [
+                TextField(
+                  controller: _title,
+                  autofocus: _isNew,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(hintText: 'Mit kell tenni?'),
+                  style: theme.textTheme.titleMedium,
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _notes,
+                  minLines: 2,
+                  maxLines: 6,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(hintText: 'Jegyzet'),
+                ),
+                if (!_isNew) ...[
+                  const SizedBox(height: 4),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: _isDone,
+                    title: const Text('Elvégezve'),
+                    controlAffinity: ListTileControlAffinity.leading,
+                    onChanged: (v) => setState(() => _isDone = v ?? false),
+                  ),
+                ],
+                _Section(title: 'Prioritás'),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final p in Priority.values)
+                      ChoiceChip(
+                        avatar: Icon(p.icon, size: 16, color: p.color(scheme)),
+                        label: Text(p.label),
+                        selected: _priority == p,
+                        showCheckmark: false,
+                        onSelected: (_) => setState(() => _priority = p),
+                      ),
+                  ],
+                ),
+                _Section(title: 'Határidő / emlékeztető'),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    ActionChip(
+                      label: const Text('Ma'),
+                      onPressed: () => _setQuickDate(0),
+                    ),
+                    ActionChip(
+                      label: const Text('Holnap'),
+                      onPressed: () => _setQuickDate(1),
+                    ),
+                    InputChip(
+                      avatar: const Icon(Icons.event_outlined, size: 18),
+                      label: Text(
+                        _due == null ? 'Dátum' : AppDates.friendly(_due!),
+                      ),
+                      selected: _due != null,
+                      showCheckmark: false,
+                      onPressed: _pickDate,
+                      onDeleted: _due == null
+                          ? null
+                          : () => setState(() {
+                                _due = null;
+                                _hasTime = false;
+                              }),
+                    ),
+                    InputChip(
+                      avatar: const Icon(Icons.schedule, size: 18),
+                      label: Text(
+                        _hasTime && _due != null
+                            ? TimeOfDay.fromDateTime(_due!).format(context)
+                            : 'Időpont',
+                      ),
+                      selected: _hasTime && _due != null,
+                      showCheckmark: false,
+                      onPressed: _pickTime,
+                      onDeleted: _hasTime
+                          ? () => setState(() {
+                                _hasTime = false;
+                                final d = _due;
+                                if (d != null) _due = AppDates.startOfDay(d);
+                              })
+                          : null,
+                    ),
+                  ],
+                ),
+                _Section(title: 'Címkék'),
+                TagInput(
+                  selected: _tags,
+                  saved: savedTags.map((t) => t.name).toList(),
+                  onChanged: (tags) => setState(() => _tags = tags),
+                ),
+                _Section(
+                  title: _subtasks.isEmpty
+                      ? 'Részfeladatok'
+                      : 'Részfeladatok  ·  $done/${_subtasks.length} '
+                          '(${(done / _subtasks.length * 100).round()}%)',
+                ),
+                if (_subtasks.isNotEmpty) ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: done / _subtasks.length,
+                      minHeight: 4,
+                      backgroundColor: scheme.surfaceContainerHighest,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                ],
+                for (final s in _subtasks)
+                  Row(
+                    children: [
+                      Checkbox(
+                        value: s.isDone,
+                        onChanged: (v) => setState(() {
+                          _subtasks = [
+                            for (final x in _subtasks)
+                              x.id == s.id ? x.copyWith(isDone: v ?? false) : x,
+                          ];
+                        }),
+                      ),
+                      Expanded(
+                        child: Text(
+                          s.title,
+                          style: TextStyle(
+                            decoration:
+                                s.isDone ? TextDecoration.lineThrough : null,
+                            color: s.isDone ? scheme.onSurfaceVariant : null,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Eltávolítás',
+                        icon: const Icon(Icons.close, size: 18),
+                        onPressed: () => setState(() {
+                          _subtasks =
+                              _subtasks.where((x) => x.id != s.id).toList();
+                        }),
+                      ),
+                    ],
+                  ),
+                TextField(
+                  controller: _newSubtask,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(
+                    hintText: 'Új részfeladat',
+                    prefixIcon: const Icon(Icons.add),
+                    suffixIcon: IconButton(
+                      icon: const Icon(Icons.keyboard_return),
+                      onPressed: _addSubtask,
+                    ),
+                  ),
+                  onSubmitted: (_) => _addSubtask(),
+                ),
+              ],
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Mégse'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: _save,
+                      child: Text(_isNew ? 'Létrehozás' : 'Mentés'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Section extends StatelessWidget {
+  const _Section({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 20, bottom: 8),
+        child: Text(title, style: Theme.of(context).textTheme.labelLarge),
+      );
+}

@@ -1,0 +1,117 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../features/auth/presentation/forgot_password_screen.dart';
+import '../../features/auth/presentation/register_screen.dart';
+import '../../features/auth/presentation/sign_in_screen.dart';
+import '../../features/home/presentation/home_screen.dart';
+import '../../features/profile/presentation/profile_screen.dart';
+import '../../features/projects/presentation/project_detail_screen.dart';
+import '../../features/projects/presentation/projects_screen.dart';
+import '../../features/tasks/presentation/list_detail_screen.dart';
+import '../providers/firebase_providers.dart';
+import '../widgets/app_shell.dart';
+import '../widgets/splash_screen.dart';
+
+abstract final class AppRoutes {
+  static const splash = '/splash';
+  static const signIn = '/sign-in';
+  static const register = '/register';
+  static const forgotPassword = '/forgot-password';
+  static const home = '/home';
+  static const projects = '/projects';
+  static const profile = '/profile';
+
+  static String project(String id) => '/projects/$id';
+  static String list(String projectId, String listId) =>
+      '/projects/$projectId/lists/$listId';
+
+  static const _public = {signIn, register, forgotPassword};
+}
+
+/// Értesíti a routert, ha a bejelentkezési állapot változik.
+class _AuthRefresh extends ChangeNotifier {
+  void ping() => notifyListeners();
+}
+
+final appRouterProvider = Provider<GoRouter>((ref) {
+  final refresh = _AuthRefresh();
+  ref.listen(authStateProvider, (_, _) => refresh.ping());
+  ref.onDispose(refresh.dispose);
+
+  return GoRouter(
+    initialLocation: AppRoutes.home,
+    refreshListenable: refresh,
+    redirect: (context, state) {
+      final auth = ref.read(authStateProvider);
+      final loc = state.matchedLocation;
+      if (auth.isLoading && !auth.hasValue) {
+        return loc == AppRoutes.splash ? null : AppRoutes.splash;
+      }
+      final signedIn = auth.value != null;
+      final isPublic = AppRoutes._public.contains(loc);
+      if (!signedIn) return isPublic ? null : AppRoutes.signIn;
+      if (isPublic || loc == AppRoutes.splash) return AppRoutes.home;
+      return null;
+    },
+    routes: [
+      GoRoute(
+        path: AppRoutes.splash,
+        builder: (_, _) => const SplashScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.signIn,
+        builder: (_, _) => const SignInScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.register,
+        builder: (_, _) => const RegisterScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.forgotPassword,
+        builder: (_, _) => const ForgotPasswordScreen(),
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => AppShell(shell: shell),
+        branches: [
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: AppRoutes.home,
+              builder: (_, _) => const HomeScreen(),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: AppRoutes.projects,
+              builder: (_, _) => const ProjectsScreen(),
+              routes: [
+                GoRoute(
+                  path: ':projectId',
+                  builder: (_, state) => ProjectDetailScreen(
+                    projectId: state.pathParameters['projectId']!,
+                  ),
+                  routes: [
+                    GoRoute(
+                      path: 'lists/:listId',
+                      builder: (_, state) => ListDetailScreen(
+                        projectId: state.pathParameters['projectId']!,
+                        listId: state.pathParameters['listId']!,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: AppRoutes.profile,
+              builder: (_, _) => const ProfileScreen(),
+            ),
+          ]),
+        ],
+      ),
+    ],
+  );
+});

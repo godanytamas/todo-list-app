@@ -1,0 +1,58 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/providers/firebase_providers.dart';
+import '../../projects/application/projects_providers.dart';
+import '../data/tags_repository.dart';
+import '../data/tasks_repository.dart';
+import '../domain/tag.dart';
+import '../domain/todo_task.dart';
+import 'task_sorting.dart';
+
+final tasksRepositoryProvider = Provider<TasksRepository>(
+  (ref) => TasksRepository(ref.watch(userStoreProvider)),
+);
+
+final tagsRepositoryProvider = Provider<TagsRepository>(
+  (ref) => TagsRepository(ref.watch(userStoreProvider)),
+);
+
+/// Egy lista feladatai, rendezve (nyitottak elöl, prioritás és határidő
+/// szerint).
+final listTasksProvider = StreamProvider.family<List<TodoTask>, String>(
+  (ref, listId) => ref
+      .watch(tasksRepositoryProvider)
+      .watchByList(listId)
+      .map(TaskSorting.sorted),
+);
+
+/// Minden nyitott feladat, az archivált projektek feladatai nélkül.
+final openTasksProvider = Provider<AsyncValue<List<TodoTask>>>((ref) {
+  final tasks = ref.watch(_rawOpenTasksProvider);
+  final projects = ref.watch(projectsByIdProvider);
+  return tasks.whenData(
+    (list) => list
+        .where((t) => projects[t.projectId]?.archived != true)
+        .toList(growable: false),
+  );
+});
+
+final _rawOpenTasksProvider = StreamProvider<List<TodoTask>>(
+  (ref) => ref.watch(tasksRepositoryProvider).watchOpen(),
+);
+
+/// Nyitott feladatok száma listánként és projektenként.
+final openCountsProvider = Provider<({Map<String, int> byList, Map<String, int> byProject})>((ref) {
+  final tasks = ref.watch(_rawOpenTasksProvider).value ?? const [];
+  final byList = <String, int>{};
+  final byProject = <String, int>{};
+  for (final t in tasks) {
+    byList.update(t.listId, (v) => v + 1, ifAbsent: () => 1);
+    byProject.update(t.projectId, (v) => v + 1, ifAbsent: () => 1);
+  }
+  return (byList: byList, byProject: byProject);
+});
+
+/// Az elmentett címkék (a címkeválasztó javaslataihoz).
+final tagsProvider = StreamProvider<List<Tag>>(
+  (ref) => ref.watch(tagsRepositoryProvider).watchAll(),
+);
