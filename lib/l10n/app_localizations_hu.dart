@@ -10,7 +10,7 @@ class AppLocalizationsHu extends AppLocalizations {
   AppLocalizationsHu([String locale = 'hu']) : super(locale);
 
   @override
-  String get appName => 'Alpha ToDo List';
+  String get appName => 'Alpha Plus';
 
   @override
   String get commonCancel => 'Mégse';
@@ -509,9 +509,6 @@ class AppLocalizationsHu extends AppLocalizations {
       'Letisztult feladatkezelő projektekkel, mappákkal, részfeladatokkal és címkékkel, minden eszközödön szinkronban.';
 
   @override
-  String get aboutLicenses => 'Nyílt forráskódú licencek';
-
-  @override
   String aboutCopyright(String year) {
     return '© $year Godány Tamás';
   }
@@ -539,4 +536,110 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get taskHasNotes => 'Jegyzet';
+
+  @override
+  String get commonOk => 'OK';
+
+  @override
+  String get navSearch => 'Keresés';
+
+  @override
+  String get navTags => 'Címkék';
+
+  @override
+  String tagsMore(int count) {
+    return 'további $count';
+  }
+
+  @override
+  String get tagsAllTitle => 'Összes címke';
+
+  @override
+  String get tagsEmpty =>
+      'Még nincsenek címkék. Adj címkét a feladataidhoz, és itt megjelennek.';
+
+  @override
+  String tagTaskCount(int count) {
+    return '$count feladat';
+  }
+
+  @override
+  String get searchHint => 'Keresés címben, címkében, leírásban…';
+
+  @override
+  String get searchStatusOpen => 'Nyitott';
+
+  @override
+  String get searchStatusDone => 'Elvégzett';
+
+  @override
+  String get searchStatusAll => 'Mind';
+
+  @override
+  String searchResults(int count) {
+    return '$count találat';
+  }
+
+  @override
+  String get searchNoResults => 'Nincs a feltételeknek megfelelő feladat.';
+
+  @override
+  String get searchPrompt =>
+      'Írj be keresőszót, vagy válassz címkét, prioritást.';
+
+  @override
+  String get searchClear => 'Szűrők törlése';
+
+  @override
+  String dailyGoalTooltip(int goal) {
+    return 'Napi cél: $goal elvégzett feladat';
+  }
+
+  @override
+  String dailyGoalSemantics(int done, int goal) {
+    return 'Ma $done / $goal feladat elvégezve';
+  }
+
+  @override
+  String get taskLocationNewFolder => 'Új mappa…';
+
+  @override
+  String taskLocationNewFolderNamed(String name) {
+    return '$name (új)';
+  }
+
+  @override
+  String get languageTitle => 'Nyelv';
+
+  @override
+  String get languageSystem => 'Rendszer nyelve';
+
+  @override
+  String get languageSystemHint =>
+      'A készülék nyelve (ha nem magyar, akkor angol)';
+
+  @override
+  String get searchStatus => 'Állapot';
+
+  @override
+  String get searchPriority => 'Prioritás';
+
+  @override
+  String get searchTags => 'Címkék';
+
+  @override
+  String get searchProjects => 'Projektek';
+
+  @override
+  String get filterClear => 'Törlés';
+
+  @override
+  String get filterDone => 'Kész';
+
+  @override
+  String get homeAllClearTitle => 'Nincs egy feladat sem';
+
+  @override
+  String get homeAllClearMessage =>
+      'Élvezd a nyugalmat, vagy vegyél fel egy újat fent.';
 }

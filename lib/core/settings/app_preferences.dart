@@ -30,3 +30,29 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
     await ref.read(sharedPreferencesProvider).setString(_key, mode.name);
   }
 }
+
+/// A felület nyelve: null = a rendszer nyelve (ha az nem angol vagy
+/// magyar, akkor angol), egyébként a választott nyelv. Eszközönként tárolva.
+final localeProvider = NotifierProvider<LocaleNotifier, Locale?>(
+  LocaleNotifier.new,
+);
+
+class LocaleNotifier extends Notifier<Locale?> {
+  static const _key = 'locale';
+
+  @override
+  Locale? build() {
+    final code = ref.watch(sharedPreferencesProvider).getString(_key);
+    return code == null || code.isEmpty ? null : Locale(code);
+  }
+
+  Future<void> set(Locale? locale) async {
+    state = locale;
+    final prefs = ref.read(sharedPreferencesProvider);
+    if (locale == null) {
+      await prefs.remove(_key);
+    } else {
+      await prefs.setString(_key, locale.languageCode);
+    }
+  }
+}

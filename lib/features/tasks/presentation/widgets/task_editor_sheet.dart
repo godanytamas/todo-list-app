@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../../../../core/widgets/dialogs.dart';
+import '../../../projects/application/projects_providers.dart';
 import '../../application/tasks_providers.dart';
 import '../../domain/priority.dart';
 import '../../domain/subtask.dart';
@@ -66,6 +67,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
   late TaskLocation _location = (
     projectId: widget.initial?.projectId ?? widget.projectId,
     listId: widget.initial?.listId ?? widget.listId,
+    newFolder: null,
   );
   final _newSubtask = TextEditingController();
 
@@ -163,6 +165,15 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
       return;
     }
     final repo = ref.read(tasksRepositoryProvider);
+    final lists = ref.read(listsRepositoryProvider);
+    final tags = ref.read(tagsRepositoryProvider);
+    final knownTags = {
+      for (final t in ref.read(tagsProvider).value ?? const <Tag>[]) t.id,
+    };
+    final location = _location;
+    final isNew = _isNew;
+    final wasDone = widget.initial?.isDone ?? false;
+    final onDoneChanged = widget.onDoneChanged;
     final base =
         widget.initial ??
         TodoTask(
@@ -171,9 +182,9 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
           listId: widget.listId,
           title: title,
         );
-    final task = base.copyWith(
-      projectId: _location.projectId,
-      listId: _location.listId,
+    final draft = base.copyWith(
+      projectId: location.projectId,
+      listId: location.listId,
       title: title,
       notes: _notes.plainText,
       notesDelta: () => _notes.deltaJson,
@@ -185,17 +196,42 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
       subtasks: _subtasks,
     );
 
-    // Írás a helyi cache-be azonnal; a szinkron a háttérben fut (offline is).
-    unawaited(repo.save(task, isNew: _isNew));
-    if (_isDone != (widget.initial?.isDone ?? false)) {
-      widget.onDoneChanged?.call(task, _isDone);
-      unawaited(repo.setDone(task, _isDone));
+    void write() {
+      // „Új mappa” a hely választóban: előbb a mappa jön létre, abba kerül
+      // a feladat.
+      final newFolder = location.newFolder;
+      final task = newFolder == null
+          ? draft
+          : draft.copyWith(
+              listId: lists.create(
+                projectId: location.projectId,
+                name: newFolder,
+              ),
+            );
+      // Írás a helyi cache-be azonnal; a szinkron a háttérben fut.
+      unawaited(repo.save(task, isNew: isNew));
+      if (task.isDone != wasDone) {
+        onDoneChanged?.call(task, task.isDone);
+        unawaited(repo.setDone(task, task.isDone));
+      }
+      unawaited(tags.ensure(task.tags, known: knownTags));
     }
-    final known = {
-      for (final t in ref.read(tagsProvider).value ?? const <Tag>[]) t.id,
-    };
-    unawaited(ref.read(tagsRepositoryProvider).ensure(_tags, known: known));
+
+    final animation = ModalRoute.of(context)?.animation;
     Navigator.pop(context);
+    if (location.newFolder == null || animation == null) {
+      write();
+      return;
+    }
+    // Új mappánál csak a lap bezáródása után írunk, hogy a hely választó
+    // ne épüljön újra a záródó lapon.
+    void onStatus(AnimationStatus status) {
+      if (status != AnimationStatus.dismissed) return;
+      animation.removeStatusListener(onStatus);
+      write();
+    }
+
+    animation.addStatusListener(onStatus);
   }
 
   Future<void> _delete() async {

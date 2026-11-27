@@ -101,7 +101,7 @@ abstract class AppLocalizations {
   /// No description provided for @appName.
   ///
   /// In en, this message translates to:
-  /// **'Alpha ToDo List'**
+  /// **'Alpha Plus'**
   String get appName;
 
   /// No description provided for @commonCancel.
@@ -1022,12 +1022,6 @@ abstract class AppLocalizations {
   /// **'A clean task manager with projects, folders, subtasks and tags, in sync on all your devices.'**
   String get aboutDescription;
 
-  /// No description provided for @aboutLicenses.
-  ///
-  /// In en, this message translates to:
-  /// **'Open source licenses'**
-  String get aboutLicenses;
-
   /// No description provided for @aboutCopyright.
   ///
   /// In en, this message translates to:
@@ -1081,6 +1075,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Notes'**
   String get taskHasNotes;
+
+  /// No description provided for @commonOk.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get commonOk;
+
+  /// No description provided for @navSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get navSearch;
+
+  /// No description provided for @navTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get navTags;
+
+  /// No description provided for @tagsMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} more'**
+  String tagsMore(int count);
+
+  /// No description provided for @tagsAllTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'All tags'**
+  String get tagsAllTitle;
+
+  /// No description provided for @tagsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No tags yet. Add tags to your tasks and they show up here.'**
+  String get tagsEmpty;
+
+  /// No description provided for @tagTaskCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 task} other{{count} tasks}}'**
+  String tagTaskCount(int count);
+
+  /// No description provided for @searchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search titles, tags and notes…'**
+  String get searchHint;
+
+  /// No description provided for @searchStatusOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get searchStatusOpen;
+
+  /// No description provided for @searchStatusDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get searchStatusDone;
+
+  /// No description provided for @searchStatusAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get searchStatusAll;
+
+  /// No description provided for @searchResults.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 result} other{{count} results}}'**
+  String searchResults(int count);
+
+  /// No description provided for @searchNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching tasks.'**
+  String get searchNoResults;
+
+  /// No description provided for @searchPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Type something to search, or pick a tag or priority.'**
+  String get searchPrompt;
+
+  /// No description provided for @searchClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get searchClear;
+
+  /// No description provided for @dailyGoalTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily goal: complete {goal} tasks'**
+  String dailyGoalTooltip(int goal);
+
+  /// No description provided for @dailyGoalSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {goal} tasks done today'**
+  String dailyGoalSemantics(int done, int goal);
+
+  /// No description provided for @taskLocationNewFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'New folder…'**
+  String get taskLocationNewFolder;
+
+  /// No description provided for @taskLocationNewFolderNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (new)'**
+  String taskLocationNewFolderNamed(String name);
+
+  /// No description provided for @languageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get languageTitle;
+
+  /// No description provided for @languageSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System language'**
+  String get languageSystem;
+
+  /// No description provided for @languageSystemHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Follows your device (English if it isn\'t supported)'**
+  String get languageSystemHint;
+
+  /// No description provided for @searchStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get searchStatus;
+
+  /// No description provided for @searchPriority.
+  ///
+  /// In en, this message translates to:
+  /// **'Priority'**
+  String get searchPriority;
+
+  /// No description provided for @searchTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get searchTags;
+
+  /// No description provided for @searchProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'Projects'**
+  String get searchProjects;
+
+  /// No description provided for @filterClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get filterClear;
+
+  /// No description provided for @filterDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get filterDone;
+
+  /// No description provided for @homeAllClearTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to do'**
+  String get homeAllClearTitle;
+
+  /// No description provided for @homeAllClearMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Enjoy the calm, or add a new task above.'**
+  String get homeAllClearMessage;
 }
 
 class _AppLocalizationsDelegate

@@ -22,6 +22,8 @@ lib/
     projects/               projektek és listák
     tasks/                  feladatok, részfeladatok, címkék, prioritás
     home/                   összesítő (gyors lista, mai, közelgő, kritikus)
+    search/                 keresés, szűrés, címkefelhő, összes címke
+    goals/                  napi cél (ma elvégzett feladatok számlálója)
     navigation/             keret és oldalmenü (Összesítő, Projektek, Beállítások)
     settings/               beállítások (Profilom, Megjelenés, Névjegy)
 packages/

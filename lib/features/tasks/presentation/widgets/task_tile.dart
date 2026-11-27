@@ -110,6 +110,8 @@ class TaskTile extends ConsumerWidget {
                     children: [
                       Text(
                         task.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodyLarge?.copyWith(
                           decoration: task.isDone
                               ? TextDecoration.lineThrough

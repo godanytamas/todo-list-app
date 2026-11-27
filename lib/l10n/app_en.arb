@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "appName": "Alpha ToDo List",
+  "appName": "Alpha Plus",
   "commonCancel": "Cancel",
   "commonSave": "Save",
   "commonDelete": "Delete",
@@ -233,7 +233,6 @@
     }
   },
   "aboutDescription": "A clean task manager with projects, folders, subtasks and tags, in sync on all your devices.",
-  "aboutLicenses": "Open source licenses",
   "aboutCopyright": "© {year} Godány Tamás",
   "@aboutCopyright": {
     "placeholders": {
@@ -249,5 +248,80 @@
   "projectFolders": "Folders",
   "projectTasks": "Tasks",
   "projectTasksEmpty": "No tasks directly in this project yet.",
-  "taskHasNotes": "Notes"
+  "taskHasNotes": "Notes",
+  "commonOk": "OK",
+  "navSearch": "Search",
+  "navTags": "Tags",
+  "tagsMore": "{count} more",
+  "@tagsMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tagsAllTitle": "All tags",
+  "tagsEmpty": "No tags yet. Add tags to your tasks and they show up here.",
+  "tagTaskCount": "{count, plural, =1{1 task} other{{count} tasks}}",
+  "@tagTaskCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchHint": "Search titles, tags and notes…",
+  "searchStatusOpen": "Open",
+  "searchStatusDone": "Done",
+  "searchStatusAll": "All",
+  "searchResults": "{count, plural, =1{1 result} other{{count} results}}",
+  "@searchResults": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchNoResults": "No matching tasks.",
+  "searchPrompt": "Type something to search, or pick a tag or priority.",
+  "searchClear": "Clear filters",
+  "dailyGoalTooltip": "Daily goal: complete {goal} tasks",
+  "@dailyGoalTooltip": {
+    "placeholders": {
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
+  "dailyGoalSemantics": "{done} of {goal} tasks done today",
+  "@dailyGoalSemantics": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
+  "taskLocationNewFolder": "New folder…",
+  "taskLocationNewFolderNamed": "{name} (new)",
+  "@taskLocationNewFolderNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "languageTitle": "Language",
+  "languageSystem": "System language",
+  "languageSystemHint": "Follows your device (English if it isn't supported)",
+  "searchStatus": "Status",
+  "searchPriority": "Priority",
+  "searchTags": "Tags",
+  "searchProjects": "Projects",
+  "filterClear": "Clear",
+  "filterDone": "Done",
+  "homeAllClearTitle": "Nothing to do",
+  "homeAllClearMessage": "Enjoy the calm, or add a new task above."
 }

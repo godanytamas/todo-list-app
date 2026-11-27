@@ -59,23 +59,6 @@ class AboutView extends ConsumerWidget {
                   style: theme.textTheme.bodyLarge,
                 ),
                 const SizedBox(height: 24),
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.description_outlined),
-                    title: Text(l10n.aboutLicenses),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => showLicensePage(
-                      context: context,
-                      applicationName: l10n.appName,
-                      applicationVersion: version,
-                      applicationIcon: const Padding(
-                        padding: EdgeInsets.all(8),
-                        child: AppLogo(size: 56),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 24),
                 Text(
                   l10n.aboutCopyright('${DateTime.now().year}'),
                   textAlign: TextAlign.center,

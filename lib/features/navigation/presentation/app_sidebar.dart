@@ -6,6 +6,8 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/app_logo.dart';
 import '../../projects/application/projects_providers.dart';
+import '../../search/application/search_providers.dart';
+import '../../search/presentation/tag_cloud.dart';
 import '../../projects/presentation/widgets/project_appearance.dart';
 import '../../projects/presentation/widgets/project_editor_dialog.dart';
 import '../../tasks/application/tasks_providers.dart';
@@ -27,6 +29,7 @@ class AppSidebar extends ConsumerWidget {
         .where((p) => !p.archived)
         .toList();
     final counts = ref.watch(openCountsProvider).byProject;
+    final tags = ref.watch(tagUsageProvider);
 
     void go(String path) {
       onNavigated?.call();
@@ -42,9 +45,12 @@ class AppSidebar extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Logó és név.
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+        // Logó és név: pontosan AppBar magasságú, így egy szintben van a
+        // tartalom fejlécével (projekt, mappa, beállítások címe).
+        Container(
+          height: kToolbarHeight,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          margin: const EdgeInsets.only(bottom: 8),
           child: Row(
             children: [
               const AppLogo(size: 32),
@@ -68,31 +74,22 @@ class AppSidebar extends ConsumerWidget {
           selected: location == AppRoutes.home,
           onTap: () => go(AppRoutes.home),
         ),
+        _NavItem(
+          icon: Icons.search,
+          label: l10n.navSearch,
+          selected: location == AppRoutes.searchPath,
+          onTap: () => go(AppRoutes.searchPath),
+        ),
         const SizedBox(height: 16),
         Padding(
           padding: const EdgeInsets.only(left: 12, right: 8),
           child: Row(
             children: [
               Expanded(
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(8),
+                child: _SectionHeader(
+                  label: l10n.navProjects,
+                  selected: location == AppRoutes.projects,
                   onTap: () => go(AppRoutes.projects),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    child: Text(
-                      l10n.navProjects.toUpperCase(),
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        letterSpacing: 0.8,
-                        fontWeight: FontWeight.w600,
-                        color: location == AppRoutes.projects
-                            ? theme.colorScheme.primary
-                            : theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
                 ),
               ),
               IconButton(
@@ -105,8 +102,11 @@ class AppSidebar extends ConsumerWidget {
           ),
         ),
         Expanded(
-          child: projects.isEmpty
-              ? Padding(
+          child: ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              if (projects.isEmpty)
+                Padding(
                   padding: const EdgeInsets.fromLTRB(24, 4, 24, 0),
                   child: Text(
                     l10n.navNoProjects,
@@ -114,26 +114,55 @@ class AppSidebar extends ConsumerWidget {
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                )
-              : ListView(
-                  padding: EdgeInsets.zero,
-                  children: [
-                    for (final p in projects)
-                      _NavItem(
-                        leading: ProjectAvatar(
-                          colorValue: p.colorValue,
-                          iconKey: p.iconKey,
-                          size: 26,
-                        ),
-                        label: p.name,
-                        trailing: (counts[p.id] ?? 0) > 0
-                            ? '${counts[p.id]}'
-                            : null,
-                        selected: location.startsWith(AppRoutes.project(p.id)),
-                        onTap: () => go(AppRoutes.project(p.id)),
-                      ),
-                  ],
                 ),
+              for (final p in projects)
+                _NavItem(
+                  leading: ProjectAvatar(
+                    colorValue: p.colorValue,
+                    iconKey: p.iconKey,
+                    size: 26,
+                  ),
+                  label: p.name,
+                  trailing: (counts[p.id] ?? 0) > 0 ? '${counts[p.id]}' : null,
+                  selected: location.startsWith(AppRoutes.project(p.id)),
+                  onTap: () => go(AppRoutes.project(p.id)),
+                ),
+              // Címkefelhő: a 10 leggyakoribb címke.
+              if (tags.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: _SectionHeader(
+                    label: l10n.navTags,
+                    selected: location == AppRoutes.tags,
+                    onTap: () => go(AppRoutes.tags),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 4, 16, 8),
+                  child: TagCloud(
+                    key: const Key('sidebarTagCloud'),
+                    tags: tags.take(_maxTags).toList(),
+                    dense: true,
+                    onTap: (tag) => go(AppRoutes.search(tag: tag)),
+                  ),
+                ),
+                if (tags.length > _maxTags)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 16),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        onPressed: () => go(AppRoutes.tags),
+                        icon: const Icon(Icons.more_horiz, size: 18),
+                        label: Text(l10n.tagsMore(tags.length - _maxTags)),
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 8),
+              ],
+            ],
+          ),
         ),
         const Divider(),
         Padding(
@@ -147,6 +176,44 @@ class AppSidebar extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+const _maxTags = 10;
+
+/// Szekciócím az oldalmenüben (pl. PROJEKTEK, CÍMKÉK); rákattintva a
+/// hozzá tartozó oldal nyílik meg.
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Text(
+          label.toUpperCase(),
+          style: theme.textTheme.labelMedium?.copyWith(
+            letterSpacing: 0.8,
+            fontWeight: FontWeight.w600,
+            color: selected
+                ? theme.colorScheme.primary
+                : theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ),
     );
   }
 }

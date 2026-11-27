@@ -2,6 +2,12 @@ import 'package:alpha_todo/app.dart';
 import 'package:alpha_todo/core/providers/firebase_providers.dart';
 import 'package:alpha_todo/core/router/app_router.dart';
 import 'package:alpha_todo/core/settings/app_preferences.dart';
+import 'package:alpha_todo/core/widgets/app_logo.dart';
+import 'package:alpha_todo/features/home/presentation/widgets/zen_illustration.dart';
+import 'package:alpha_todo/features/settings/presentation/settings_screen.dart';
+import 'package:alpha_todo/features/tasks/presentation/widgets/quick_add_field.dart';
+import 'package:alpha_todo/features/tasks/presentation/widgets/task_editor_sheet.dart';
+import 'package:alpha_todo/features/tasks/presentation/widgets/task_location_picker.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_kit/firebase_kit.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -46,20 +52,24 @@ Future<FakeFirebaseFirestore> _seed() async {
     bool done = false,
     String projectId = 'p1',
     String listId = 'l1',
+    List<String> tags = const [],
+    String notes = '',
   }) => root.collection('tasks').doc(id).set({
     'projectId': projectId,
     'listId': listId,
     'title': title,
     'isDone': done,
+    'completedAt': done ? now : null,
+    'notes': notes,
     'priority': 'none',
-    'tags': <String>[],
+    'tags': tags,
     'subtasks': <Map<String, dynamic>>[],
     'createdAt': now,
   });
-  await task('t1', 'Tej');
-  await task('t2', 'Kenyér');
-  await task('t3', 'Alma', done: true);
-  await task('t4', 'Fűnyírás', listId: '');
+  await task('t1', 'Tej', tags: ['bolt', 'reggeli']);
+  await task('t2', 'Kenyér', tags: ['bolt'], notes: 'teljes kiőrlésű');
+  await task('t3', 'Alma', done: true, tags: ['bolt']);
+  await task('t4', 'Fűnyírás', listId: '', tags: ['kert']);
   await task('t5', 'Postára menni', projectId: '', listId: '');
   return db;
 }
@@ -78,7 +88,7 @@ Future<ProviderContainer> _pumpApp(
   addTearDown(tester.platformDispatcher.clearLocalesTestValue);
   SharedPreferences.setMockInitialValues({});
   PackageInfo.setMockInitialValues(
-    appName: 'Alpha ToDo List',
+    appName: 'Alpha Plus',
     packageName: 'com.godanytamas.alphaToDo',
     version: '1.0.0',
     buildNumber: '1',
@@ -199,7 +209,9 @@ void main() {
     expect(find.text('Summary'), findsOneWidget);
     expect(find.text('PROJECTS'), findsOneWidget);
     expect(find.text('Settings'), findsOneWidget);
-    expect(find.text("Today's tasks"), findsOneWidget);
+    expect(find.text('Quick list'), findsOneWidget);
+    // Üres szekció (nincs mai feladat) nem jelenik meg.
+    expect(find.text("Today's tasks"), findsNothing);
   });
 
   testWidgets(
@@ -258,5 +270,253 @@ void main() {
     await tester.tap(find.text('Otthon'));
     await tester.pumpAndSettle();
     expect(find.text('Bevásárlás'), findsOneWidget);
+  });
+
+  testWidgets('a fejlécek egy szintben vannak a menü logójával', (
+    tester,
+  ) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db);
+    final router = container.read(appRouterProvider);
+    double centerY(Finder f) => tester.getCenter(f).dy;
+    final logo = centerY(find.byType(AppLogo).first);
+
+    router.go(AppRoutes.project('p1'));
+    await tester.pumpAndSettle();
+    Finder inAppBar(String text) =>
+        find.descendant(of: find.byType(AppBar), matching: find.text(text));
+    expect(centerY(inAppBar('Otthon')), closeTo(logo, 1));
+
+    router.go(AppRoutes.list('p1', 'l1'));
+    await tester.pumpAndSettle();
+    expect(centerY(find.byKey(const Key('dailyGoal'))), closeTo(logo, 1));
+
+    router.go(AppRoutes.settings);
+    await tester.pumpAndSettle();
+    expect(centerY(find.text('Beállítások').last), closeTo(logo, 1));
+    expect(centerY(inAppBar('Profilom')), closeTo(logo, 1));
+  });
+
+  testWidgets('napi cél számláló: ma elvégzett / 5', (tester) async {
+    final db = await _seed();
+    await _pumpApp(tester, db);
+    expect(find.text('1/5'), findsOneWidget);
+  });
+
+  testWidgets('gyors feladat Enterrel közvetlenül a listába kerül', (
+    tester,
+  ) async {
+    final db = await _seed();
+    await _pumpApp(tester, db);
+    await tester.enterText(find.byType(QuickAddField), 'Kenyeret venni');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.text('Feladat szerkesztése'), findsNothing);
+    expect(find.text('Új feladat'), findsNothing);
+    expect(find.text('Kenyeret venni'), findsOneWidget);
+    final snap = await db
+        .collection('users/u1/tasks')
+        .where('title', isEqualTo: 'Kenyeret venni')
+        .get();
+    expect(snap.docs.single.data()['projectId'], '');
+  });
+
+  testWidgets('keresés: cím, leírás, ékezet nélkül is', (tester) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go(AppRoutes.searchPath);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('searchField')), 'funy');
+    await tester.pumpAndSettle();
+    expect(find.text('Fűnyírás'), findsOneWidget);
+    expect(find.text('1 találat'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('searchField')), 'kiőrlésű');
+    await tester.pumpAndSettle();
+    expect(find.text('Kenyér'), findsOneWidget);
+  });
+
+  testWidgets('címkefelhő: kattintásra címkére szűrt keresés', (tester) async {
+    final db = await _seed();
+    await _pumpApp(tester, db);
+    final cloud = find.byKey(const Key('sidebarTagCloud'));
+    // Gyakoriság szerint: bolt (3) elöl.
+    expect(
+      find.descendant(of: cloud, matching: find.text('#bolt')),
+      findsOneWidget,
+    );
+    await tester.tap(find.descendant(of: cloud, matching: find.text('#bolt')));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('filterTags')),
+        matching: find.text('bolt'),
+      ),
+      findsOneWidget,
+    );
+    // Alapból a nyitott feladatok: Tej, Kenyér (az Alma kész).
+    expect(find.text('2 találat'), findsOneWidget);
+    expect(find.text('Alma'), findsNothing);
+    // Desktopon lenyíló menü; az állapotból egyszerre egy választható.
+    await tester.tap(find.byKey(const Key('filterStatus')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(MenuItemButton, 'Mind'));
+    await tester.pumpAndSettle();
+    expect(find.text('3 találat'), findsOneWidget);
+    expect(find.text('Alma'), findsOneWidget);
+
+    // Projektből egyszerre több is választható.
+    await tester.tap(find.byKey(const Key('filterProjects')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(CheckboxMenuButton, 'Gyors lista'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Nincs a feltételeknek megfelelő feladat.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.widgetWithText(CheckboxMenuButton, 'Otthon'));
+    await tester.pumpAndSettle();
+    expect(find.text('3 találat'), findsOneWidget);
+  });
+
+  testWidgets('telefonon a szűrő alulról felúszó panel', (tester) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db, size: const Size(400, 800));
+    container.read(appRouterProvider).go(AppRoutes.searchPath);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('filterPriority')));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    await tester.tap(find.text('Kritikus'));
+    await tester.tap(find.text('Magas'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kész'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text('Prioritás: 2'), findsOneWidget);
+  });
+
+  testWidgets('mappa a projekt oldalán helyben nyílik, morzsamenü fejléc', (
+    tester,
+  ) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db);
+    final router = container.read(appRouterProvider);
+    router.go(AppRoutes.project('p1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Fűnyírás'), findsOneWidget);
+
+    await tester.tap(find.text('Bevásárlás'));
+    await tester.pumpAndSettle();
+    // Ugyanaz az oldal: a mappák felül maradnak, alattuk a mappa feladatai.
+    expect(find.text('Mappák'), findsOneWidget);
+    expect(find.text('Tej'), findsOneWidget);
+    expect(find.text('Fűnyírás'), findsNothing);
+    expect(find.text('Otthon  /  Bevásárlás'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('folderBack')));
+    await tester.pumpAndSettle();
+    expect(find.text('Fűnyírás'), findsOneWidget);
+    expect(find.byKey(const Key('folderBack')), findsNothing);
+  });
+
+  testWidgets('üres összesítő: zen grafika', (tester) async {
+    await _pumpApp(tester, FakeFirebaseFirestore());
+    expect(find.byType(ZenIllustration), findsOneWidget);
+    expect(find.text('Nincs egy feladat sem'), findsOneWidget);
+    expect(find.text('Gyors lista'), findsNothing);
+  });
+
+  testWidgets('nyelvválasztás a beállításokban', (tester) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go(SettingsSection.appearance.route);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    expect(find.text('Appearance'), findsWidgets);
+    expect(container.read(sharedPreferencesProvider).getString('locale'), 'en');
+    await tester.tap(find.text('System language'));
+    await tester.pumpAndSettle();
+    // A teszt rendszernyelve magyar.
+    expect(find.text('Megjelenés'), findsWidgets);
+  });
+
+  testWidgets('10-nél több címke: továbbiak gomb az összes címke oldalra', (
+    tester,
+  ) async {
+    final db = await _seed();
+    for (var i = 0; i < 12; i++) {
+      await db.collection('users/u1/tasks').doc('x$i').set({
+        'projectId': '',
+        'listId': '',
+        'title': 'X$i',
+        'isDone': false,
+        'priority': 'none',
+        'tags': ['c$i'],
+        'subtasks': <Map<String, dynamic>>[],
+      });
+    }
+    await _pumpApp(tester, db);
+    // 15 címke: 10 látszik, 5 további.
+    await tester.tap(find.text('további 5'));
+    await tester.pumpAndSettle();
+    expect(find.text('Összes címke'), findsOneWidget);
+    expect(find.text('#c11'), findsWidgets);
+  });
+
+  testWidgets('telefonon a mappák vízszintes carouselben', (tester) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db, size: const Size(400, 800));
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
+    await tester.pumpAndSettle();
+    final carousel = find.byKey(const Key('folderCarousel'));
+    expect(carousel, findsOneWidget);
+    expect(tester.widget<ListView>(carousel).scrollDirection, Axis.horizontal);
+    expect(
+      find.descendant(of: carousel, matching: find.text('Bevásárlás')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('hely választó: új mappa, mentéskor létrejön', (tester) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find
+          .descendant(
+            of: find.byType(TaskEditorSheet),
+            matching: find.byType(TextField),
+          )
+          .first,
+      'Gereblyézés',
+    );
+    await tester.tap(find.byType(TaskLocationPicker));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Új mappa…').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Kert');
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kert (új)'), findsOneWidget);
+    await tester.tap(find.text('Létrehozás'));
+    await tester.pumpAndSettle();
+
+    final lists = await db
+        .collection('users/u1/lists')
+        .where('name', isEqualTo: 'Kert')
+        .get();
+    final folderId = lists.docs.single.id;
+    final tasks = await db
+        .collection('users/u1/tasks')
+        .where('title', isEqualTo: 'Gereblyézés')
+        .get();
+    expect(tasks.docs.single.data()['listId'], folderId);
+    expect(tasks.docs.single.data()['projectId'], 'p1');
   });
 }

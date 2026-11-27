@@ -10,9 +10,12 @@ import '../../navigation/presentation/app_shell.dart';
 import '../../projects/application/projects_providers.dart';
 import '../../tasks/application/tasks_providers.dart';
 import '../../tasks/domain/todo_task.dart';
+import '../../tasks/presentation/widgets/quick_add_field.dart';
 import '../../tasks/presentation/widgets/task_editor_sheet.dart';
 import '../../tasks/presentation/widgets/task_tile.dart';
 import '../application/home_providers.dart';
+import 'widgets/zen_illustration.dart';
+import '../../goals/presentation/daily_goal_chip.dart';
 
 /// Összesítő: gyors lista (projekt nélküli feladatok), mai, közelgő és
 /// kritikus feladatok.
@@ -29,25 +32,16 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// Az itt kipipált feladatok (kész állapotú másolattal).
   final _justCompleted = <String, TodoTask>{};
-  final _quickAdd = TextEditingController();
-
-  @override
-  void dispose() {
-    _quickAdd.dispose();
-    super.dispose();
-  }
 
   /// Új feladat az összesítőről: alapból projekt nélkül (gyors lista), a
   /// szerkesztőben áthelyezhető projektbe/mappába.
-  void _newTask([String title = '']) {
+  void _newTask() {
     showTaskEditor(
       context,
       projectId: '',
       listId: '',
-      initialTitle: title,
       onDoneChanged: _onDoneChanged,
     );
-    _quickAdd.clear();
   }
 
   void _onDoneChanged(TodoTask task, bool done) {
@@ -95,7 +89,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     final menu = shellMenuButton(context);
     return Scaffold(
-      appBar: menu == null ? null : AppBar(leading: menu),
+      appBar: AppBar(
+        leading: menu,
+        automaticallyImplyLeading: false,
+        actions: appBarActions(),
+      ),
       floatingActionButton: FloatingActionButton(
         tooltip: l10n.taskNew,
         onPressed: _newTask,
@@ -107,7 +105,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           data: (s) => CustomScrollView(
             slivers: [
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                 sliver: SliverToBoxAdapter(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -133,26 +131,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      TextField(
-                        controller: _quickAdd,
-                        textCapitalization: TextCapitalization.sentences,
-                        decoration: InputDecoration(
-                          hintText: l10n.taskQuickAdd,
-                          prefixIcon: const Icon(Icons.add_task),
-                        ),
-                        onSubmitted: (v) {
-                          if (v.trim().isNotEmpty) _newTask(v.trim());
-                        },
-                      ),
+                      const QuickAddField(projectId: '', listId: ''),
                     ],
                   ),
                 ),
               ),
+              if (s.quick.isEmpty &&
+                  s.today.isEmpty &&
+                  s.upcoming.isEmpty &&
+                  s.critical.isEmpty)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: _AllClear(
+                    title: l10n.homeAllClearTitle,
+                    message: l10n.homeAllClearMessage,
+                  ),
+                ),
               ..._section(
                 context,
                 icon: Icons.bolt_rounded,
                 title: l10n.quickList,
-                empty: l10n.quickListEmpty,
                 tasks: s.quick,
                 contextOf: (_) => '',
               ),
@@ -160,7 +158,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 context,
                 icon: Icons.today_rounded,
                 title: l10n.homeToday,
-                empty: l10n.homeTodayEmpty,
                 tasks: s.today,
                 contextOf: contextOf,
               ),
@@ -169,7 +166,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 icon: Icons.upcoming_rounded,
                 title: l10n.homeUpcoming,
                 subtitle: l10n.homeUpcomingSubtitle(HomeSections.upcomingDays),
-                empty: l10n.homeUpcomingEmpty,
                 tasks: s.upcoming,
                 contextOf: contextOf,
               ),
@@ -177,7 +173,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 context,
                 icon: Icons.priority_high_rounded,
                 title: l10n.homeCritical,
-                empty: l10n.homeCriticalEmpty,
                 tasks: s.critical,
                 contextOf: contextOf,
                 color: const Color(0xFFE5484D),
@@ -195,12 +190,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     required IconData icon,
     required String title,
     String? subtitle,
-    required String empty,
     required List<TodoTask> tasks,
     required String Function(TodoTask) contextOf,
     Color? color,
   }) {
     final theme = Theme.of(context);
+    // Az üres szekció meg sem jelenik.
+    if (tasks.isEmpty) return const [];
     return [
       SliverPadding(
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 10),
@@ -241,35 +237,66 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ),
       ),
-      if (tasks.isEmpty)
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          sliver: SliverToBoxAdapter(
-            child: Text(
-              empty,
+      SliverPadding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        sliver: SliverList.separated(
+          itemCount: tasks.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 8),
+          itemBuilder: (context, i) => TaskTile(
+            key: ValueKey('$title-${tasks[i].id}'),
+            task: tasks[i],
+            contextLabel: contextOf(tasks[i]).isEmpty
+                ? null
+                : contextOf(tasks[i]),
+            onDoneChanged: _onDoneChanged,
+          ),
+        ),
+      ),
+    ];
+  }
+}
+
+/// Ha egyik szekcióban sincs feladat: nagy zen grafika és felirat.
+class _AllClear extends StatelessWidget {
+  const _AllClear({required this.title, required this.message});
+
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, 96),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ZenIllustration(
+              width: (MediaQuery.sizeOf(context).width - 80)
+                  .clamp(200, 360)
+                  .toDouble(),
+            ),
+            const SizedBox(height: 24),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              message,
+              textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-          ),
-        )
-      else
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          sliver: SliverList.separated(
-            itemCount: tasks.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 8),
-            itemBuilder: (context, i) => TaskTile(
-              key: ValueKey('$title-${tasks[i].id}'),
-              task: tasks[i],
-              contextLabel: contextOf(tasks[i]).isEmpty
-                  ? null
-                  : contextOf(tasks[i]),
-              onDoneChanged: _onDoneChanged,
-            ),
-          ),
+          ],
         ),
-    ];
+      ),
+    );
   }
 }
 

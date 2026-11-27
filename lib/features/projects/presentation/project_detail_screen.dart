@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/widgets/breakpoints.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../navigation/presentation/app_shell.dart';
@@ -17,13 +18,18 @@ import '../domain/project.dart';
 import '../domain/project_list.dart';
 import 'widgets/project_appearance.dart';
 import 'widgets/project_editor_dialog.dart';
+import '../../goals/presentation/daily_goal_chip.dart';
 
 /// Projekt: felül a mappák egymás mellett, alattuk a közvetlenül a
-/// projektbe felvett feladatok.
+/// projektbe felvett feladatok. Egy mappát kiválasztva ugyanezen az oldalon
+/// a mappa feladatai jelennek meg (a fejléc: vissza • projekt / mappa).
 class ProjectDetailScreen extends ConsumerWidget {
-  const ProjectDetailScreen({super.key, required this.projectId});
+  const ProjectDetailScreen({super.key, required this.projectId, this.listId});
 
   final String projectId;
+
+  /// A kiválasztott mappa, vagy null: a projekt közvetlen feladatai.
+  final String? listId;
 
   Future<void> _edit(BuildContext context, WidgetRef ref, Project p) async {
     final draft = await showProjectEditor(context, initial: p);
@@ -62,7 +68,10 @@ class ProjectDetailScreen extends ConsumerWidget {
 
     if (project == null) {
       return Scaffold(
-        appBar: AppBar(leading: shellMenuButton(context)),
+        appBar: AppBar(
+          leading: shellMenuButton(context),
+          actions: appBarActions(),
+        ),
         body: ref.watch(projectsProvider).isLoading
             ? const Center(child: CircularProgressIndicator())
             : EmptyState(icon: Icons.search_off, title: l10n.projectNotFound),
@@ -72,54 +81,135 @@ class ProjectDetailScreen extends ConsumerWidget {
     final lists = ref.watch(projectListsProvider(projectId)).value ?? const [];
     final counts = ref.watch(openCountsProvider).byList;
     final color = Color(project.colorValue);
+    final folder = lists.where((l) => l.id == listId).firstOrNull;
+    final folderId = folder?.id ?? '';
 
-    Widget heading(String text) => Padding(
+    Widget heading(String text, {IconData? icon}) => Padding(
       padding: const EdgeInsets.only(top: 8, bottom: 10),
-      child: Text(text, style: theme.textTheme.titleSmall),
+      child: Row(
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 18, color: color),
+            const SizedBox(width: 8),
+          ],
+          Flexible(
+            child: Text(
+              text,
+              style: theme.textTheme.titleSmall,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
     );
 
     return Scaffold(
       appBar: AppBar(
         leading: shellMenuButton(context),
+        titleSpacing: folder != null && !Breakpoints.isWide(context) ? 0 : null,
         title: Row(
           children: [
-            ProjectAvatar(
-              colorValue: project.colorValue,
-              iconKey: project.iconKey,
-              size: 32,
-            ),
-            const SizedBox(width: 12),
+            if (folder != null) ...[
+              IconButton(
+                key: const Key('folderBack'),
+                visualDensity: VisualDensity.compact,
+                tooltip: l10n.commonBack,
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () => context.go(AppRoutes.project(projectId)),
+              ),
+            ],
+            // Telefonon mappánál az ikon helyett a szövegnek adunk helyet.
+            if (folder == null || Breakpoints.isWide(context)) ...[
+              ProjectAvatar(
+                colorValue: project.colorValue,
+                iconKey: project.iconKey,
+                size: 32,
+              ),
+              const SizedBox(width: 12),
+            ],
             Flexible(
-              child: Text(project.name, overflow: TextOverflow.ellipsis),
+              // Telefonon a morzsamenü két sorban: projekt fölött, mappa alatta.
+              child: folder != null && !Breakpoints.isWide(context)
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${project.name} /',
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        Text(folder.name, overflow: TextOverflow.ellipsis),
+                      ],
+                    )
+                  : Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(text: project.name),
+                          if (folder != null) ...[
+                            TextSpan(
+                              text: '  /  ',
+                              style: TextStyle(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            TextSpan(text: folder.name),
+                          ],
+                        ],
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
             ),
           ],
         ),
-        actions: [
-          IconButton(
-            tooltip: l10n.commonEdit,
-            icon: const Icon(Icons.edit_outlined),
-            onPressed: () => _edit(context, ref, project),
-          ),
-          IconButton(
-            tooltip: project.archived
-                ? l10n.projectUnarchive
-                : l10n.projectArchive,
-            icon: Icon(
-              project.archived
-                  ? Icons.unarchive_outlined
-                  : Icons.archive_outlined,
+        actions: appBarActions([
+          // Telefonon egy menübe kerülnek, hogy a fejléc elférjen.
+          if (Breakpoints.isWide(context)) ...[
+            IconButton(
+              tooltip: l10n.commonEdit,
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () => _edit(context, ref, project),
             ),
-            onPressed: () => _toggleArchive(context, ref, project),
-          ),
-          const SizedBox(width: 8),
-        ],
+            IconButton(
+              tooltip: project.archived
+                  ? l10n.projectUnarchive
+                  : l10n.projectArchive,
+              icon: Icon(
+                project.archived
+                    ? Icons.unarchive_outlined
+                    : Icons.archive_outlined,
+              ),
+              onPressed: () => _toggleArchive(context, ref, project),
+            ),
+          ] else
+            PopupMenuButton<String>(
+              onSelected: (v) => v == 'edit'
+                  ? _edit(context, ref, project)
+                  : _toggleArchive(context, ref, project),
+              itemBuilder: (_) => [
+                PopupMenuItem(value: 'edit', child: Text(l10n.commonEdit)),
+                PopupMenuItem(
+                  value: 'archive',
+                  child: Text(
+                    project.archived
+                        ? l10n.projectUnarchive
+                        : l10n.projectArchive,
+                  ),
+                ),
+              ],
+            ),
+        ]),
       ),
       floatingActionButton: project.archived
           ? null
           : FloatingActionButton(
               tooltip: l10n.taskNew,
-              onPressed: () =>
-                  showTaskEditor(context, projectId: projectId, listId: ''),
+              onPressed: () => showTaskEditor(
+                context,
+                projectId: projectId,
+                listId: folderId,
+              ),
               child: const Icon(Icons.add),
             ),
       body: Column(
@@ -136,27 +226,35 @@ class ProjectDetailScreen extends ConsumerWidget {
             ),
           Expanded(
             child: TaskListView(
-              tasks: ref.watch(projectDirectTasksProvider(projectId)),
+              // Mappaváltáskor új lista (a kipipált feladatok is újraindulnak).
+              key: ValueKey('tasks-$folderId'),
+              tasks: folder == null
+                  ? ref.watch(projectDirectTasksProvider(projectId))
+                  : ref.watch(listTasksProvider(folderId)),
               projectId: projectId,
-              listId: '',
-              emptyText: l10n.projectTasksEmpty,
+              listId: folderId,
+              emptyText: folder == null
+                  ? l10n.projectTasksEmpty
+                  : l10n.listEmptyMessage,
               header: [
                 heading(l10n.projectFolders),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
+                _Folders(
                   children: [
                     for (final list in lists)
                       _FolderCard(
                         list: list,
                         color: color,
                         openCount: counts[list.id] ?? 0,
+                        selected: list.id == folderId,
                       ),
                     if (!project.archived) _NewFolderCard(projectId: projectId),
                   ],
                 ),
                 const SizedBox(height: 20),
-                heading(l10n.projectTasks),
+                if (folder == null)
+                  heading(l10n.projectTasks)
+                else
+                  heading(folder.name, icon: Icons.folder_open_rounded),
               ],
             ),
           ),
@@ -167,17 +265,48 @@ class ProjectDetailScreen extends ConsumerWidget {
 }
 
 const _folderWidth = 176.0;
+const _folderHeight = 112.0;
+
+/// A mappák elrendezése: széles képernyőn egymás mellett, több sorba
+/// törve; telefonon egy vízszintesen görgethető sorban (carousel).
+class _Folders extends StatelessWidget {
+  const _Folders({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    if (Breakpoints.isWide(context)) {
+      return Wrap(spacing: 10, runSpacing: 10, children: children);
+    }
+    return SizedBox(
+      height: _folderHeight,
+      child: ListView.separated(
+        key: const Key('folderCarousel'),
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        itemCount: children.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 10),
+        itemBuilder: (_, i) => children[i],
+      ),
+    );
+  }
+}
 
 class _FolderCard extends ConsumerWidget {
   const _FolderCard({
     required this.list,
     required this.color,
     required this.openCount,
+    required this.selected,
   });
 
   final ProjectList list;
   final Color color;
   final int openCount;
+
+  /// Ez a mappa van megnyitva a projekt oldalán.
+  final bool selected;
 
   Future<void> _rename(BuildContext context, WidgetRef ref) async {
     final name = await showTextInputDialog(
@@ -207,10 +336,24 @@ class _FolderCard extends ConsumerWidget {
     final theme = Theme.of(context);
     return SizedBox(
       width: _folderWidth,
+      height: _folderHeight,
       child: Card(
+        margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
+        color: selected ? color.withValues(alpha: 0.14) : null,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: selected
+              ? BorderSide(color: color, width: 1.5)
+              : BorderSide.none,
+        ),
         child: InkWell(
-          onTap: () => context.go(AppRoutes.list(list.projectId, list.id)),
+          // A kiválasztott mappára újra kattintva vissza a projekthez.
+          onTap: () => context.go(
+            selected
+                ? AppRoutes.project(list.projectId)
+                : AppRoutes.list(list.projectId, list.id),
+          ),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 10, 2, 12),
             child: Column(
@@ -218,7 +361,13 @@ class _FolderCard extends ConsumerWidget {
               children: [
                 Row(
                   children: [
-                    Icon(Icons.folder_rounded, color: color, size: 28),
+                    Icon(
+                      selected
+                          ? Icons.folder_open_rounded
+                          : Icons.folder_rounded,
+                      color: color,
+                      size: 28,
+                    ),
                     const Spacer(),
                     PopupMenuButton<String>(
                       iconSize: 20,
@@ -283,7 +432,7 @@ class _NewFolderCard extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     return SizedBox(
       width: _folderWidth,
-      height: 104,
+      height: _folderHeight,
       child: OutlinedButton(
         style: OutlinedButton.styleFrom(
           side: BorderSide(color: scheme.outlineVariant),

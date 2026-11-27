@@ -1,4 +1,4 @@
-# Alpha ToDo List
+# Alpha Plus
 
 Letisztult feladatkezelő Flutterben, Firebase háttérrel. Projektek, listák,
 feladatok részfeladatokkal, címkékkel és prioritással; a feladatok minden

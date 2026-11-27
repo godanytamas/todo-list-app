@@ -9,8 +9,9 @@ import '../../features/home/presentation/home_screen.dart';
 import '../../features/navigation/presentation/app_shell.dart';
 import '../../features/projects/presentation/project_detail_screen.dart';
 import '../../features/projects/presentation/projects_screen.dart';
+import '../../features/search/presentation/search_screen.dart';
+import '../../features/search/presentation/tags_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
-import '../../features/tasks/presentation/list_detail_screen.dart';
 import '../providers/firebase_providers.dart';
 import '../widgets/breakpoints.dart';
 import '../widgets/splash_screen.dart';
@@ -23,6 +24,17 @@ abstract final class AppRoutes {
   static const home = '/home';
   static const projects = '/projects';
   static const settings = '/settings';
+  static const searchPath = '/search';
+  static const tags = '/tags';
+
+  /// Keresés, opcionálisan előre kitöltött szöveggel vagy címkével.
+  static String search({String? query, String? tag}) => Uri(
+    path: searchPath,
+    queryParameters: {
+      if (query != null && query.isNotEmpty) 'q': query,
+      'tag': ?tag,
+    },
+  ).toString().replaceFirst(RegExp(r'\?$'), '');
 
   static String project(String id) => '/projects/$id';
   static String list(String projectId, String listId) =>
@@ -80,29 +92,36 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 NoTransitionPage(key: state.pageKey, child: const HomeScreen()),
           ),
           GoRoute(
+            path: AppRoutes.searchPath,
+            pageBuilder: (_, state) => NoTransitionPage(
+              key: state.pageKey,
+              child: SearchScreen(
+                initialQuery: state.uri.queryParameters['q'] ?? '',
+                initialTag: state.uri.queryParameters['tag'],
+              ),
+            ),
+          ),
+          GoRoute(
+            path: AppRoutes.tags,
+            pageBuilder: (_, state) =>
+                NoTransitionPage(key: state.pageKey, child: const TagsScreen()),
+          ),
+          GoRoute(
             path: AppRoutes.projects,
             pageBuilder: (_, state) => NoTransitionPage(
               key: state.pageKey,
               child: const ProjectsScreen(),
             ),
           ),
+          // A projekt és a mappái egy oldalon: a mappa kiválasztása csak a
+          // lista részt cseréli (azonos oldal kulcs, nincs új oldal).
           GoRoute(
             path: '/projects/:projectId',
-            pageBuilder: (_, state) => NoTransitionPage(
-              key: state.pageKey,
-              child: ProjectDetailScreen(
-                projectId: state.pathParameters['projectId']!,
-              ),
-            ),
-            routes: [
-              GoRoute(
-                path: 'lists/:listId',
-                builder: (_, state) => ListDetailScreen(
-                  projectId: state.pathParameters['projectId']!,
-                  listId: state.pathParameters['listId']!,
-                ),
-              ),
-            ],
+            pageBuilder: (_, state) => _projectPage(state),
+          ),
+          GoRoute(
+            path: '/projects/:projectId/lists/:listId',
+            pageBuilder: (_, state) => _projectPage(state),
           ),
           GoRoute(
             path: AppRoutes.settings,
@@ -138,3 +157,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
+
+Page<void> _projectPage(GoRouterState state) {
+  final projectId = state.pathParameters['projectId']!;
+  return NoTransitionPage(
+    key: ValueKey('project-$projectId'),
+    child: ProjectDetailScreen(
+      projectId: projectId,
+      listId: state.pathParameters['listId'],
+    ),
+  );
+}

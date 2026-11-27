@@ -11,7 +11,7 @@ Forrásfájlok: [`store/logo/`](../store/logo/)
 | `icon_macos.*` | macOS ikon (margóval) |
 | `icon_foreground.*` | Android adaptív ikon előtere (háttér: `#6366F1`) |
 
-A motívum egy „α”, amelynek a farka pipába fut ki: *Alpha* + *ToDo*.
+A motívum egy „α” és mellette felső indexben egy „+” jel: *Alpha Plus*.
 Flat design: egyszínű `#6366F1` háttér, fehér jel, átmenet, fény és
 árnyék nélkül. A store képek háttere is ez a szín.
 

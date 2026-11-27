@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/widgets/breakpoints.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -11,6 +12,7 @@ import '../../tasks/application/tasks_providers.dart';
 import '../application/projects_providers.dart';
 import 'widgets/project_card.dart';
 import 'widgets/project_editor_dialog.dart';
+import '../../goals/presentation/daily_goal_chip.dart';
 
 class ProjectsScreen extends ConsumerStatefulWidget {
   const ProjectsScreen({super.key});
@@ -38,16 +40,23 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
       appBar: AppBar(
         leading: shellMenuButton(context),
         title: Text(l10n.navProjects),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: FilterChip(
+        actions: appBarActions([
+          // Telefonon ikon, hogy a cím és a napi cél is elférjen.
+          if (Breakpoints.isWide(context))
+            FilterChip(
               label: Text(l10n.projectsArchivedFilter),
               selected: _showArchived,
               onSelected: (v) => setState(() => _showArchived = v),
+            )
+          else
+            IconButton(
+              tooltip: l10n.projectsArchivedFilter,
+              isSelected: _showArchived,
+              icon: const Icon(Icons.inventory_2_outlined),
+              selectedIcon: const Icon(Icons.inventory_2),
+              onPressed: () => setState(() => _showArchived = !_showArchived),
             ),
-          ),
-        ],
+        ]),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _create,

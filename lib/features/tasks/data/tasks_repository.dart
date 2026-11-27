@@ -34,6 +34,17 @@ class TasksRepository {
   Stream<List<TodoTask>> watchOpen() =>
       _col.watchAll(query: (q) => q.where('isDone', isEqualTo: false));
 
+  /// Minden feladat (kereséshez, címkefelhőhöz).
+  Stream<List<TodoTask>> watchAll() => _col.watchAll();
+
+  /// Az adott időpont óta elvégzett feladatok (napi célhoz).
+  Stream<List<TodoTask>> watchCompletedSince(DateTime since) => _col.watchAll(
+    query: (q) => q.where(
+      'completedAt',
+      isGreaterThanOrEqualTo: FirestoreConverters.fromDateTime(since),
+    ),
+  );
+
   Future<void> save(TodoTask task, {bool isNew = false}) => isNew
       ? _col.set(task.id, task)
       : _col.update(task.id, {

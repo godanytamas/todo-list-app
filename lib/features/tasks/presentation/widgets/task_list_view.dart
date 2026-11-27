@@ -6,7 +6,7 @@ import '../../../../core/widgets/async_value_view.dart';
 import '../../application/task_sorting.dart';
 import '../../domain/todo_task.dart';
 import 'completed_section.dart';
-import 'task_editor_sheet.dart';
+import 'quick_add_field.dart';
 import 'task_tile.dart';
 
 /// Feladatlista gyors hozzáadással, nyitott feladatokkal és alul a
@@ -40,14 +40,7 @@ class TaskListView extends ConsumerStatefulWidget {
 }
 
 class _TaskListViewState extends ConsumerState<TaskListView> {
-  final _quickAdd = TextEditingController();
   final _justCompleted = <String>{};
-
-  @override
-  void dispose() {
-    _quickAdd.dispose();
-    super.dispose();
-  }
 
   void _onDoneChanged(TodoTask task, bool done) {
     setState(() {
@@ -57,17 +50,6 @@ class _TaskListViewState extends ConsumerState<TaskListView> {
         _justCompleted.remove(task.id);
       }
     });
-  }
-
-  void _openEditor(String title) {
-    showTaskEditor(
-      context,
-      projectId: widget.projectId,
-      listId: widget.listId,
-      initialTitle: title,
-      onDoneChanged: _onDoneChanged,
-    );
-    _quickAdd.clear();
   }
 
   Widget _tile(TodoTask t) => Padding(
@@ -96,17 +78,7 @@ class _TaskListViewState extends ConsumerState<TaskListView> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
           children: [
             ...widget.header,
-            TextField(
-              controller: _quickAdd,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                hintText: l10n.taskQuickAdd,
-                prefixIcon: const Icon(Icons.add_task),
-              ),
-              onSubmitted: (v) {
-                if (v.trim().isNotEmpty) _openEditor(v.trim());
-              },
-            ),
+            QuickAddField(projectId: widget.projectId, listId: widget.listId),
             const SizedBox(height: 8),
             if (all.isEmpty)
               Padding(

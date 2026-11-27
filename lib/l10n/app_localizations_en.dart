@@ -10,7 +10,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appName => 'Alpha ToDo List';
+  String get appName => 'Alpha Plus';
 
   @override
   String get commonCancel => 'Cancel';
@@ -510,9 +510,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'A clean task manager with projects, folders, subtasks and tags, in sync on all your devices.';
 
   @override
-  String get aboutLicenses => 'Open source licenses';
-
-  @override
   String aboutCopyright(String year) {
     return '© $year Godány Tamás';
   }
@@ -540,4 +537,121 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get taskHasNotes => 'Notes';
+
+  @override
+  String get commonOk => 'OK';
+
+  @override
+  String get navSearch => 'Search';
+
+  @override
+  String get navTags => 'Tags';
+
+  @override
+  String tagsMore(int count) {
+    return '$count more';
+  }
+
+  @override
+  String get tagsAllTitle => 'All tags';
+
+  @override
+  String get tagsEmpty =>
+      'No tags yet. Add tags to your tasks and they show up here.';
+
+  @override
+  String tagTaskCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tasks',
+      one: '1 task',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get searchHint => 'Search titles, tags and notes…';
+
+  @override
+  String get searchStatusOpen => 'Open';
+
+  @override
+  String get searchStatusDone => 'Done';
+
+  @override
+  String get searchStatusAll => 'All';
+
+  @override
+  String searchResults(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count results',
+      one: '1 result',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get searchNoResults => 'No matching tasks.';
+
+  @override
+  String get searchPrompt =>
+      'Type something to search, or pick a tag or priority.';
+
+  @override
+  String get searchClear => 'Clear filters';
+
+  @override
+  String dailyGoalTooltip(int goal) {
+    return 'Daily goal: complete $goal tasks';
+  }
+
+  @override
+  String dailyGoalSemantics(int done, int goal) {
+    return '$done of $goal tasks done today';
+  }
+
+  @override
+  String get taskLocationNewFolder => 'New folder…';
+
+  @override
+  String taskLocationNewFolderNamed(String name) {
+    return '$name (new)';
+  }
+
+  @override
+  String get languageTitle => 'Language';
+
+  @override
+  String get languageSystem => 'System language';
+
+  @override
+  String get languageSystemHint =>
+      'Follows your device (English if it isn\'t supported)';
+
+  @override
+  String get searchStatus => 'Status';
+
+  @override
+  String get searchPriority => 'Priority';
+
+  @override
+  String get searchTags => 'Tags';
+
+  @override
+  String get searchProjects => 'Projects';
+
+  @override
+  String get filterClear => 'Clear';
+
+  @override
+  String get filterDone => 'Done';
+
+  @override
+  String get homeAllClearTitle => 'Nothing to do';
+
+  @override
+  String get homeAllClearMessage => 'Enjoy the calm, or add a new task above.';
 }

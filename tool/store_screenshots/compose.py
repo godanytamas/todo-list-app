@@ -22,6 +22,7 @@ HEADLINES = {
         "02_list": "Prioritások, címkék,\nrészfeladatok",
         "03_task": "Határidők és\nemlékeztetők",
         "04_projects": "Projektek színekkel\nés ikonokkal",
+        "05_search": "Keresés, szűrés\nés címkék",
         "tagline": "Letisztult feladatkezelő, minden eszközödön szinkronban.",
     },
     "en": {
@@ -29,6 +30,7 @@ HEADLINES = {
         "02_list": "Priorities, tags\nand subtasks",
         "03_task": "Due dates and\nreminders",
         "04_projects": "Projects with colors\nand icons",
+        "05_search": "Search, filters\nand tags",
         "tagline": "A clean task manager, in sync on all your devices.",
     },
 }
@@ -90,7 +92,7 @@ def feature_graphic(lang):
     canvas.alpha_composite(ring, (68, 128))
     canvas.alpha_composite(logo, (80, 140))
     d = ImageDraw.Draw(canvas)
-    d.text((350, 190), "Alpha ToDo List", font=font(64), fill="white", anchor="ls")
+    d.text((350, 190), "Alpha Plus", font=font(64), fill="white", anchor="ls")
     tagline = HEADLINES[lang]["tagline"]
     words, lines, cur = tagline.split(), [], ""
     for w_ in words:

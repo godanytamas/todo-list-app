@@ -5,12 +5,20 @@
 - **Projektek**: létrehozás, szerkesztés (név, szín, ikon), archiválás és
   visszaállítás.
 - **Mappák** projekten belül: létrehozás, átnevezés, törlés. A projekt
-  oldalán a mappák felül, egymás mellett jelennek meg (mappa ikonnal),
-  alattuk a közvetlenül a projekthez tartozó feladatok.
+  oldalán a mappák felül, egymás mellett jelennek meg (mappa ikonnal;
+  telefonon vízszintesen görgethető sorban), alattuk a közvetlenül a
+  projekthez tartozó feladatok. Egy mappára kattintva ugyanezen az oldalon
+  a mappa feladatai jelennek meg (a mappa kiemelve), a fejléc pedig:
+  vissza • projekt / mappa (telefonon két sorban).
 - **Feladatok / emlékeztetők**: létrehozás (gyors hozzáadás is), módosítás,
   törlés, kész állapot. Helyük lehet egy mappa, közvetlenül egy projekt,
   vagy projekt nélkül a **Gyors lista** (ez csak az összesítőn látszik).
-  A hely a szerkesztőben módosítható.
+  A hely a szerkesztőben módosítható; minden projekt alatt utolsóként
+  „Új mappa…” is választható: mentéskor létrejön a mappa, és abba kerül a
+  feladat.
+  - A listában a feladat címe legfeljebb 2 sor, a többi „…”-tal levágva.
+  - **Gyors hozzáadás**: a mezőbe írt cím Enterre azonnal a listába kerül
+    (szerkesztő nélkül); a + gomb a teljes szerkesztőt nyitja.
   - **Jegyzet** formázással: címsorok (H1–H6), félkövér, dőlt, aláhúzott,
     link (az alapértelmezett böngészőben nyílik), felsorolás, számozott
     lista, kód (soron belüli és blokk).
@@ -21,17 +29,33 @@
 - **Összesítő** (Summary): keresztnéven köszön (magyarul a név utolsó
   tagja, angolul az első), gyors feladatfelvétel, Gyors lista, mai (és
   lejárt), közelgő (7 nap) és kritikus feladatok, a fejlécekben
-  darabszám jelvénnyel.
+  darabszám jelvénnyel. Az üres szekciók nem jelennek meg; ha egyik
+  szekcióban sincs feladat, egy nagy zen grafika és a „Nincs egy feladat
+  sem” felirat látszik.
 - **Kipipálás**: a kipipált feladat áthúzva a helyén marad, és csak a
   lista/összesítő elhagyása után kerül át a lista alján lévő, alapból csukott
   **Lezárt feladatok** szekcióba.
-- **Oldalmenü**: logó, Összesítő, Projektek (a projektjeimmel), Beállítások.
-  Telefonon fiókként nyílik.
-- **Beállítások**: Profilom, Megjelenés (téma: rendszer / világos / sötét,
-  eszközönként tárolva), Névjegy (mindig az utolsó). Desktopon és weben az
+- **Napi cél**: a jobb felső sarokban mindig látszik, hány feladatot
+  végeztél el ma az 5-ből (`3/5`); a cél elérésekor zöld pipára vált.
+  Változáskor animál, a szélessége fix (nem ugrál).
+- **Keresés és szűrés**: szabad szavas keresés címben, címkében és
+  leírásban (kis-/nagybetűtől és ékezettől függetlenül). Szűrők select
+  formában: állapot (egy választható: nyitott / elvégzett / mind),
+  prioritás, címke és projekt (több is választható). Desktopon és weben
+  lenyíló menü, telefonon alulról felúszó panel.
+- **Címkefelhő** az oldalmenüben a projektek alatt: a 10 leggyakoribb
+  címke; egy címkére kattintva a keresés nyílik meg arra szűrve. Ha több
+  címke van, a „további N” gomb az összes címke oldalát nyitja meg.
+- **Oldalmenü**: logó, Összesítő, Keresés, Projektek (a projektjeimmel),
+  Címkék, Beállítások. Telefonon fiókként nyílik. A logó egy szintben van a
+  megnyitott oldal fejlécével.
+- **Beállítások**: Profilom, Megjelenés (téma: rendszer / világos / sötét;
+  nyelv: rendszer / English / Magyar, alapból a rendszer nyelve, ha az nem
+  támogatott, akkor angol; mindkettő eszközönként tárolva), Névjegy (mindig az utolsó). Desktopon és weben az
   oldalmenü mellett almenüként jelennek meg, jobbra a kiválasztott oldallal
   (alapból az első nyílik meg); telefonon listából nyílnak külön oldalon.
-- **Nyelvek**: angol és magyar, a rendszer nyelve szerint.
+- **Nyelvek**: angol és magyar, a rendszer nyelve szerint vagy a
+  beállításokban választva.
 - **Projektek nézet**: aktív és archivált projektek.
 - **Szinkronizálás** az eszközök között valós időben (Firestore), offline
   módban is működik.

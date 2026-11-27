@@ -2,13 +2,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/l10n/l10n.dart';
+import '../../../../core/widgets/dialogs.dart';
 import '../../../projects/application/projects_providers.dart';
 
 /// Egy feladat helye: projekt nélkül (gyors lista), közvetlenül egy
-/// projektben, vagy egy projekt mappájában.
-typedef TaskLocation = ({String projectId, String listId});
+/// projektben, vagy egy projekt mappájában. Ha a [newFolder] meg van adva,
+/// mentéskor ilyen nevű új mappa jön létre a projektben, és abba kerül a
+/// feladat.
+typedef TaskLocation = ({String projectId, String listId, String? newFolder});
 
-class TaskLocationPicker extends ConsumerWidget {
+/// A feladat helyének kiválasztása. Minden projekt alatt utolsó elemként
+/// „Új mappa…” is választható.
+class TaskLocationPicker extends ConsumerStatefulWidget {
   const TaskLocationPicker({
     super.key,
     required this.value,
@@ -18,10 +23,44 @@ class TaskLocationPicker extends ConsumerWidget {
   final TaskLocation value;
   final ValueChanged<TaskLocation> onChanged;
 
-  static String _key(TaskLocation l) => '${l.projectId}/${l.listId}';
+  @override
+  ConsumerState<TaskLocationPicker> createState() => _TaskLocationPickerState();
+}
+
+class _TaskLocationPickerState extends ConsumerState<TaskLocationPicker> {
+  static const _newMarker = '+new';
+  static const _pendingMarker = '+pending';
+
+  /// A lenyíló menü állapota: az „Új mappa…” után ezzel állítjuk be a
+  /// megjelenített értéket (megszakításkor vissza az előzőre).
+  final _field = GlobalKey<FormFieldState<String>>();
+
+  void _syncField() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted) _field.currentState?.didChange(_key(widget.value));
+  });
+
+  static String _key(TaskLocation l) => l.newFolder != null
+      ? '${l.projectId}/$_pendingMarker'
+      : '${l.projectId}/${l.listId}';
+
+  Future<void> _askNewFolder(String projectId) async {
+    final l10n = context.l10n;
+    final name = await showTextInputDialog(
+      context,
+      title: l10n.listNew,
+      hint: l10n.listNameHint,
+      confirmLabel: l10n.commonOk,
+    );
+    if (!mounted) return;
+    if (name != null) {
+      widget.onChanged((projectId: projectId, listId: '', newFolder: name));
+    }
+    _syncField();
+  }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    final value = widget.value;
     final l10n = context.l10n;
     final projects = (ref.watch(projectsProvider).value ?? const [])
         .where((p) => !p.archived || p.id == value.projectId)
@@ -52,20 +91,34 @@ class TaskLocationPicker extends ConsumerWidget {
           ),
         ),
         for (final l in lists.where((l) => l.projectId == p.id))
+          _folderItem('${p.id}/${l.id}', l.name, Color(p.colorValue)),
+        if (value.newFolder != null && value.projectId == p.id)
+          _folderItem(
+            '${p.id}/$_pendingMarker',
+            l10n.taskLocationNewFolderNamed(value.newFolder!),
+            Color(p.colorValue),
+          ),
+        if (!p.archived)
           DropdownMenuItem(
-            value: '${p.id}/${l.id}',
+            value: '${p.id}/$_newMarker',
             child: Padding(
               padding: const EdgeInsets.only(left: 24),
               child: Row(
                 children: [
                   Icon(
-                    Icons.folder_rounded,
+                    Icons.create_new_folder_outlined,
                     size: 18,
-                    color: Color(p.colorValue),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                   const SizedBox(width: 10),
                   Flexible(
-                    child: Text(l.name, overflow: TextOverflow.ellipsis),
+                    child: Text(
+                      l10n.taskLocationNewFolder,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -77,14 +130,41 @@ class TaskLocationPicker extends ConsumerWidget {
     final current = _key(value);
     final known = items.any((i) => i.value == current);
     return DropdownButtonFormField<String>(
+      key: _field,
       initialValue: known ? current : '/',
       isExpanded: true,
       items: items,
       onChanged: (v) {
         if (v == null) return;
         final parts = v.split('/');
-        onChanged((projectId: parts[0], listId: parts[1]));
+        switch (parts[1]) {
+          case _newMarker:
+            _askNewFolder(parts[0]);
+          case _pendingMarker:
+            break;
+          default:
+            widget.onChanged((
+              projectId: parts[0],
+              listId: parts[1],
+              newFolder: null,
+            ));
+        }
       },
     );
   }
+
+  DropdownMenuItem<String> _folderItem(String key, String name, Color color) =>
+      DropdownMenuItem(
+        value: key,
+        child: Padding(
+          padding: const EdgeInsets.only(left: 24),
+          child: Row(
+            children: [
+              Icon(Icons.folder_rounded, size: 18, color: color),
+              const SizedBox(width: 10),
+              Flexible(child: Text(name, overflow: TextOverflow.ellipsis)),
+            ],
+          ),
+        ),
+      );
 }

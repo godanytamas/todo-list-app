@@ -8,6 +8,7 @@ import '../../navigation/presentation/app_shell.dart';
 import '../../profile/presentation/profile_view.dart';
 import 'about_view.dart';
 import 'appearance_view.dart';
+import '../../goals/presentation/daily_goal_chip.dart';
 
 /// A beállítások oldalai, a menüben ebben a sorrendben. A Névjegy mindig az
 /// utolsó.
@@ -68,13 +69,20 @@ class SettingsScreen extends StatelessWidget {
                 child: SafeArea(
                   right: false,
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(12, 20, 12, 16),
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
                     children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                      // AppBar magasságú cím: egy szintben az oldalmenü
+                      // logójával és a megnyitott oldal címével.
+                      Container(
+                        height: kToolbarHeight,
+                        alignment: AlignmentDirectional.centerStart,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        margin: const EdgeInsets.only(bottom: 8),
                         child: Text(
                           l10n.navSettings,
-                          style: theme.textTheme.titleLarge,
+                          style:
+                              theme.appBarTheme.titleTextStyle ??
+                              theme.textTheme.titleLarge,
                         ),
                       ),
                       for (final s in SettingsSection.values)
@@ -106,6 +114,7 @@ class SettingsScreen extends StatelessWidget {
                 appBar: AppBar(
                   automaticallyImplyLeading: false,
                   title: Text(current.title(l10n)),
+                  actions: appBarActions(),
                 ),
                 body: current.view(),
               ),
@@ -125,6 +134,7 @@ class SettingsScreen extends StatelessWidget {
                 : context.go(AppRoutes.settings),
           ),
           title: Text(s.title(l10n)),
+          actions: appBarActions(),
         ),
         body: s.view(),
       );
@@ -134,6 +144,7 @@ class SettingsScreen extends StatelessWidget {
       appBar: AppBar(
         leading: shellMenuButton(context),
         title: Text(l10n.navSettings),
+        actions: appBarActions(),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),

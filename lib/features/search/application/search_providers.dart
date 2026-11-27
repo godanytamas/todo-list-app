@@ -1,0 +1,28 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../projects/application/projects_providers.dart';
+import '../../tasks/application/task_sorting.dart';
+import '../../tasks/application/tasks_providers.dart';
+import '../../tasks/domain/todo_task.dart';
+import 'task_search.dart';
+
+final _rawAllTasksProvider = StreamProvider<List<TodoTask>>(
+  (ref) => ref.watch(tasksRepositoryProvider).watchAll(),
+);
+
+/// Minden feladat (nyitott és elvégzett), az archivált projektek nélkül.
+final allTasksProvider = Provider<AsyncValue<List<TodoTask>>>((ref) {
+  final projects = ref.watch(projectsByIdProvider);
+  return ref
+      .watch(_rawAllTasksProvider)
+      .whenData(
+        (list) => TaskSorting.sorted(
+          list.where((t) => projects[t.projectId]?.archived != true).toList(),
+        ),
+      );
+});
+
+/// A használt címkék gyakoriság szerint (címkefelhőhöz, címkék oldalhoz).
+final tagUsageProvider = Provider<List<({String tag, int count})>>(
+  (ref) => TaskSearch.tagUsage(ref.watch(allTasksProvider).value ?? const []),
+);

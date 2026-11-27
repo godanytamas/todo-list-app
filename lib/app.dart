@@ -25,9 +25,10 @@ class TodoApp extends ConsumerWidget {
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: ref.watch(themeModeProvider),
+      locale: ref.watch(localeProvider),
       routerConfig: router,
-      // A nyelv a rendszer beállítását követi (magyar vagy angol, egyébként
-      // angol).
+      // A nyelv alapból a rendszer beállítását követi (magyar vagy angol,
+      // egyébként angol); a beállításokban felülírható.
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: const [
         AppLocalizations.delegate,

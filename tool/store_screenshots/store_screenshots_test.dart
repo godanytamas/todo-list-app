@@ -196,6 +196,7 @@ Map<String, dynamic> _data(String lang) => lang == 'hu'
         'done': [
           ['d1', 'sprint', 'Tervezési megbeszélés'],
           ['d2', 'sprint', 'Ikonok exportálása'],
+          ['d3', 'shop', 'Kávé'],
         ],
       }
     : {
@@ -307,6 +308,7 @@ Map<String, dynamic> _data(String lang) => lang == 'hu'
         'done': [
           ['d1', 'sprint', 'Planning meeting'],
           ['d2', 'sprint', 'Export icons'],
+          ['d3', 'shop', 'Coffee'],
         ],
       };
 
@@ -396,6 +398,7 @@ Future<FakeFirebaseFirestore> _seed(String lang) async {
       'listId': t[1],
       'title': t[2],
       'isDone': true,
+      'completedAt': DateTime.now(),
       'priority': 'none',
       'tags': <String>[],
       'subtasks': <Map<String, dynamic>>[],
@@ -496,6 +499,10 @@ void main() {
         // 4. Projektek
         router.go(AppRoutes.projects);
         await shot('04_projects');
+
+        // 5. Keresés címkére szűrve (a címkefelhőből)
+        router.go(AppRoutes.search(tag: lang == 'hu' ? 'utazás' : 'travel'));
+        await shot('05_search');
 
         debugDefaultTargetPlatformOverride = null;
         debugDisableShadows = true;
