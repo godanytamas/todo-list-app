@@ -27,8 +27,9 @@ class HomeSections {
 
   static HomeSections build(List<TodoTask> open, DateTime now) {
     final endToday = AppDates.endOfDay(now);
-    final endUpcoming =
-        AppDates.endOfDay(now.add(const Duration(days: upcomingDays)));
+    final endUpcoming = AppDates.endOfDay(
+      now.add(const Duration(days: upcomingDays)),
+    );
 
     final today = <TodoTask>[];
     final upcoming = <TodoTask>[];

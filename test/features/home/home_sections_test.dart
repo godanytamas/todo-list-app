@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:todo_list/features/home/application/home_providers.dart';
-import 'package:todo_list/features/tasks/domain/priority.dart';
-import 'package:todo_list/features/tasks/domain/todo_task.dart';
+import 'package:alpha_todo/features/home/application/home_providers.dart';
+import 'package:alpha_todo/features/tasks/domain/priority.dart';
+import 'package:alpha_todo/features/tasks/domain/todo_task.dart';
 
 TodoTask _t(String id, {DateTime? due, Priority p = Priority.none}) => TodoTask(
       id: id,

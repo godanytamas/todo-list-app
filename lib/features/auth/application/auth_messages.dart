@@ -1,24 +1,21 @@
 import 'package:firebase_kit/firebase_kit.dart';
 
-/// A hitelesítési hibák felhasználóbarát, magyar szövege.
-String authErrorMessage(Object error) {
-  if (error is! AuthFailure) return 'Váratlan hiba történt. Próbáld újra.';
+import '../../../core/l10n/l10n.dart';
+
+/// A hitelesítési hibák felhasználóbarát, lokalizált szövege.
+String authErrorMessage(Object error, AppLocalizations l10n) {
+  if (error is! AuthFailure) return l10n.errUnexpected;
   return switch (error.code) {
-    AuthFailureCode.invalidEmail => 'Érvénytelen email-cím.',
-    AuthFailureCode.userDisabled => 'Ez a fiók le van tiltva.',
+    AuthFailureCode.invalidEmail => l10n.errInvalidEmail,
+    AuthFailureCode.userDisabled => l10n.errUserDisabled,
     AuthFailureCode.userNotFound ||
-    AuthFailureCode.wrongCredentials =>
-      'Hibás email-cím vagy jelszó.',
-    AuthFailureCode.emailAlreadyInUse =>
-      'Ezzel az email-címmel már regisztráltak.',
-    AuthFailureCode.weakPassword =>
-      'A jelszó túl gyenge (legalább 6 karakter kell).',
-    AuthFailureCode.requiresRecentLogin =>
-      'Biztonsági okból jelentkezz be újra, majd próbáld meg ismét.',
-    AuthFailureCode.tooManyRequests =>
-      'Túl sok próbálkozás. Várj egy kicsit, majd próbáld újra.',
-    AuthFailureCode.network => 'Nincs internetkapcsolat.',
-    AuthFailureCode.notSignedIn => 'Nem vagy bejelentkezve.',
-    AuthFailureCode.unknown => error.message ?? 'Ismeretlen hiba történt.',
+    AuthFailureCode.wrongCredentials => l10n.errWrongCredentials,
+    AuthFailureCode.emailAlreadyInUse => l10n.errEmailInUse,
+    AuthFailureCode.weakPassword => l10n.errWeakPassword,
+    AuthFailureCode.requiresRecentLogin => l10n.errRecentLogin,
+    AuthFailureCode.tooManyRequests => l10n.errTooManyRequests,
+    AuthFailureCode.network => l10n.errNetwork,
+    AuthFailureCode.notSignedIn => l10n.errNotSignedIn,
+    AuthFailureCode.unknown => error.message ?? l10n.errUnknown,
   };
 }

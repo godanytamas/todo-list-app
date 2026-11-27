@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/l10n/l10n.dart';
+import '../../../../core/widgets/app_logo.dart';
+
 /// Középre igazított, keskeny kártya a hitelesítési képernyőkhöz.
 class AuthLayout extends StatelessWidget {
   const AuthLayout({
@@ -26,17 +29,14 @@ class AuthLayout extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(
-                    Icons.check_circle_rounded,
-                    size: 56,
-                    color: theme.colorScheme.primary,
-                  ),
+                  const Center(child: AppLogo(size: 72)),
                   const SizedBox(height: 16),
                   Text(
                     title,
                     textAlign: TextAlign.center,
-                    style: theme.textTheme.headlineSmall
-                        ?.copyWith(fontWeight: FontWeight.w600),
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   if (subtitle != null) ...[
                     const SizedBox(height: 8),
@@ -86,14 +86,14 @@ class PasswordField extends StatefulWidget {
   const PasswordField({
     super.key,
     required this.controller,
-    this.label = 'Jelszó',
+    this.label,
     this.validator,
     this.onSubmitted,
     this.autofillHints = const [AutofillHints.password],
   });
 
   final TextEditingController controller;
-  final String label;
+  final String? label;
   final FormFieldValidator<String>? validator;
   final ValueChanged<String>? onSubmitted;
   final Iterable<String> autofillHints;
@@ -107,18 +107,20 @@ class _PasswordFieldState extends State<PasswordField> {
 
   @override
   Widget build(BuildContext context) => TextFormField(
-        controller: widget.controller,
-        obscureText: _obscure,
-        validator: widget.validator,
-        autofillHints: widget.autofillHints,
-        onFieldSubmitted: widget.onSubmitted,
-        decoration: InputDecoration(
-          labelText: widget.label,
-          prefixIcon: const Icon(Icons.lock_outline),
-          suffixIcon: IconButton(
-            icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-            onPressed: () => setState(() => _obscure = !_obscure),
-          ),
+    controller: widget.controller,
+    obscureText: _obscure,
+    validator: widget.validator,
+    autofillHints: widget.autofillHints,
+    onFieldSubmitted: widget.onSubmitted,
+    decoration: InputDecoration(
+      labelText: widget.label ?? context.l10n.authPassword,
+      prefixIcon: const Icon(Icons.lock_outline),
+      suffixIcon: IconButton(
+        icon: Icon(
+          _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
         ),
-      );
+        onPressed: () => setState(() => _obscure = !_obscure),
+      ),
+    ),
+  );
 }

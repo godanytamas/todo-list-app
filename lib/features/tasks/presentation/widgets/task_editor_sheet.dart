@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/l10n/l10n.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../../../../core/widgets/dialogs.dart';
 import '../../application/tasks_providers.dart';
@@ -20,16 +21,17 @@ Future<void> showTaskEditor(
   required String listId,
   TodoTask? initial,
   String initialTitle = '',
-}) =>
-    showAdaptiveSheet<void>(
-      context,
-      builder: (_) => TaskEditorSheet(
-        projectId: projectId,
-        listId: listId,
-        initial: initial,
-        initialTitle: initialTitle,
-      ),
-    );
+  void Function(TodoTask task, bool done)? onDoneChanged,
+}) => showAdaptiveSheet<void>(
+  context,
+  builder: (_) => TaskEditorSheet(
+    projectId: projectId,
+    listId: listId,
+    initial: initial,
+    initialTitle: initialTitle,
+    onDoneChanged: onDoneChanged,
+  ),
+);
 
 class TaskEditorSheet extends ConsumerStatefulWidget {
   const TaskEditorSheet({
@@ -38,20 +40,23 @@ class TaskEditorSheet extends ConsumerStatefulWidget {
     required this.listId,
     this.initial,
     this.initialTitle = '',
+    this.onDoneChanged,
   });
 
   final String projectId;
   final String listId;
   final TodoTask? initial;
   final String initialTitle;
+  final void Function(TodoTask task, bool done)? onDoneChanged;
 
   @override
   ConsumerState<TaskEditorSheet> createState() => _TaskEditorSheetState();
 }
 
 class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
-  late final _title =
-      TextEditingController(text: widget.initial?.title ?? widget.initialTitle);
+  late final _title = TextEditingController(
+    text: widget.initial?.title ?? widget.initialTitle,
+  );
   late final _notes = TextEditingController(text: widget.initial?.notes ?? '');
   final _newSubtask = TextEditingController();
 
@@ -84,7 +89,13 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     setState(() {
       final old = _due;
       _due = _hasTime && old != null
-          ? DateTime(picked.year, picked.month, picked.day, old.hour, old.minute)
+          ? DateTime(
+              picked.year,
+              picked.month,
+              picked.day,
+              old.hour,
+              old.minute,
+            )
           : picked;
     });
   }
@@ -99,13 +110,20 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     );
     if (picked == null) return;
     setState(() {
-      _due = DateTime(base.year, base.month, base.day, picked.hour, picked.minute);
+      _due = DateTime(
+        base.year,
+        base.month,
+        base.day,
+        picked.hour,
+        picked.minute,
+      );
       _hasTime = true;
     });
   }
 
   void _setQuickDate(int daysFromToday) {
-    final d = AppDates.startOfDay(DateTime.now()).add(Duration(days: daysFromToday));
+    final d = AppDates.startOfDay(DateTime.now())
+        .add(Duration(days: daysFromToday));
     setState(() {
       final old = _due;
       _due = _hasTime && old != null
@@ -120,7 +138,10 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     setState(() {
       _subtasks = [
         ..._subtasks,
-        Subtask(id: DateTime.now().microsecondsSinceEpoch.toString(), title: text),
+        Subtask(
+          id: DateTime.now().microsecondsSinceEpoch.toString(),
+          title: text,
+        ),
       ];
       _newSubtask.clear();
     });
@@ -129,11 +150,12 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
   void _save() {
     final title = _title.text.trim();
     if (title.isEmpty) {
-      showSnack(context, 'Adj címet a feladatnak.');
+      showSnack(context, context.l10n.taskTitleRequired);
       return;
     }
     final repo = ref.read(tasksRepositoryProvider);
-    final base = widget.initial ??
+    final base =
+        widget.initial ??
         TodoTask(
           id: repo.newId(),
           projectId: widget.projectId,
@@ -154,6 +176,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     // Írás a helyi cache-be azonnal; a szinkron a háttérben fut (offline is).
     unawaited(repo.save(task, isNew: _isNew));
     if (_isDone != (widget.initial?.isDone ?? false)) {
+      widget.onDoneChanged?.call(task, _isDone);
       unawaited(repo.setDone(task, _isDone));
     }
     final known = {
@@ -166,8 +189,8 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
   Future<void> _delete() async {
     final ok = await showConfirmDialog(
       context,
-      title: 'Feladat törlése',
-      message: 'Biztosan törlöd ezt a feladatot?',
+      title: context.l10n.taskDeleteTitle,
+      message: context.l10n.taskDeleteMessage,
     );
     if (!ok || !mounted) return;
     unawaited(ref.read(tasksRepositoryProvider).delete(widget.initial!.id));
@@ -180,6 +203,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     final scheme = theme.colorScheme;
     final savedTags = ref.watch(tagsProvider).value ?? const <Tag>[];
     final done = _subtasks.where((s) => s.isDone).length;
+    final l10n = context.l10n;
 
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -192,13 +216,13 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
               children: [
                 Expanded(
                   child: Text(
-                    _isNew ? 'Új feladat' : 'Feladat szerkesztése',
+                    _isNew ? l10n.taskNew : l10n.taskEdit,
                     style: theme.textTheme.titleLarge,
                   ),
                 ),
                 if (!_isNew)
                   IconButton(
-                    tooltip: 'Törlés',
+                    tooltip: l10n.commonDelete,
                     onPressed: _delete,
                     icon: Icon(Icons.delete_outline, color: scheme.error),
                   ),
@@ -214,7 +238,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                   controller: _title,
                   autofocus: _isNew,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(hintText: 'Mit kell tenni?'),
+                  decoration: InputDecoration(hintText: l10n.taskTitleHint),
                   style: theme.textTheme.titleMedium,
                 ),
                 const SizedBox(height: 12),
@@ -223,19 +247,19 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                   minLines: 2,
                   maxLines: 6,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(hintText: 'Jegyzet'),
+                  decoration: InputDecoration(hintText: l10n.taskNotesHint),
                 ),
                 if (!_isNew) ...[
                   const SizedBox(height: 4),
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
                     value: _isDone,
-                    title: const Text('Elvégezve'),
+                    title: Text(l10n.taskDone),
                     controlAffinity: ListTileControlAffinity.leading,
                     onChanged: (v) => setState(() => _isDone = v ?? false),
                   ),
                 ],
-                _Section(title: 'Prioritás'),
+                _Section(title: l10n.taskPriority),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -243,30 +267,32 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                     for (final p in Priority.values)
                       ChoiceChip(
                         avatar: Icon(p.icon, size: 16, color: p.color(scheme)),
-                        label: Text(p.label),
+                        label: Text(p.label(l10n)),
                         selected: _priority == p,
                         showCheckmark: false,
                         onSelected: (_) => setState(() => _priority = p),
                       ),
                   ],
                 ),
-                _Section(title: 'Határidő / emlékeztető'),
+                _Section(title: l10n.taskDue),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: [
                     ActionChip(
-                      label: const Text('Ma'),
+                      label: Text(l10n.taskToday),
                       onPressed: () => _setQuickDate(0),
                     ),
                     ActionChip(
-                      label: const Text('Holnap'),
+                      label: Text(l10n.taskTomorrow),
                       onPressed: () => _setQuickDate(1),
                     ),
                     InputChip(
                       avatar: const Icon(Icons.event_outlined, size: 18),
                       label: Text(
-                        _due == null ? 'Dátum' : AppDates.friendly(_due!),
+                        _due == null
+                            ? l10n.taskDate
+                            : AppDates.friendly(_due!, l10n),
                       ),
                       selected: _due != null,
                       showCheckmark: false,
@@ -274,31 +300,31 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                       onDeleted: _due == null
                           ? null
                           : () => setState(() {
-                                _due = null;
-                                _hasTime = false;
-                              }),
+                              _due = null;
+                              _hasTime = false;
+                            }),
                     ),
                     InputChip(
                       avatar: const Icon(Icons.schedule, size: 18),
                       label: Text(
                         _hasTime && _due != null
                             ? TimeOfDay.fromDateTime(_due!).format(context)
-                            : 'Időpont',
+                            : l10n.taskTime,
                       ),
                       selected: _hasTime && _due != null,
                       showCheckmark: false,
                       onPressed: _pickTime,
                       onDeleted: _hasTime
                           ? () => setState(() {
-                                _hasTime = false;
-                                final d = _due;
-                                if (d != null) _due = AppDates.startOfDay(d);
-                              })
+                              _hasTime = false;
+                              final d = _due;
+                              if (d != null) _due = AppDates.startOfDay(d);
+                            })
                           : null,
                     ),
                   ],
                 ),
-                _Section(title: 'Címkék'),
+                _Section(title: l10n.taskTags),
                 TagInput(
                   selected: _tags,
                   saved: savedTags.map((t) => t.name).toList(),
@@ -306,21 +332,13 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                 ),
                 _Section(
                   title: _subtasks.isEmpty
-                      ? 'Részfeladatok'
-                      : 'Részfeladatok  ·  $done/${_subtasks.length} '
-                          '(${(done / _subtasks.length * 100).round()}%)',
+                      ? l10n.taskSubtasks
+                      : l10n.taskSubtasksProgress(
+                          done,
+                          _subtasks.length,
+                          (done / _subtasks.length * 100).round(),
+                        ),
                 ),
-                if (_subtasks.isNotEmpty) ...[
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: done / _subtasks.length,
-                      minHeight: 4,
-                      backgroundColor: scheme.surfaceContainerHighest,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                ],
                 for (final s in _subtasks)
                   Row(
                     children: [
@@ -337,18 +355,20 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                         child: Text(
                           s.title,
                           style: TextStyle(
-                            decoration:
-                                s.isDone ? TextDecoration.lineThrough : null,
+                            decoration: s.isDone
+                                ? TextDecoration.lineThrough
+                                : null,
                             color: s.isDone ? scheme.onSurfaceVariant : null,
                           ),
                         ),
                       ),
                       IconButton(
-                        tooltip: 'Eltávolítás',
+                        tooltip: l10n.commonRemove,
                         icon: const Icon(Icons.close, size: 18),
                         onPressed: () => setState(() {
-                          _subtasks =
-                              _subtasks.where((x) => x.id != s.id).toList();
+                          _subtasks = _subtasks
+                              .where((x) => x.id != s.id)
+                              .toList();
                         }),
                       ),
                     ],
@@ -357,7 +377,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                   controller: _newSubtask,
                   textCapitalization: TextCapitalization.sentences,
                   decoration: InputDecoration(
-                    hintText: 'Új részfeladat',
+                    hintText: l10n.taskNewSubtask,
                     prefixIcon: const Icon(Icons.add),
                     suffixIcon: IconButton(
                       icon: const Icon(Icons.keyboard_return),
@@ -378,14 +398,14 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: () => Navigator.pop(context),
-                      child: const Text('Mégse'),
+                      child: Text(l10n.commonCancel),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: FilledButton(
                       onPressed: _save,
-                      child: Text(_isNew ? 'Létrehozás' : 'Mentés'),
+                      child: Text(_isNew ? l10n.commonCreate : l10n.commonSave),
                     ),
                   ),
                 ],
@@ -405,7 +425,7 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 20, bottom: 8),
-        child: Text(title, style: Theme.of(context).textTheme.labelLarge),
-      );
+    padding: const EdgeInsets.only(top: 20, bottom: 8),
+    child: Text(title, style: Theme.of(context).textTheme.labelLarge),
+  );
 }

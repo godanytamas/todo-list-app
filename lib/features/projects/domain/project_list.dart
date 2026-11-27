@@ -13,9 +13,9 @@ class ProjectList {
   final DateTime? createdAt;
 
   ProjectList copyWith({String? name}) => ProjectList(
-        id: id,
-        projectId: projectId,
-        name: name ?? this.name,
-        createdAt: createdAt,
-      );
+    id: id,
+    projectId: projectId,
+    name: name ?? this.name,
+    createdAt: createdAt,
+  );
 }

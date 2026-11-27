@@ -1,20 +1,26 @@
-/// Űrlap-validátorok (UI-független).
-abstract final class Validators {
+import '../../../core/l10n/l10n.dart';
+
+/// Űrlap-validátorok (lokalizált hibaüzenettel).
+class Validators {
+  const Validators(this.l10n);
+
+  final AppLocalizations l10n;
+
   static final _email = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
-  static String? email(String? v) {
+  String? email(String? v) {
     final value = v?.trim() ?? '';
-    if (value.isEmpty) return 'Add meg az email-címed.';
-    if (!_email.hasMatch(value)) return 'Érvénytelen email-cím.';
+    if (value.isEmpty) return l10n.valEmailEmpty;
+    if (!_email.hasMatch(value)) return l10n.valEmailInvalid;
     return null;
   }
 
-  static String? password(String? v) {
-    if (v == null || v.isEmpty) return 'Add meg a jelszót.';
-    if (v.length < 6) return 'Legalább 6 karakter.';
+  String? password(String? v) {
+    if (v == null || v.isEmpty) return l10n.valPasswordEmpty;
+    if (v.length < 6) return l10n.valPasswordShort;
     return null;
   }
 
-  static String? required(String? v, [String message = 'Kötelező mező.']) =>
-      (v == null || v.trim().isEmpty) ? message : null;
+  String? required(String? v, [String? message]) =>
+      (v == null || v.trim().isEmpty) ? (message ?? l10n.valRequired) : null;
 }

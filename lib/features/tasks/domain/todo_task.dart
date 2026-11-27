@@ -49,8 +49,11 @@ class TodoTask {
     final due = dueDate;
     if (isDone || due == null) return false;
     if (hasDueTime) return due.isBefore(now);
-    return DateTime(due.year, due.month, due.day)
-        .isBefore(DateTime(now.year, now.month, now.day));
+    return DateTime(
+      due.year,
+      due.month,
+      due.day,
+    ).isBefore(DateTime(now.year, now.month, now.day));
   }
 
   TodoTask copyWith({
@@ -63,20 +66,19 @@ class TodoTask {
     List<String>? tags,
     List<Subtask>? subtasks,
     DateTime? Function()? completedAt,
-  }) =>
-      TodoTask(
-        id: id,
-        projectId: projectId,
-        listId: listId,
-        title: title ?? this.title,
-        notes: notes ?? this.notes,
-        isDone: isDone ?? this.isDone,
-        priority: priority ?? this.priority,
-        dueDate: dueDate != null ? dueDate() : this.dueDate,
-        hasDueTime: hasDueTime ?? this.hasDueTime,
-        tags: tags ?? this.tags,
-        subtasks: subtasks ?? this.subtasks,
-        createdAt: createdAt,
-        completedAt: completedAt != null ? completedAt() : this.completedAt,
-      );
+  }) => TodoTask(
+    id: id,
+    projectId: projectId,
+    listId: listId,
+    title: title ?? this.title,
+    notes: notes ?? this.notes,
+    isDone: isDone ?? this.isDone,
+    priority: priority ?? this.priority,
+    dueDate: dueDate != null ? dueDate() : this.dueDate,
+    hasDueTime: hasDueTime ?? this.hasDueTime,
+    tags: tags ?? this.tags,
+    subtasks: subtasks ?? this.subtasks,
+    createdAt: createdAt,
+    completedAt: completedAt != null ? completedAt() : this.completedAt,
+  );
 }

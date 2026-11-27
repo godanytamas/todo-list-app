@@ -7,6 +7,12 @@ abstract final class TaskSorting {
 
   static int compare(TodoTask a, TodoTask b) {
     if (a.isDone != b.isDone) return a.isDone ? 1 : -1;
+    return compareIgnoringDone(a, b);
+  }
+
+  /// Mint [compare], de a kész állapotot figyelmen kívül hagyja (így egy
+  /// éppen kipipált feladat a helyén marad).
+  static int compareIgnoringDone(TodoTask a, TodoTask b) {
     final p = b.priority.index.compareTo(a.priority.index);
     if (p != 0) return p;
     final ad = a.dueDate, bd = b.dueDate;

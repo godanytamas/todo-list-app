@@ -8,11 +8,11 @@ import '../domain/project_list.dart';
 /// projekthez). A lapos szerkezet egyszerű, index nélküli lekérdezést ad.
 class ListsRepository {
   ListsRepository(UserScopedStore store)
-      : _col = store.collection<ProjectList>(
-          'lists',
-          fromFirestore: _from,
-          toFirestore: _to,
-        );
+    : _col = store.collection<ProjectList>(
+        'lists',
+        fromFirestore: _from,
+        toFirestore: _to,
+      );
 
   final TypedCollection<ProjectList> _col;
 
@@ -31,9 +31,9 @@ class ListsRepository {
   }
 
   Future<void> rename(String id, String name) => _col.update(id, {
-        'name': name,
-        'updatedAt': FirestoreConverters.serverTimestamp,
-      });
+    'name': name,
+    'updatedAt': FirestoreConverters.serverTimestamp,
+  });
 
   Future<void> delete(String id) => _col.delete(id);
 
@@ -48,16 +48,16 @@ class ListsRepository {
   }
 
   static ProjectList _from(String id, Map<String, dynamic> d) => ProjectList(
-        id: id,
-        projectId: d['projectId'] as String? ?? '',
-        name: d['name'] as String? ?? '',
-        createdAt: FirestoreConverters.toDateTime(d['createdAt']),
-      );
+    id: id,
+    projectId: d['projectId'] as String? ?? '',
+    name: d['name'] as String? ?? '',
+    createdAt: FirestoreConverters.toDateTime(d['createdAt']),
+  );
 
   static Map<String, dynamic> _to(ProjectList l) => {
-        'projectId': l.projectId,
-        'name': l.name,
-        'createdAt': FirestoreConverters.serverTimestamp,
-        'updatedAt': FirestoreConverters.serverTimestamp,
-      };
+    'projectId': l.projectId,
+    'name': l.name,
+    'createdAt': FirestoreConverters.serverTimestamp,
+    'updatedAt': FirestoreConverters.serverTimestamp,
+  };
 }

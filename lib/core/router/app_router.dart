@@ -6,12 +6,13 @@ import '../../features/auth/presentation/forgot_password_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
 import '../../features/auth/presentation/sign_in_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
+import '../../features/navigation/presentation/app_shell.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/projects/presentation/project_detail_screen.dart';
 import '../../features/projects/presentation/projects_screen.dart';
+import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/tasks/presentation/list_detail_screen.dart';
 import '../providers/firebase_providers.dart';
-import '../widgets/app_shell.dart';
 import '../widgets/splash_screen.dart';
 
 abstract final class AppRoutes {
@@ -21,7 +22,8 @@ abstract final class AppRoutes {
   static const forgotPassword = '/forgot-password';
   static const home = '/home';
   static const projects = '/projects';
-  static const profile = '/profile';
+  static const settings = '/settings';
+  static const profile = '/settings/profile';
 
   static String project(String id) => '/projects/$id';
   static String list(String projectId, String listId) =>
@@ -56,14 +58,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      GoRoute(
-        path: AppRoutes.splash,
-        builder: (_, _) => const SplashScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.signIn,
-        builder: (_, _) => const SignInScreen(),
-      ),
+      GoRoute(path: AppRoutes.splash, builder: (_, _) => const SplashScreen()),
+      GoRoute(path: AppRoutes.signIn, builder: (_, _) => const SignInScreen()),
       GoRoute(
         path: AppRoutes.register,
         builder: (_, _) => const RegisterScreen(),
@@ -72,44 +68,56 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.forgotPassword,
         builder: (_, _) => const ForgotPasswordScreen(),
       ),
-      StatefulShellRoute.indexedStack(
-        builder: (context, state, shell) => AppShell(shell: shell),
-        branches: [
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: AppRoutes.home,
-              builder: (_, _) => const HomeScreen(),
+      // A bejelentkezett felület: oldalmenü + tartalom. Navigáláskor a
+      // tartalom képernyője újraépül, így pl. a kipipált feladatok csak a
+      // képernyő elhagyásakor kerülnek át a lezártak közé.
+      ShellRoute(
+        builder: (context, state, child) =>
+            AppShell(location: state.uri.path, child: child),
+        routes: [
+          GoRoute(
+            path: AppRoutes.home,
+            pageBuilder: (_, state) =>
+                NoTransitionPage(key: state.pageKey, child: const HomeScreen()),
+          ),
+          GoRoute(
+            path: AppRoutes.projects,
+            pageBuilder: (_, state) => NoTransitionPage(
+              key: state.pageKey,
+              child: const ProjectsScreen(),
             ),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: AppRoutes.projects,
-              builder: (_, _) => const ProjectsScreen(),
-              routes: [
-                GoRoute(
-                  path: ':projectId',
-                  builder: (_, state) => ProjectDetailScreen(
-                    projectId: state.pathParameters['projectId']!,
-                  ),
-                  routes: [
-                    GoRoute(
-                      path: 'lists/:listId',
-                      builder: (_, state) => ListDetailScreen(
-                        projectId: state.pathParameters['projectId']!,
-                        listId: state.pathParameters['listId']!,
-                      ),
-                    ),
-                  ],
+          ),
+          GoRoute(
+            path: '/projects/:projectId',
+            pageBuilder: (_, state) => NoTransitionPage(
+              key: state.pageKey,
+              child: ProjectDetailScreen(
+                projectId: state.pathParameters['projectId']!,
+              ),
+            ),
+            routes: [
+              GoRoute(
+                path: 'lists/:listId',
+                builder: (_, state) => ListDetailScreen(
+                  projectId: state.pathParameters['projectId']!,
+                  listId: state.pathParameters['listId']!,
                 ),
-              ],
+              ),
+            ],
+          ),
+          GoRoute(
+            path: AppRoutes.settings,
+            pageBuilder: (_, state) => NoTransitionPage(
+              key: state.pageKey,
+              child: const SettingsScreen(),
             ),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: AppRoutes.profile,
-              builder: (_, _) => const ProfileScreen(),
-            ),
-          ]),
+            routes: [
+              GoRoute(
+                path: 'profile',
+                builder: (_, _) => const ProfileScreen(),
+              ),
+            ],
+          ),
         ],
       ),
     ],

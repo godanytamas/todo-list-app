@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:todo_list/features/tasks/application/task_sorting.dart';
-import 'package:todo_list/features/tasks/domain/priority.dart';
-import 'package:todo_list/features/tasks/domain/subtask.dart';
-import 'package:todo_list/features/tasks/domain/todo_task.dart';
+import 'package:alpha_todo/features/tasks/application/task_sorting.dart';
+import 'package:alpha_todo/features/tasks/domain/priority.dart';
+import 'package:alpha_todo/features/tasks/domain/subtask.dart';
+import 'package:alpha_todo/features/tasks/domain/todo_task.dart';
 
 void main() {
   group('részfeladat készültség', () {

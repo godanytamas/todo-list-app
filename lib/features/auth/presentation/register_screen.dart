@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/providers/firebase_providers.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/l10n/l10n.dart';
 import '../application/auth_messages.dart';
 import '../application/validators.dart';
 import 'widgets/auth_layout.dart';
@@ -39,7 +40,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       _error = null;
     });
     try {
-      await ref.read(authServiceProvider).register(
+      await ref
+          .read(authServiceProvider)
+          .register(
             email: _email.text,
             password: _password.text,
             displayName: _name.text,
@@ -47,7 +50,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       // Sikeres regisztráció után a felhasználó be van jelentkezve,
       // a megerősítő emailt a firebase_kit küldi ki.
     } catch (e) {
-      if (mounted) setState(() => _error = authErrorMessage(e));
+      if (mounted) setState(() => _error = authErrorMessage(e, context.l10n));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -55,9 +58,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final v = Validators(l10n);
     return AuthLayout(
-      title: 'Regisztráció',
-      subtitle: 'Hozd létre a fiókodat email-címmel.',
+      title: l10n.authRegisterTitle,
+      subtitle: l10n.authRegisterSubtitle,
       children: [
         ErrorText(_error),
         Form(
@@ -70,10 +75,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   controller: _name,
                   textCapitalization: TextCapitalization.words,
                   autofillHints: const [AutofillHints.name],
-                  validator: (v) => Validators.required(v, 'Add meg a neved.'),
-                  decoration: const InputDecoration(
-                    labelText: 'Név',
-                    prefixIcon: Icon(Icons.person_outline),
+                  validator: (s) => v.required(s, l10n.valNameRequired),
+                  decoration: InputDecoration(
+                    labelText: l10n.authName,
+                    prefixIcon: const Icon(Icons.person_outline),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -81,25 +86,25 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   controller: _email,
                   keyboardType: TextInputType.emailAddress,
                   autofillHints: const [AutofillHints.email],
-                  validator: Validators.email,
-                  decoration: const InputDecoration(
-                    labelText: 'Email-cím',
-                    prefixIcon: Icon(Icons.mail_outline),
+                  validator: v.email,
+                  decoration: InputDecoration(
+                    labelText: l10n.authEmail,
+                    prefixIcon: const Icon(Icons.mail_outline),
                   ),
                 ),
                 const SizedBox(height: 12),
                 PasswordField(
                   controller: _password,
-                  validator: Validators.password,
+                  validator: v.password,
                   autofillHints: const [AutofillHints.newPassword],
                 ),
                 const SizedBox(height: 12),
                 PasswordField(
                   controller: _password2,
-                  label: 'Jelszó még egyszer',
+                  label: l10n.authPasswordAgain,
                   autofillHints: const [AutofillHints.newPassword],
-                  validator: (v) =>
-                      v != _password.text ? 'A két jelszó nem egyezik.' : null,
+                  validator: (s) =>
+                      s != _password.text ? l10n.valPasswordsMismatch : null,
                   onSubmitted: (_) => _submit(),
                 ),
               ],
@@ -114,16 +119,16 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   dimension: 20,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Text('Fiók létrehozása'),
+              : Text(l10n.authCreateAccount),
         ),
         const SizedBox(height: 16),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Text('Van már fiókod?'),
+            Text(l10n.authHaveAccount),
             TextButton(
               onPressed: () => context.go(AppRoutes.signIn),
-              child: const Text('Bejelentkezés'),
+              child: Text(l10n.authSignInButton),
             ),
           ],
         ),

@@ -41,16 +41,17 @@ final _rawOpenTasksProvider = StreamProvider<List<TodoTask>>(
 );
 
 /// Nyitott feladatok száma listánként és projektenként.
-final openCountsProvider = Provider<({Map<String, int> byList, Map<String, int> byProject})>((ref) {
-  final tasks = ref.watch(_rawOpenTasksProvider).value ?? const [];
-  final byList = <String, int>{};
-  final byProject = <String, int>{};
-  for (final t in tasks) {
-    byList.update(t.listId, (v) => v + 1, ifAbsent: () => 1);
-    byProject.update(t.projectId, (v) => v + 1, ifAbsent: () => 1);
-  }
-  return (byList: byList, byProject: byProject);
-});
+final openCountsProvider =
+    Provider<({Map<String, int> byList, Map<String, int> byProject})>((ref) {
+      final tasks = ref.watch(_rawOpenTasksProvider).value ?? const [];
+      final byList = <String, int>{};
+      final byProject = <String, int>{};
+      for (final t in tasks) {
+        byList.update(t.listId, (v) => v + 1, ifAbsent: () => 1);
+        byProject.update(t.projectId, (v) => v + 1, ifAbsent: () => 1);
+      }
+      return (byList: byList, byProject: byProject);
+    });
 
 /// Az elmentett címkék (a címkeválasztó javaslataihoz).
 final tagsProvider = StreamProvider<List<Tag>>(

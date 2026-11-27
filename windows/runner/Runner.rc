@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "hu.todolist" "\0"
-            VALUE "FileDescription", "todo_list" "\0"
+            VALUE "CompanyName", "Godány Tamás" "\0"
+            VALUE "FileDescription", "Alpha ToDo List" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "todo_list" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 hu.todolist. All rights reserved." "\0"
-            VALUE "OriginalFilename", "todo_list.exe" "\0"
-            VALUE "ProductName", "todo_list" "\0"
+            VALUE "InternalName", "Alpha ToDo List" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Godány Tamás. All rights reserved." "\0"
+            VALUE "OriginalFilename", "alpha_todo.exe" "\0"
+            VALUE "ProductName", "Alpha ToDo List" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

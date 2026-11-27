@@ -1,4 +1,4 @@
-# TODO List
+# Alpha ToDo List
 
 Letisztult feladatkezelő Flutterben, Firebase háttérrel. Projektek, listák,
 feladatok részfeladatokkal, címkékkel és prioritással; a feladatok minden
@@ -34,3 +34,4 @@ Minden további leírás a [`docs/`](docs/) mappában van:
 - [Adatmodell](docs/data-model.md)
 - [firebase_kit könyvtár](docs/firebase-kit.md)
 - [Funkciók és ismert korlátok](docs/features.md)
+- [Arculat, ikonok, store képek](docs/branding.md)

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/providers/firebase_providers.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/l10n/l10n.dart';
 import '../application/auth_messages.dart';
 import '../application/validators.dart';
 import 'widgets/auth_layout.dart';
@@ -39,32 +40,30 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       await ref.read(authServiceProvider).sendPasswordResetEmail(_email.text);
       if (mounted) setState(() => _sent = true);
     } catch (e) {
-      if (mounted) setState(() => _error = authErrorMessage(e));
+      if (mounted) setState(() => _error = authErrorMessage(e, context.l10n));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  void _back() => context.canPop() ? context.pop() : context.go(AppRoutes.signIn);
+  void _back() =>
+      context.canPop() ? context.pop() : context.go(AppRoutes.signIn);
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     if (_sent) {
       return AuthLayout(
-        title: 'Nézd meg a postafiókodat',
-        subtitle:
-            'Ha létezik fiók a(z) ${_email.text.trim()} címmel, elküldtük rá a jelszó-visszaállító linket.',
+        title: l10n.authCheckInbox,
+        subtitle: l10n.authResetSent(_email.text.trim()),
         children: [
-          FilledButton(
-            onPressed: _back,
-            child: const Text('Vissza a bejelentkezéshez'),
-          ),
+          FilledButton(onPressed: _back, child: Text(l10n.authBackToSignIn)),
         ],
       );
     }
     return AuthLayout(
-      title: 'Elfelejtett jelszó',
-      subtitle: 'Add meg az email-címed, és küldünk egy visszaállító linket.',
+      title: l10n.authForgotTitle,
+      subtitle: l10n.authForgotSubtitle,
       children: [
         ErrorText(_error),
         Form(
@@ -73,11 +72,11 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             controller: _email,
             keyboardType: TextInputType.emailAddress,
             autofillHints: const [AutofillHints.email],
-            validator: Validators.email,
+            validator: Validators(l10n).email,
             onFieldSubmitted: (_) => _submit(),
-            decoration: const InputDecoration(
-              labelText: 'Email-cím',
-              prefixIcon: Icon(Icons.mail_outline),
+            decoration: InputDecoration(
+              labelText: l10n.authEmail,
+              prefixIcon: const Icon(Icons.mail_outline),
             ),
           ),
         ),
@@ -89,10 +88,10 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                   dimension: 20,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Text('Link küldése'),
+              : Text(l10n.authSendLink),
         ),
         const SizedBox(height: 8),
-        TextButton(onPressed: _back, child: const Text('Vissza')),
+        TextButton(onPressed: _back, child: Text(l10n.commonBack)),
       ],
     );
   }

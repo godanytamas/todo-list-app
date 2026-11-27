@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:firebase_kit/firebase_kit.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/firebase_providers.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../auth/application/auth_messages.dart';
@@ -18,12 +21,13 @@ class ProfileScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     if (user == null) return const SizedBox.shrink();
     final auth = ref.read(authServiceProvider);
+    final l10n = context.l10n;
     final initials = (user.displayName?.trim().isNotEmpty ?? false)
         ? user.displayName!.trim()[0].toUpperCase()
         : (user.email ?? '?')[0].toUpperCase();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Profil')),
+      appBar: AppBar(title: Text(l10n.settingsProfile)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
@@ -37,7 +41,10 @@ class ProfileScreen extends ConsumerWidget {
                     children: [
                       CircleAvatar(
                         radius: 32,
-                        child: Text(initials, style: theme.textTheme.headlineSmall),
+                        child: Text(
+                          initials,
+                          style: theme.textTheme.headlineSmall,
+                        ),
                       ),
                       const SizedBox(width: 16),
                       Expanded(
@@ -61,23 +68,12 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 16),
                   if (!user.emailVerified)
-                    Card(
-                      color: theme.colorScheme.tertiaryContainer,
-                      child: ListTile(
-                        leading: const Icon(Icons.mark_email_unread_outlined),
-                        title: const Text('Az email-címed nincs megerősítve'),
-                        subtitle: const Text(
-                          'Nézd meg a postafiókodat, vagy kérj új megerősítő levelet.',
-                        ),
-                        trailing: TextButton(
-                          onPressed: () => _run(
-                            context,
-                            () => auth.resendEmailVerification(),
-                            'Megerősítő levél elküldve.',
-                          ),
-                          child: const Text('Újraküldés'),
-                        ),
-                        onTap: () => auth.reloadUser(),
+                    _UnverifiedBanner(
+                      auth: auth,
+                      onResend: () => _run(
+                        context,
+                        () => auth.resendEmailVerification(),
+                        l10n.profileVerificationSent,
                       ),
                     ),
                   const SizedBox(height: 8),
@@ -86,7 +82,7 @@ class ProfileScreen extends ConsumerWidget {
                       children: [
                         ListTile(
                           leading: const Icon(Icons.badge_outlined),
-                          title: const Text('Név módosítása'),
+                          title: Text(l10n.profileChangeName),
                           subtitle: Text(user.displayName ?? '–'),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () => _changeName(context, auth, user),
@@ -94,7 +90,7 @@ class ProfileScreen extends ConsumerWidget {
                         const Divider(indent: 16, endIndent: 16),
                         ListTile(
                           leading: const Icon(Icons.alternate_email),
-                          title: const Text('Email-cím módosítása'),
+                          title: Text(l10n.profileChangeEmail),
                           subtitle: Text(user.email ?? '–'),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () => _changeEmail(context, auth),
@@ -102,7 +98,7 @@ class ProfileScreen extends ConsumerWidget {
                         const Divider(indent: 16, endIndent: 16),
                         ListTile(
                           leading: const Icon(Icons.password),
-                          title: const Text('Jelszó módosítása'),
+                          title: Text(l10n.profileChangePassword),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () => _changePassword(context, auth),
                         ),
@@ -112,17 +108,20 @@ class ProfileScreen extends ConsumerWidget {
                   const SizedBox(height: 16),
                   Card(
                     child: ListTile(
-                      leading: Icon(Icons.logout, color: theme.colorScheme.error),
+                      leading: Icon(
+                        Icons.logout,
+                        color: theme.colorScheme.error,
+                      ),
                       title: Text(
-                        'Kijelentkezés',
+                        l10n.profileSignOut,
                         style: TextStyle(color: theme.colorScheme.error),
                       ),
                       onTap: () async {
                         final ok = await showConfirmDialog(
                           context,
-                          title: 'Kijelentkezés',
-                          message: 'Biztosan kijelentkezel?',
-                          confirmLabel: 'Kijelentkezés',
+                          title: l10n.profileSignOut,
+                          message: l10n.profileSignOutConfirm,
+                          confirmLabel: l10n.profileSignOut,
                         );
                         if (ok) await auth.signOut();
                       },
@@ -146,7 +145,9 @@ class ProfileScreen extends ConsumerWidget {
       await action();
       if (context.mounted) showSnack(context, success);
     } catch (e) {
-      if (context.mounted) showSnack(context, authErrorMessage(e));
+      if (context.mounted) {
+        showSnack(context, authErrorMessage(e, context.l10n));
+      }
     }
   }
 
@@ -157,52 +158,66 @@ class ProfileScreen extends ConsumerWidget {
   ) async {
     final name = await showTextInputDialog(
       context,
-      title: 'Név módosítása',
+      title: context.l10n.profileChangeName,
       initialValue: user.displayName ?? '',
-      hint: 'Teljes név',
+      hint: context.l10n.profileFullNameHint,
     );
     if (name == null || !context.mounted) return;
-    await _run(context, () => auth.updateDisplayName(name), 'Név frissítve.');
+    await _run(
+      context,
+      () => auth.updateDisplayName(name),
+      context.l10n.profileNameUpdated,
+    );
   }
 
-  Future<void> _changeEmail(BuildContext context, AuthService auth) =>
-      showDialog<void>(
-        context: context,
-        builder: (_) => _CredentialDialog(
-          title: 'Email-cím módosítása',
-          description:
-              'Az új címre megerősítő levelet küldünk. A cím csak a levélben '
-              'található link jóváhagyása után változik meg.',
-          fields: const [
-            _FieldSpec('Új email-cím', Validators.email, email: true),
-          ],
-          submitLabel: 'Megerősítő levél küldése',
-          successMessage:
-              'Megerősítő levél elküldve az új címre. Jóváhagyás után jelentkezz be újra.',
-          onSubmit: (password, values) => auth.requestEmailChange(
-            currentPassword: password,
-            newEmail: values[0],
-          ),
+  Future<void> _changeEmail(BuildContext context, AuthService auth) {
+    final l10n = context.l10n;
+    return showDialog<void>(
+      context: context,
+      builder: (_) => _CredentialDialog(
+        title: l10n.profileChangeEmail,
+        description: l10n.profileChangeEmailDescription,
+        fields: [
+          _FieldSpec(l10n.profileNewEmail, Validators(l10n).email, email: true),
+        ],
+        submitLabel: l10n.profileSendVerification,
+        successMessage: l10n.profileEmailChangeSent,
+        onSubmit: (password, values) => auth.requestEmailChange(
+          currentPassword: password,
+          newEmail: values[0],
         ),
-      );
+      ),
+    );
+  }
 
-  Future<void> _changePassword(BuildContext context, AuthService auth) =>
-      showDialog<void>(
-        context: context,
-        builder: (_) => _CredentialDialog(
-          title: 'Jelszó módosítása',
-          fields: const [
-            _FieldSpec('Új jelszó', Validators.password, secret: true),
-            _FieldSpec('Új jelszó még egyszer', null, secret: true, mustMatchPrevious: true),
-          ],
-          submitLabel: 'Jelszó módosítása',
-          successMessage: 'Jelszó módosítva.',
-          onSubmit: (password, values) => auth.updatePassword(
-            currentPassword: password,
-            newPassword: values[0],
+  Future<void> _changePassword(BuildContext context, AuthService auth) {
+    final l10n = context.l10n;
+    return showDialog<void>(
+      context: context,
+      builder: (_) => _CredentialDialog(
+        title: l10n.profileChangePassword,
+        fields: [
+          _FieldSpec(
+            l10n.profileNewPassword,
+            Validators(l10n).password,
+            secret: true,
           ),
+          _FieldSpec(
+            l10n.profileNewPasswordAgain,
+            null,
+            secret: true,
+            mustMatchPrevious: true,
+          ),
+        ],
+        submitLabel: l10n.profileChangePassword,
+        successMessage: l10n.profilePasswordChanged,
+        onSubmit: (password, values) => auth.updatePassword(
+          currentPassword: password,
+          newPassword: values[0],
         ),
-      );
+      ),
+    );
+  }
 }
 
 class _FieldSpec {
@@ -239,7 +254,7 @@ class _CredentialDialog extends StatefulWidget {
   final String submitLabel;
   final String successMessage;
   final Future<void> Function(String currentPassword, List<String> values)
-      onSubmit;
+  onSubmit;
 
   @override
   State<_CredentialDialog> createState() => _CredentialDialogState();
@@ -279,7 +294,7 @@ class _CredentialDialogState extends State<_CredentialDialog> {
       Navigator.pop(context);
       messenger.showSnackBar(SnackBar(content: Text(widget.successMessage)));
     } catch (e) {
-      if (mounted) setState(() => _error = authErrorMessage(e));
+      if (mounted) setState(() => _error = authErrorMessage(e, context.l10n));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -309,9 +324,10 @@ class _CredentialDialogState extends State<_CredentialDialog> {
                 ],
                 PasswordField(
                   controller: _current,
-                  label: 'Jelenlegi jelszó',
-                  validator: (v) =>
-                      (v == null || v.isEmpty) ? 'Add meg a jelenlegi jelszavad.' : null,
+                  label: context.l10n.profileCurrentPassword,
+                  validator: (v) => (v == null || v.isEmpty)
+                      ? context.l10n.valCurrentPassword
+                      : null,
                   onSubmitted: (_) => _submit(),
                 ),
               ],
@@ -322,7 +338,7 @@ class _CredentialDialogState extends State<_CredentialDialog> {
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.pop(context),
-          child: const Text('Mégse'),
+          child: Text(context.l10n.commonCancel),
         ),
         FilledButton(
           onPressed: _busy ? null : _submit,
@@ -336,7 +352,9 @@ class _CredentialDialogState extends State<_CredentialDialog> {
     final spec = widget.fields[i];
     String? validate(String? v) {
       if (spec.mustMatchPrevious && i > 0) {
-        return v != _controllers[i - 1].text ? 'A két érték nem egyezik.' : null;
+        return v != _controllers[i - 1].text
+            ? context.l10n.valValuesMismatch
+            : null;
       }
       return spec.validator?.call(v);
     }
@@ -356,6 +374,104 @@ class _CredentialDialogState extends State<_CredentialDialog> {
       decoration: InputDecoration(
         labelText: spec.label,
         prefixIcon: Icon(spec.email ? Icons.mail_outline : Icons.edit_outlined),
+      ),
+    );
+  }
+}
+
+/// Figyelmeztetés a meg nem erősített email-címről.
+///
+/// A Firebase nem értesíti az appot, ha a felhasználó egy másik eszközön
+/// vagy böngészőben rákattint a megerősítő linkre, ezért amíg ez a sáv
+/// látszik, időnként (és az appba visszatéréskor) frissítjük a felhasználót.
+/// A megerősítés után a sáv magától eltűnik.
+class _UnverifiedBanner extends StatefulWidget {
+  const _UnverifiedBanner({required this.auth, required this.onResend});
+
+  final AuthService auth;
+  final VoidCallback onResend;
+
+  @override
+  State<_UnverifiedBanner> createState() => _UnverifiedBannerState();
+}
+
+class _UnverifiedBannerState extends State<_UnverifiedBanner>
+    with WidgetsBindingObserver {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _refresh();
+    _timer = Timer.periodic(const Duration(seconds: 5), (_) => _refresh());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
+
+  Future<void> _refresh() async {
+    try {
+      await widget.auth.reloadUser();
+    } catch (_) {
+      // Hálózati hiba esetén a következő próbálkozás újra megpróbálja.
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    return Card(
+      color: theme.colorScheme.tertiaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.mark_email_unread_outlined),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    l10n.profileEmailNotVerified,
+                    style: theme.textTheme.titleSmall,
+                  ),
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.only(left: 36, top: 4),
+              child: Text(l10n.profileEmailNotVerifiedHint),
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Wrap(
+                spacing: 4,
+                children: [
+                  TextButton(
+                    onPressed: widget.onResend,
+                    child: Text(l10n.profileResend),
+                  ),
+                  FilledButton.tonal(
+                    onPressed: _refresh,
+                    child: Text(l10n.profileEmailVerifiedCheck),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

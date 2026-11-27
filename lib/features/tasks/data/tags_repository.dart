@@ -6,23 +6,26 @@ import '../domain/tag.dart';
 /// kisbetűs kulcsa, így ugyanaz a címke csak egyszer szerepel.
 class TagsRepository {
   TagsRepository(UserScopedStore store)
-      : _col = store.collection<Tag>(
-          'tags',
-          fromFirestore: (id, d) => Tag(id: id, name: d['name'] as String? ?? id),
-          toFirestore: (t) => {
-            'name': t.name,
-            'createdAt': FirestoreConverters.serverTimestamp,
-          },
-        );
+    : _col = store.collection<Tag>(
+        'tags',
+        fromFirestore: (id, d) => Tag(id: id, name: d['name'] as String? ?? id),
+        toFirestore: (t) => {
+          'name': t.name,
+          'createdAt': FirestoreConverters.serverTimestamp,
+        },
+      );
 
   final TypedCollection<Tag> _col;
 
-  Stream<List<Tag>> watchAll() => _col
-      .watchAll()
-      .map((tags) => [...tags]..sort((a, b) => a.name.compareTo(b.name)));
+  Stream<List<Tag>> watchAll() => _col.watchAll().map(
+    (tags) => [...tags]..sort((a, b) => a.name.compareTo(b.name)),
+  );
 
   /// Elmenti a még nem ismert címkéket.
-  Future<void> ensure(Iterable<String> names, {Set<String> known = const {}}) async {
+  Future<void> ensure(
+    Iterable<String> names, {
+    Set<String> known = const {},
+  }) async {
     for (final name in names) {
       final key = Tag.keyOf(name);
       if (key.isEmpty || key.contains('/') || known.contains(key)) continue;

@@ -25,13 +25,12 @@ class Project {
     int? colorValue,
     String? iconKey,
     bool? archived,
-  }) =>
-      Project(
-        id: id,
-        name: name ?? this.name,
-        colorValue: colorValue ?? this.colorValue,
-        iconKey: iconKey ?? this.iconKey,
-        archived: archived ?? this.archived,
-        createdAt: createdAt,
-      );
+  }) => Project(
+    id: id,
+    name: name ?? this.name,
+    colorValue: colorValue ?? this.colorValue,
+    iconKey: iconKey ?? this.iconKey,
+    archived: archived ?? this.archived,
+    createdAt: createdAt,
+  );
 }

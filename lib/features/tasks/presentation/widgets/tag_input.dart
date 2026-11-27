@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/l10n/l10n.dart';
 import '../../domain/tag.dart';
 
 /// Címkék megadása: új címke begépelhető, a korábban elmentettek pedig
@@ -48,9 +49,8 @@ class _TagInputState extends State<TagInput> {
     _controller.clear();
   }
 
-  void _remove(String name) => widget.onChanged(
-        widget.selected.where((t) => t != name).toList(),
-      );
+  void _remove(String name) =>
+      widget.onChanged(widget.selected.where((t) => t != name).toList());
 
   @override
   Widget build(BuildContext context) {
@@ -82,7 +82,7 @@ class _TagInputState extends State<TagInput> {
         TextField(
           controller: _controller,
           decoration: InputDecoration(
-            hintText: 'Címke hozzáadása',
+            hintText: context.l10n.taskTagAdd,
             prefixIcon: const Icon(Icons.sell_outlined),
             suffixIcon: _controller.text.trim().isEmpty
                 ? null

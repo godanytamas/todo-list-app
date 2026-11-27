@@ -5,10 +5,12 @@
 ```
 lib/
   main.dart                 belépési pont (Firebase init, ProviderScope)
+  l10n/                     fordítások (app_en.arb, app_hu.arb) és a generált kód
   app.dart                  MaterialApp, téma, lokalizáció, router
   firebase_options.dart     a flutterfire configure generálja
   core/                     több feature által használt elemek
     providers/              a firebase_kit bekötése (auth, user store)
+    l10n/                   `context.l10n` segéd a fordításokhoz
     router/                 útvonalak és bejelentkezés-védelem (go_router)
     theme/                  világos/sötét téma
     utils/                  dátumkezelés
@@ -18,7 +20,9 @@ lib/
     profile/                profil (név, email, jelszó)
     projects/               projektek és listák
     tasks/                  feladatok, részfeladatok, címkék, prioritás
-    home/                   nyitólap (mai, közelgő, kritikus)
+    home/                   főoldal (mai, közelgő, kritikus)
+    navigation/             keret és oldalmenü (Összesítő, Projektek, Beállítások)
+    settings/               beállítások (Profilom)
 packages/
   firebase_kit/             újrafelhasználható Firebase könyvtár
 docs/                       dokumentáció
@@ -54,10 +58,29 @@ azonnal megjelenik az összes képernyőn.
 
 ## Navigáció
 
-[go_router](https://pub.dev/packages/go_router) `StatefulShellRoute`-tal:
-három fül (Nyitólap, Projektek, Profil), mindegyik saját navigációs
-veremmel. A `redirect` a bejelentkezési állapot alapján a
-bejelentkezőképernyőre vagy a nyitólapra irányít.
+[go_router](https://pub.dev/packages/go_router) `ShellRoute`-tal. A keret
+(`features/navigation`) széles képernyőn állandó oldalmenüt, telefonon
+fiókot (drawer) mutat:
+
+- logó, **Összesítő** (Summary),
+- **Projektek** szekciócím (kattintva a projektek áttekintője, `+` új
+  projekt), alatta a nem archivált projektek,
+- **Beállítások** → *Profilom*.
+
+Navigáláskor a tartalom képernyője újraépül. Ezt használja ki a lista és a
+főoldal: a kipipált feladat a képernyő elhagyásáig a helyén marad, utána a
+lista alján lévő, alapból csukott **Lezárt feladatok** szekcióba kerül.
+
+A `redirect` a bejelentkezési állapot alapján a bejelentkezőképernyőre vagy
+a főoldalra irányít.
+
+## Többnyelvűség
+
+Angol és magyar, a rendszer nyelve szerint (más nyelvnél angol). A szövegek
+a `lib/l10n/app_en.arb` (sablon) és `app_hu.arb` fájlokban vannak; a Flutter
+ezekből generálja az `AppLocalizations` osztályt (`flutter gen-l10n`, vagy
+automatikusan `flutter run`/`pub get` közben). Használat:
+`context.l10n.navHome`. Új szövegnél mindkét ARB fájlba kell kulcs.
 
 ## Offline működés
 

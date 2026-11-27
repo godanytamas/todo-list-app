@@ -5,10 +5,10 @@
 // 'flutter create' template.
 
 // The application's name. By default this is also the title of the Flutter window.
-PRODUCT_NAME = todo_list
+PRODUCT_NAME = Alpha ToDo List
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = hu.todolist.todoList
+PRODUCT_BUNDLE_IDENTIFIER = com.godanytamas.alphaToDo
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2026 hu.todolist. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2026 Godány Tamás. All rights reserved.

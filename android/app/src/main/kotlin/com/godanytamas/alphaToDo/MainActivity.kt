@@ -1,4 +1,4 @@
-package hu.todolist.todo_list
+package com.godanytamas.alphaToDo
 
 import io.flutter.embedding.android.FlutterActivity
 

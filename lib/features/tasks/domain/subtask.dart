@@ -7,8 +7,8 @@ class Subtask {
   final bool isDone;
 
   Subtask copyWith({String? title, bool? isDone}) => Subtask(
-        id: id,
-        title: title ?? this.title,
-        isDone: isDone ?? this.isDone,
-      );
+    id: id,
+    title: title ?? this.title,
+    isDone: isDone ?? this.isDone,
+  );
 }

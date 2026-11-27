@@ -1,5 +1,8 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/l10n/l10n.dart';
+import '../../application/projects_providers.dart';
 import '../../domain/project.dart';
 import 'project_appearance.dart';
 
@@ -10,11 +13,24 @@ typedef ProjectDraft = ({String name, int colorValue, String iconKey});
 Future<ProjectDraft?> showProjectEditor(
   BuildContext context, {
   Project? initial,
-}) =>
-    showDialog<ProjectDraft>(
-      context: context,
-      builder: (_) => _ProjectEditorDialog(initial: initial),
-    );
+}) => showDialog<ProjectDraft>(
+  context: context,
+  builder: (_) => _ProjectEditorDialog(initial: initial),
+);
+
+/// Új projekt létrehozása párbeszédablakkal; az új projekt azonosítója,
+/// vagy null, ha megszakították.
+Future<String?> createProjectFlow(BuildContext context, WidgetRef ref) async {
+  final draft = await showProjectEditor(context);
+  if (draft == null) return null;
+  return ref
+      .read(projectsRepositoryProvider)
+      .create(
+        name: draft.name,
+        colorValue: draft.colorValue,
+        iconKey: draft.iconKey,
+      );
+}
 
 class _ProjectEditorDialog extends StatefulWidget {
   const _ProjectEditorDialog({this.initial});
@@ -27,7 +43,8 @@ class _ProjectEditorDialog extends StatefulWidget {
 
 class _ProjectEditorDialogState extends State<_ProjectEditorDialog> {
   late final _name = TextEditingController(text: widget.initial?.name ?? '');
-  late int _color = widget.initial?.colorValue ?? ProjectAppearance.colors.first;
+  late int _color =
+      widget.initial?.colorValue ?? ProjectAppearance.colors.first;
   late String _icon = widget.initial?.iconKey ?? 'folder';
 
   @override
@@ -39,17 +56,21 @@ class _ProjectEditorDialogState extends State<_ProjectEditorDialog> {
   void _save() {
     final name = _name.text.trim();
     if (name.isEmpty) return;
-    Navigator.pop<ProjectDraft>(
-      context,
-      (name: name, colorValue: _color, iconKey: _icon),
-    );
+    Navigator.pop<ProjectDraft>(context, (
+      name: name,
+      colorValue: _color,
+      iconKey: _icon,
+    ));
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     return AlertDialog(
-      title: Text(widget.initial == null ? 'Új projekt' : 'Projekt szerkesztése'),
+      title: Text(
+        widget.initial == null ? l10n.projectEditorNew : l10n.projectEditorEdit,
+      ),
       content: SizedBox(
         width: 420,
         child: SingleChildScrollView(
@@ -66,14 +87,16 @@ class _ProjectEditorDialogState extends State<_ProjectEditorDialog> {
                       controller: _name,
                       autofocus: true,
                       textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(hintText: 'Projekt neve'),
+                      decoration: InputDecoration(
+                        hintText: l10n.projectNameHint,
+                      ),
                       onSubmitted: (_) => _save(),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 20),
-              Text('Szín', style: theme.textTheme.labelLarge),
+              Text(l10n.projectColor, style: theme.textTheme.labelLarge),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
@@ -88,7 +111,7 @@ class _ProjectEditorDialogState extends State<_ProjectEditorDialog> {
                 ],
               ),
               const SizedBox(height: 20),
-              Text('Ikon', style: theme.textTheme.labelLarge),
+              Text(l10n.projectIcon, style: theme.textTheme.labelLarge),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 6,
@@ -118,9 +141,9 @@ class _ProjectEditorDialogState extends State<_ProjectEditorDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Mégse'),
+          child: Text(l10n.commonCancel),
         ),
-        FilledButton(onPressed: _save, child: const Text('Mentés')),
+        FilledButton(onPressed: _save, child: Text(l10n.commonSave)),
       ],
     );
   }
@@ -139,25 +162,25 @@ class _ColorDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => InkWell(
-        onTap: onTap,
-        customBorder: const CircleBorder(),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: selected
-                  ? Theme.of(context).colorScheme.onSurface
-                  : Colors.transparent,
-              width: 2.5,
-            ),
-          ),
-          child: selected
-              ? const Icon(Icons.check, size: 18, color: Colors.white)
-              : null,
+    onTap: onTap,
+    customBorder: const CircleBorder(),
+    child: AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
+      width: 32,
+      height: 32,
+      decoration: BoxDecoration(
+        color: color,
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: selected
+              ? Theme.of(context).colorScheme.onSurface
+              : Colors.transparent,
+          width: 2.5,
         ),
-      );
+      ),
+      child: selected
+          ? const Icon(Icons.check, size: 18, color: Colors.white)
+          : null,
+    ),
+  );
 }

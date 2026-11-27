@@ -13,6 +13,7 @@ abstract final class AppTheme {
       brightness: brightness,
     );
     final radius = BorderRadius.circular(14);
+    final base = ThemeData(useMaterial3: true, colorScheme: scheme);
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
@@ -24,7 +25,8 @@ abstract final class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0.5,
         centerTitle: false,
-        titleTextStyle: TextStyle(
+        // A platform betűtípusát örökli (macOS/iOS: SF, Android: Roboto).
+        titleTextStyle: base.textTheme.titleLarge?.copyWith(
           fontSize: 22,
           fontWeight: FontWeight.w600,
           color: scheme.onSurface,
@@ -37,14 +39,18 @@ abstract final class AppTheme {
         margin: EdgeInsets.zero,
       ),
       inputDecorationTheme: InputDecorationTheme(
+        // A label a mezőben marad (helyőrzőként), nem úszik fel.
+        floatingLabelBehavior: FloatingLabelBehavior.never,
         filled: true,
         fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
         border: OutlineInputBorder(
           borderRadius: radius,
           borderSide: BorderSide.none,
         ),
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/providers/firebase_providers.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/l10n/l10n.dart';
 import '../application/auth_messages.dart';
 import '../application/validators.dart';
 import 'widgets/auth_layout.dart';
@@ -41,7 +42,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           .signIn(email: _email.text, password: _password.text);
       // A router az állapotváltozásra a nyitólapra navigál.
     } catch (e) {
-      if (mounted) setState(() => _error = authErrorMessage(e));
+      if (mounted) setState(() => _error = authErrorMessage(e, context.l10n));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -49,9 +50,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final v = Validators(l10n);
     return AuthLayout(
-      title: 'Bejelentkezés',
-      subtitle: 'A feladataid minden eszközödön szinkronban maradnak.',
+      title: l10n.authSignInTitle,
+      subtitle: l10n.authSignInSubtitle,
       children: [
         ErrorText(_error),
         Form(
@@ -64,16 +67,16 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   controller: _email,
                   keyboardType: TextInputType.emailAddress,
                   autofillHints: const [AutofillHints.email],
-                  validator: Validators.email,
-                  decoration: const InputDecoration(
-                    labelText: 'Email-cím',
-                    prefixIcon: Icon(Icons.mail_outline),
+                  validator: v.email,
+                  decoration: InputDecoration(
+                    labelText: l10n.authEmail,
+                    prefixIcon: const Icon(Icons.mail_outline),
                   ),
                 ),
                 const SizedBox(height: 12),
                 PasswordField(
                   controller: _password,
-                  validator: Validators.password,
+                  validator: v.password,
                   onSubmitted: (_) => _submit(),
                 ),
               ],
@@ -84,7 +87,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           alignment: Alignment.centerRight,
           child: TextButton(
             onPressed: () => context.push(AppRoutes.forgotPassword),
-            child: const Text('Elfelejtett jelszó'),
+            child: Text(l10n.authForgotPassword),
           ),
         ),
         const SizedBox(height: 8),
@@ -95,16 +98,16 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   dimension: 20,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Text('Bejelentkezés'),
+              : Text(l10n.authSignInButton),
         ),
         const SizedBox(height: 16),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Text('Még nincs fiókod?'),
+            Text(l10n.authNoAccount),
             TextButton(
               onPressed: () => context.go(AppRoutes.register),
-              child: const Text('Regisztráció'),
+              child: Text(l10n.authRegisterLink),
             ),
           ],
         ),

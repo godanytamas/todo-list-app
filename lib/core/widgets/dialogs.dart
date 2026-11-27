@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import 'breakpoints.dart';
 
 /// Megerősítő párbeszédablak. Igazzal tér vissza, ha jóváhagyták.
@@ -7,7 +8,8 @@ Future<bool> showConfirmDialog(
   BuildContext context, {
   required String title,
   required String message,
-  String confirmLabel = 'Törlés',
+  String? confirmLabel,
+  String? cancelLabel,
   bool destructive = true,
 }) async {
   final result = await showDialog<bool>(
@@ -18,7 +20,7 @@ Future<bool> showConfirmDialog(
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
-          child: const Text('Mégse'),
+          child: Text(cancelLabel ?? context.l10n.commonCancel),
         ),
         FilledButton(
           style: destructive
@@ -28,7 +30,7 @@ Future<bool> showConfirmDialog(
                 )
               : null,
           onPressed: () => Navigator.pop(context, true),
-          child: Text(confirmLabel),
+          child: Text(confirmLabel ?? context.l10n.commonDelete),
         ),
       ],
     ),
@@ -42,36 +44,71 @@ Future<String?> showTextInputDialog(
   required String title,
   String initialValue = '',
   String hint = '',
-  String confirmLabel = 'Mentés',
-}) {
-  final controller = TextEditingController(text: initialValue);
-  return showDialog<String>(
-    context: context,
-    builder: (context) {
-      void submit() {
-        final v = controller.text.trim();
-        if (v.isNotEmpty) Navigator.pop(context, v);
-      }
+  String? confirmLabel,
+}) => showDialog<String>(
+  context: context,
+  builder: (_) => _TextInputDialog(
+    title: title,
+    initialValue: initialValue,
+    hint: hint,
+    confirmLabel: confirmLabel,
+  ),
+);
 
-      return AlertDialog(
-        title: Text(title),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: InputDecoration(hintText: hint),
-          textCapitalization: TextCapitalization.sentences,
-          onSubmitted: (_) => submit(),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Mégse'),
-          ),
-          FilledButton(onPressed: submit, child: Text(confirmLabel)),
-        ],
-      );
-    },
-  ).whenComplete(controller.dispose);
+/// A vezérlőt a widget állapota birtokolja, így csak akkor szabadul fel,
+/// amikor a párbeszédablak (a bezáró animáció után) ténylegesen eltűnik.
+class _TextInputDialog extends StatefulWidget {
+  const _TextInputDialog({
+    required this.title,
+    required this.initialValue,
+    required this.hint,
+    required this.confirmLabel,
+  });
+
+  final String title;
+  final String initialValue;
+  final String hint;
+  final String? confirmLabel;
+
+  @override
+  State<_TextInputDialog> createState() => _TextInputDialogState();
+}
+
+class _TextInputDialogState extends State<_TextInputDialog> {
+  late final _controller = TextEditingController(text: widget.initialValue);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final v = _controller.text.trim();
+    if (v.isNotEmpty) Navigator.pop(context, v);
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.title),
+    content: TextField(
+      controller: _controller,
+      autofocus: true,
+      decoration: InputDecoration(hintText: widget.hint),
+      textCapitalization: TextCapitalization.sentences,
+      onSubmitted: (_) => _submit(),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(context.l10n.commonCancel),
+      ),
+      FilledButton(
+        onPressed: _submit,
+        child: Text(widget.confirmLabel ?? context.l10n.commonSave),
+      ),
+    ],
+  );
 }
 
 /// Telefonon alsó lap, széles képernyőn párbeszédablak.

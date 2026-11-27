@@ -8,11 +8,11 @@ import '../domain/todo_task.dart';
 /// dokumentumában vannak, így egy feladat mindig atomikusan frissül.
 class TasksRepository {
   TasksRepository(UserScopedStore store)
-      : _col = store.collection<TodoTask>(
-          'tasks',
-          fromFirestore: _from,
-          toFirestore: _to,
-        );
+    : _col = store.collection<TodoTask>(
+        'tasks',
+        fromFirestore: _from,
+        toFirestore: _to,
+      );
 
   final TypedCollection<TodoTask> _col;
 
@@ -33,10 +33,10 @@ class TasksRepository {
         });
 
   Future<void> setDone(TodoTask task, bool done) => _col.update(task.id, {
-        'isDone': done,
-        'completedAt': done ? FirestoreConverters.serverTimestamp : null,
-        'updatedAt': FirestoreConverters.serverTimestamp,
-      });
+    'isDone': done,
+    'completedAt': done ? FirestoreConverters.serverTimestamp : null,
+    'updatedAt': FirestoreConverters.serverTimestamp,
+  });
 
   Future<void> updateSubtasks(String taskId, List<Subtask> subtasks) =>
       _col.update(taskId, {
@@ -50,47 +50,52 @@ class TasksRepository {
       _col.deleteWhere((q) => q.where('listId', isEqualTo: listId));
 
   static Map<String, Object?> _fields(TodoTask t) => {
-        'projectId': t.projectId,
-        'listId': t.listId,
-        'title': t.title,
-        'notes': t.notes,
-        'isDone': t.isDone,
-        'priority': t.priority.name,
-        'dueDate': FirestoreConverters.fromDateTime(t.dueDate),
-        'hasDueTime': t.hasDueTime,
-        'tags': t.tags,
-        'subtasks': t.subtasks.map(_subtaskTo).toList(),
-      };
+    'projectId': t.projectId,
+    'listId': t.listId,
+    'title': t.title,
+    'notes': t.notes,
+    'isDone': t.isDone,
+    'priority': t.priority.name,
+    'dueDate': FirestoreConverters.fromDateTime(t.dueDate),
+    'hasDueTime': t.hasDueTime,
+    'tags': t.tags,
+    'subtasks': t.subtasks.map(_subtaskTo).toList(),
+  };
 
-  static Map<String, dynamic> _subtaskTo(Subtask s) =>
-      {'id': s.id, 'title': s.title, 'isDone': s.isDone};
+  static Map<String, dynamic> _subtaskTo(Subtask s) => {
+    'id': s.id,
+    'title': s.title,
+    'isDone': s.isDone,
+  };
 
   static TodoTask _from(String id, Map<String, dynamic> d) => TodoTask(
-        id: id,
-        projectId: d['projectId'] as String? ?? '',
-        listId: d['listId'] as String? ?? '',
-        title: d['title'] as String? ?? '',
-        notes: d['notes'] as String? ?? '',
-        isDone: d['isDone'] as bool? ?? false,
-        priority: Priority.fromName(d['priority']),
-        dueDate: FirestoreConverters.toDateTime(d['dueDate']),
-        hasDueTime: d['hasDueTime'] as bool? ?? false,
-        tags: FirestoreConverters.toStringList(d['tags']),
-        subtasks: FirestoreConverters.toMapList(d['subtasks'])
-            .map((m) => Subtask(
-                  id: m['id'] as String? ?? '',
-                  title: m['title'] as String? ?? '',
-                  isDone: m['isDone'] as bool? ?? false,
-                ))
-            .toList(),
-        createdAt: FirestoreConverters.toDateTime(d['createdAt']),
-        completedAt: FirestoreConverters.toDateTime(d['completedAt']),
-      );
+    id: id,
+    projectId: d['projectId'] as String? ?? '',
+    listId: d['listId'] as String? ?? '',
+    title: d['title'] as String? ?? '',
+    notes: d['notes'] as String? ?? '',
+    isDone: d['isDone'] as bool? ?? false,
+    priority: Priority.fromName(d['priority']),
+    dueDate: FirestoreConverters.toDateTime(d['dueDate']),
+    hasDueTime: d['hasDueTime'] as bool? ?? false,
+    tags: FirestoreConverters.toStringList(d['tags']),
+    subtasks: FirestoreConverters.toMapList(d['subtasks'])
+        .map(
+          (m) => Subtask(
+            id: m['id'] as String? ?? '',
+            title: m['title'] as String? ?? '',
+            isDone: m['isDone'] as bool? ?? false,
+          ),
+        )
+        .toList(),
+    createdAt: FirestoreConverters.toDateTime(d['createdAt']),
+    completedAt: FirestoreConverters.toDateTime(d['completedAt']),
+  );
 
   static Map<String, dynamic> _to(TodoTask t) => {
-        ..._fields(t),
-        'createdAt': FirestoreConverters.serverTimestamp,
-        'updatedAt': FirestoreConverters.serverTimestamp,
-        'completedAt': null,
-      };
+    ..._fields(t),
+    'createdAt': FirestoreConverters.serverTimestamp,
+    'updatedAt': FirestoreConverters.serverTimestamp,
+    'completedAt': null,
+  };
 }

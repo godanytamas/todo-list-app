@@ -7,7 +7,7 @@ enum Priority {
   critical;
 
   static Priority fromName(Object? name) => Priority.values.firstWhere(
-        (p) => p.name == name,
-        orElse: () => Priority.none,
-      );
+    (p) => p.name == name,
+    orElse: () => Priority.none,
+  );
 }

@@ -2,9 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../navigation/presentation/app_shell.dart';
 import '../../tasks/application/tasks_providers.dart';
 import '../application/projects_providers.dart';
 import 'widgets/project_card.dart';
@@ -21,13 +23,8 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
   bool _showArchived = false;
 
   Future<void> _create() async {
-    final draft = await showProjectEditor(context);
-    if (draft == null || !mounted) return;
-    final id = ref.read(projectsRepositoryProvider).create(
-          name: draft.name,
-          colorValue: draft.colorValue,
-          iconKey: draft.iconKey,
-        );
+    final id = await createProjectFlow(context, ref);
+    if (id == null || !mounted) return;
     context.go(AppRoutes.project(id));
   }
 
@@ -35,15 +32,17 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
   Widget build(BuildContext context) {
     final projects = ref.watch(projectsProvider);
     final counts = ref.watch(openCountsProvider).byProject;
+    final l10n = context.l10n;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Projektek'),
+        leading: shellMenuButton(context),
+        title: Text(l10n.navProjects),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: FilterChip(
-              label: const Text('Archiváltak'),
+              label: Text(l10n.projectsArchivedFilter),
               selected: _showArchived,
               onSelected: (v) => setState(() => _showArchived = v),
             ),
@@ -53,24 +52,23 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _create,
         icon: const Icon(Icons.add),
-        label: const Text('Új projekt'),
+        label: Text(l10n.navNewProject),
       ),
       body: AsyncValueView(
         value: projects,
         data: (all) {
-          final visible =
-              all.where((p) => p.archived == _showArchived).toList();
+          final visible = all
+              .where((p) => p.archived == _showArchived)
+              .toList();
           if (visible.isEmpty) {
             return EmptyState(
               icon: _showArchived
                   ? Icons.inventory_2_outlined
                   : Icons.folder_open_outlined,
               title: _showArchived
-                  ? 'Nincs archivált projekt'
-                  : 'Még nincs projekted',
-              message: _showArchived
-                  ? null
-                  : 'Hozz létre egy projektet, és rendezd listákba a feladataidat.',
+                  ? l10n.projectsEmptyArchived
+                  : l10n.projectsEmpty,
+              message: _showArchived ? null : l10n.projectsEmptyMessage,
             );
           }
           return LayoutBuilder(

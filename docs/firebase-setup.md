@@ -7,7 +7,7 @@ jelenik meg.
 ## 1. Firebase projekt létrehozása
 
 1. Nyisd meg a [Firebase konzolt](https://console.firebase.google.com/), és
-   hozz létre egy új projektet (pl. `todo-list`).
+   hozz létre egy új projektet (pl. `alpha-todo`).
 2. **Authentication → Sign-in method**: kapcsold be az **Email/Password**
    szolgáltatót.
 3. **Firestore Database → Create database**: válassz régiót (pl.
@@ -46,8 +46,8 @@ flutterfire configure \
 A parancs:
 
 - felülírja a `lib/firebase_options.dart` helyőrzőt a valódi adatokkal,
-- regisztrálja az appokat (bundle ID: `hu.todolist.todoList`,
-  Android csomag: `hu.todolist.todo_list`),
+- regisztrálja az appokat (bundle ID: `com.godanytamas.alphaToDo`,
+  Android csomag: `com.godanytamas.alphaToDo`),
 - elhelyezi a `google-services.json` és `GoogleService-Info.plist` fájlokat,
 - kiegészíti a `firebase.json`-t.
 

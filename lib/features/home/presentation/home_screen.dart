@@ -2,39 +2,72 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/firebase_providers.dart';
 import '../../../core/widgets/async_value_view.dart';
+import '../../navigation/presentation/app_shell.dart';
 import '../../projects/application/projects_providers.dart';
+import '../../tasks/application/tasks_providers.dart';
 import '../../tasks/domain/todo_task.dart';
 import '../../tasks/presentation/widgets/task_tile.dart';
 import '../application/home_providers.dart';
 
-/// Nyitólap: mai, közelgő és kritikus feladatok.
-class HomeScreen extends ConsumerWidget {
+/// Főoldal: mai, közelgő és kritikus feladatok.
+///
+/// Az itt kipipált feladatok a helyükön maradnak, amíg el nem navigálsz
+/// a főoldalról.
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
-  String _greeting(DateTime now) {
-    if (now.hour < 10) return 'Jó reggelt';
-    if (now.hour < 18) return 'Szia';
-    return 'Jó estét';
+  @override
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  /// Az itt kipipált feladatok (kész állapotú másolattal).
+  final _justCompleted = <String, TodoTask>{};
+
+  void _onDoneChanged(TodoTask task, bool done) {
+    setState(() {
+      if (done) {
+        _justCompleted[task.id] = task.copyWith(isDone: true);
+      } else {
+        _justCompleted.remove(task.id);
+      }
+    });
+  }
+
+  String _greeting(DateTime now, AppLocalizations l10n) {
+    if (now.hour < 10) return l10n.homeGreetingMorning;
+    if (now.hour < 18) return l10n.homeGreetingDay;
+    return l10n.homeGreetingEvening;
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     final user = ref.watch(authStateProvider).value;
-    final sections = ref.watch(homeSectionsProvider);
+    final now = DateTime.now();
+    final sections = ref.watch(openTasksProvider).whenData((open) {
+      final openIds = {for (final t in open) t.id};
+      return HomeSections.build([
+        ...open,
+        ..._justCompleted.values.where((t) => !openIds.contains(t.id)),
+      ], now);
+    });
     final projects = ref.watch(projectsByIdProvider);
     final lists = ref.watch(allListsByIdProvider).value ?? const {};
-    final now = DateTime.now();
     final name = user?.displayName?.split(' ').first;
 
     String contextOf(TodoTask t) => [
-          projects[t.projectId]?.name,
-          lists[t.listId]?.name,
-        ].whereType<String>().join(' · ');
+      projects[t.projectId]?.name,
+      lists[t.listId]?.name,
+    ].whereType<String>().join(' · ');
 
+    final menu = shellMenuButton(context);
     return Scaffold(
+      appBar: menu == null ? null : AppBar(leading: menu),
       body: SafeArea(
         child: AsyncValueView(
           value: sections,
@@ -48,15 +81,19 @@ class HomeScreen extends ConsumerWidget {
                     children: [
                       Text(
                         name == null || name.isEmpty
-                            ? '${_greeting(now)}!'
-                            : '${_greeting(now)}, $name!',
-                        style: theme.textTheme.headlineSmall
-                            ?.copyWith(fontWeight: FontWeight.w600),
+                            ? l10n.homeGreeting(_greeting(now, l10n))
+                            : l10n.homeGreetingNamed(
+                                _greeting(now, l10n),
+                                name,
+                              ),
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         toBeginningOfSentenceCase(
-                          DateFormat.MMMMEEEEd('hu').format(now),
+                          DateFormat.MMMMEEEEd().format(now),
                         ),
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
@@ -69,25 +106,25 @@ class HomeScreen extends ConsumerWidget {
               ..._section(
                 context,
                 icon: Icons.today_rounded,
-                title: 'Mai feladatok',
-                empty: 'Mára nincs feladat. 🎉',
+                title: l10n.homeToday,
+                empty: l10n.homeTodayEmpty,
                 tasks: s.today,
                 contextOf: contextOf,
               ),
               ..._section(
                 context,
                 icon: Icons.upcoming_rounded,
-                title: 'Közelgő feladatok',
-                subtitle: 'következő ${HomeSections.upcomingDays} nap',
-                empty: 'Nincs közelgő határidő.',
+                title: l10n.homeUpcoming,
+                subtitle: l10n.homeUpcomingSubtitle(HomeSections.upcomingDays),
+                empty: l10n.homeUpcomingEmpty,
                 tasks: s.upcoming,
                 contextOf: contextOf,
               ),
               ..._section(
                 context,
                 icon: Icons.priority_high_rounded,
-                title: 'Kritikus feladatok',
-                empty: 'Nincs kritikus feladat.',
+                title: l10n.homeCritical,
+                empty: l10n.homeCriticalEmpty,
                 tasks: s.critical,
                 contextOf: contextOf,
                 color: const Color(0xFFE5484D),
@@ -119,17 +156,32 @@ class HomeScreen extends ConsumerWidget {
             children: [
               Icon(icon, size: 20, color: color ?? theme.colorScheme.primary),
               const SizedBox(width: 8),
-              Text(title, style: theme.textTheme.titleMedium),
-              if (subtitle != null) ...[
-                const SizedBox(width: 8),
-                Text(
-                  subtitle,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+              Expanded(
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        title,
+                        style: theme.textTheme.titleMedium,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          subtitle,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
-              ],
-              const Spacer(),
+              ),
+              const SizedBox(width: 8),
               if (tasks.isNotEmpty)
                 Text(
                   '${tasks.length}',
@@ -163,6 +215,7 @@ class HomeScreen extends ConsumerWidget {
               key: ValueKey('$title-${tasks[i].id}'),
               task: tasks[i],
               contextLabel: contextOf(tasks[i]),
+              onDoneChanged: _onDoneChanged,
             ),
           ),
         ),

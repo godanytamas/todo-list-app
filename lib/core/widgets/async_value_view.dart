@@ -10,13 +10,13 @@ class AsyncValueView<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => value.when(
-        data: data,
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text('Hiba történt: $e', textAlign: TextAlign.center),
-          ),
-        ),
-      );
+    data: data,
+    loading: () => const Center(child: CircularProgressIndicator()),
+    error: (e, _) => Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Text('Hiba történt: $e', textAlign: TextAlign.center),
+      ),
+    ),
+  );
 }

@@ -1,14 +1,22 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../projects/application/projects_providers.dart';
+import '../application/task_sorting.dart';
 import '../application/tasks_providers.dart';
+import '../domain/todo_task.dart';
+import 'widgets/completed_section.dart';
 import 'widgets/task_editor_sheet.dart';
 import 'widgets/task_tile.dart';
 
-/// Egy lista feladatai: gyors hozzáadás, nyitott és elvégzett feladatok.
+/// Egy lista feladatai: gyors hozzáadás, nyitott feladatok, alul pedig a
+/// lenyitható „Lezárt feladatok” szekció.
+///
+/// Az ezen a képernyőn kipipált feladatok a helyükön maradnak (áthúzva),
+/// és csak a képernyő elhagyása után kerülnek át a lezártak közé.
 class ListDetailScreen extends ConsumerStatefulWidget {
   const ListDetailScreen({
     super.key,
@@ -25,12 +33,24 @@ class ListDetailScreen extends ConsumerStatefulWidget {
 
 class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   final _quickAdd = TextEditingController();
-  bool _showDone = false;
+
+  /// Az ezen a képernyőn kipipált feladatok azonosítói.
+  final _justCompleted = <String>{};
 
   @override
   void dispose() {
     _quickAdd.dispose();
     super.dispose();
+  }
+
+  void _onDoneChanged(TodoTask task, bool done) {
+    setState(() {
+      if (done) {
+        _justCompleted.add(task.id);
+      } else {
+        _justCompleted.remove(task.id);
+      }
+    });
   }
 
   void _openEditor({String title = ''}) {
@@ -39,12 +59,23 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       projectId: widget.projectId,
       listId: widget.listId,
       initialTitle: title,
+      onDoneChanged: _onDoneChanged,
     );
     _quickAdd.clear();
   }
 
+  Widget _tile(TodoTask t) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: TaskTile(
+      key: ValueKey(t.id),
+      task: t,
+      onDoneChanged: _onDoneChanged,
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final project = ref.watch(projectProvider(widget.projectId));
     final lists = ref.watch(projectListsProvider(widget.projectId)).value;
     final list = lists?.where((l) => l.id == widget.listId).firstOrNull;
@@ -68,7 +99,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        tooltip: 'Új feladat',
+        tooltip: l10n.taskNew,
         onPressed: () => _openEditor(),
         child: const Icon(Icons.add),
       ),
@@ -79,9 +110,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
             child: TextField(
               controller: _quickAdd,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                hintText: 'Új feladat gyors hozzáadása…',
-                prefixIcon: Icon(Icons.add_task),
+              decoration: InputDecoration(
+                hintText: l10n.taskQuickAdd,
+                prefixIcon: const Icon(Icons.add_task),
               ),
               onSubmitted: (v) {
                 if (v.trim().isNotEmpty) _openEditor(title: v.trim());
@@ -92,45 +123,32 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
             child: AsyncValueView(
               value: tasks,
               data: (all) {
-                final open = all.where((t) => !t.isDone).toList();
-                final done = all.where((t) => t.isDone).toList();
-                if (all.isEmpty) {
-                  return const EmptyState(
-                    icon: Icons.task_alt,
-                    title: 'Üres lista',
-                    message: 'Adj hozzá egy feladatot vagy emlékeztetőt.',
-                  );
-                }
+                bool visibleAsOpen(TodoTask t) =>
+                    !t.isDone || _justCompleted.contains(t.id);
+                final open = all.where(visibleAsOpen).toList()
+                  ..sort(TaskSorting.compareIgnoringDone);
+                final done = all.where((t) => !visibleAsOpen(t)).toList();
+
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
                   children: [
-                    for (final t in open)
+                    if (all.isEmpty)
+                      EmptyState(
+                        icon: Icons.task_alt,
+                        title: l10n.listEmpty,
+                        message: l10n.listEmptyMessage,
+                      )
+                    else if (open.isEmpty)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: TaskTile(key: ValueKey(t.id), task: t),
+                        padding: const EdgeInsets.symmetric(vertical: 24),
+                        child: Center(child: Text(l10n.listAllDone)),
                       ),
-                    if (open.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 24),
-                        child: Center(child: Text('Minden feladat kész! 🎉')),
-                      ),
-                    if (done.isNotEmpty)
-                      TextButton.icon(
-                        style: TextButton.styleFrom(
-                          alignment: Alignment.centerLeft,
-                        ),
-                        onPressed: () => setState(() => _showDone = !_showDone),
-                        icon: Icon(
-                          _showDone ? Icons.expand_less : Icons.expand_more,
-                        ),
-                        label: Text('Elvégzett (${done.length})'),
-                      ),
-                    if (_showDone)
-                      for (final t in done)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: TaskTile(key: ValueKey(t.id), task: t),
-                        ),
+                    for (final t in open) _tile(t),
+                    const SizedBox(height: 8),
+                    CompletedSection(
+                      count: done.length,
+                      children: [for (final t in done) _tile(t)],
+                    ),
                   ],
                 );
               },

@@ -66,7 +66,11 @@ class ProjectAvatar extends StatelessWidget {
         color: color.withValues(alpha: 0.16),
         borderRadius: BorderRadius.circular(size * 0.3),
       ),
-      child: Icon(ProjectAppearance.icon(iconKey), color: color, size: size * 0.55),
+      child: Icon(
+        ProjectAppearance.icon(iconKey),
+        color: color,
+        size: size * 0.55,
+      ),
     );
   }
 }

@@ -4,10 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../navigation/presentation/app_shell.dart';
 import '../../tasks/application/tasks_providers.dart';
 import '../application/projects_providers.dart';
 import '../domain/project.dart';
@@ -23,11 +25,17 @@ class ProjectDetailScreen extends ConsumerWidget {
   Future<void> _edit(BuildContext context, WidgetRef ref, Project p) async {
     final draft = await showProjectEditor(context, initial: p);
     if (draft == null) return;
-    unawaited(ref.read(projectsRepositoryProvider).update(p.copyWith(
-          name: draft.name,
-          colorValue: draft.colorValue,
-          iconKey: draft.iconKey,
-        )));
+    unawaited(
+      ref
+          .read(projectsRepositoryProvider)
+          .update(
+            p.copyWith(
+              name: draft.name,
+              colorValue: draft.colorValue,
+              iconKey: draft.iconKey,
+            ),
+          ),
+    );
   }
 
   void _toggleArchive(BuildContext context, WidgetRef ref, Project p) {
@@ -36,7 +44,9 @@ class ProjectDetailScreen extends ConsumerWidget {
     );
     showSnack(
       context,
-      p.archived ? 'Projekt visszaállítva' : 'Projekt archiválva',
+      p.archived
+          ? context.l10n.projectRestoredSnack
+          : context.l10n.projectArchivedSnack,
     );
     if (!p.archived) context.go(AppRoutes.projects);
   }
@@ -44,9 +54,9 @@ class ProjectDetailScreen extends ConsumerWidget {
   Future<void> _addList(BuildContext context, WidgetRef ref) async {
     final name = await showTextInputDialog(
       context,
-      title: 'Új lista',
-      hint: 'Lista neve',
-      confirmLabel: 'Létrehozás',
+      title: context.l10n.listNew,
+      hint: context.l10n.listNameHint,
+      confirmLabel: context.l10n.commonCreate,
     );
     if (name == null) return;
     ref.read(listsRepositoryProvider).create(projectId: projectId, name: name);
@@ -57,21 +67,20 @@ class ProjectDetailScreen extends ConsumerWidget {
     final project = ref.watch(projectProvider(projectId));
     final lists = ref.watch(projectListsProvider(projectId));
     final counts = ref.watch(openCountsProvider).byList;
+    final l10n = context.l10n;
 
     if (project == null) {
       return Scaffold(
-        appBar: AppBar(),
+        appBar: AppBar(leading: shellMenuButton(context)),
         body: ref.watch(projectsProvider).isLoading
             ? const Center(child: CircularProgressIndicator())
-            : const EmptyState(
-                icon: Icons.search_off,
-                title: 'A projekt nem található',
-              ),
+            : EmptyState(icon: Icons.search_off, title: l10n.projectNotFound),
       );
     }
 
     return Scaffold(
       appBar: AppBar(
+        leading: shellMenuButton(context),
         title: Row(
           children: [
             ProjectAvatar(
@@ -87,12 +96,14 @@ class ProjectDetailScreen extends ConsumerWidget {
         ),
         actions: [
           IconButton(
-            tooltip: 'Szerkesztés',
+            tooltip: l10n.commonEdit,
             icon: const Icon(Icons.edit_outlined),
             onPressed: () => _edit(context, ref, project),
           ),
           IconButton(
-            tooltip: project.archived ? 'Visszaállítás' : 'Archiválás',
+            tooltip: project.archived
+                ? l10n.projectUnarchive
+                : l10n.projectArchive,
             icon: Icon(
               project.archived
                   ? Icons.unarchive_outlined
@@ -108,19 +119,17 @@ class ProjectDetailScreen extends ConsumerWidget {
           : FloatingActionButton.extended(
               onPressed: () => _addList(context, ref),
               icon: const Icon(Icons.playlist_add),
-              label: const Text('Új lista'),
+              label: Text(l10n.listNew),
             ),
       body: Column(
         children: [
           if (project.archived)
             MaterialBanner(
-              content: const Text(
-                'Ez a projekt archivált. A feladatai nem jelennek meg a nyitólapon.',
-              ),
+              content: Text(l10n.projectArchivedBanner),
               actions: [
                 TextButton(
                   onPressed: () => _toggleArchive(context, ref, project),
-                  child: const Text('Visszaállítás'),
+                  child: Text(l10n.projectUnarchive),
                 ),
               ],
             ),
@@ -128,10 +137,10 @@ class ProjectDetailScreen extends ConsumerWidget {
             child: AsyncValueView(
               value: lists,
               data: (lists) => lists.isEmpty
-                  ? const EmptyState(
+                  ? EmptyState(
                       icon: Icons.list_alt_outlined,
-                      title: 'Még nincs lista',
-                      message: 'Hozz létre egy listát a feladatoknak.',
+                      title: l10n.listsEmpty,
+                      message: l10n.listsEmptyMessage,
                     )
                   : ListView.separated(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
@@ -165,7 +174,7 @@ class _ListCard extends ConsumerWidget {
   Future<void> _rename(BuildContext context, WidgetRef ref) async {
     final name = await showTextInputDialog(
       context,
-      title: 'Lista átnevezése',
+      title: context.l10n.listRenameTitle,
       initialValue: list.name,
     );
     if (name == null) return;
@@ -175,9 +184,10 @@ class _ListCard extends ConsumerWidget {
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
     final ok = await showConfirmDialog(
       context,
-      title: 'Lista törlése',
-      message:
-          'A(z) „${list.name}” lista és az összes feladata törlődik. Ez nem vonható vissza.',
+      title: context.l10n.listDeleteTitle,
+      message: context.l10n.listDeleteMessage(list.name),
+      confirmLabel: context.l10n.commonDelete,
+      cancelLabel: context.l10n.commonCancel,
     );
     if (!ok) return;
     unawaited(ref.read(tasksRepositoryProvider).deleteByList(list.id));
@@ -193,15 +203,20 @@ class _ListCard extends ConsumerWidget {
         contentPadding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
         leading: Icon(Icons.format_list_bulleted_rounded, color: color),
         title: Text(list.name, style: theme.textTheme.titleMedium),
-        subtitle: Text(
-          openCount == 0 ? 'Nincs nyitott feladat' : '$openCount nyitott feladat',
-        ),
+        subtitle: Text(context.l10n.projectOpenTasks(openCount)),
         onTap: () => context.go(AppRoutes.list(list.projectId, list.id)),
         trailing: PopupMenuButton<String>(
-          onSelected: (v) => v == 'rename' ? _rename(context, ref) : _delete(context, ref),
-          itemBuilder: (_) => const [
-            PopupMenuItem(value: 'rename', child: Text('Átnevezés')),
-            PopupMenuItem(value: 'delete', child: Text('Törlés')),
+          onSelected: (v) =>
+              v == 'rename' ? _rename(context, ref) : _delete(context, ref),
+          itemBuilder: (_) => [
+            PopupMenuItem(
+              value: 'rename',
+              child: Text(context.l10n.commonRename),
+            ),
+            PopupMenuItem(
+              value: 'delete',
+              child: Text(context.l10n.commonDelete),
+            ),
           ],
         ),
       ),

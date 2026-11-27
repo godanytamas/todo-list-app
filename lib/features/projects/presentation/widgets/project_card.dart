@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/l10n/l10n.dart';
 import '../../domain/project.dart';
 import 'project_appearance.dart';
 
@@ -44,10 +45,8 @@ class ProjectCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       project.archived
-                          ? 'Archivált'
-                          : openCount == 0
-                              ? 'Nincs nyitott feladat'
-                              : '$openCount nyitott feladat',
+                          ? context.l10n.projectArchivedLabel
+                          : context.l10n.projectOpenTasks(openCount),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),

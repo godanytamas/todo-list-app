@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:todo_list/features/tasks/presentation/widgets/tag_input.dart';
+import 'package:alpha_todo/core/l10n/l10n.dart';
+import 'package:alpha_todo/features/tasks/presentation/widgets/tag_input.dart';
 
 void main() {
   testWidgets('elmentett címke kiválasztható, duplikátum nem kerül be',
@@ -8,6 +9,8 @@ void main() {
     var selected = <String>[];
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: const [AppLocalizations.delegate],
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: StatefulBuilder(
             builder: (context, setState) => TagInput(

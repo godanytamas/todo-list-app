@@ -7,12 +7,17 @@
 - **Listák** projekten belül: létrehozás, átnevezés, törlés.
 - **Feladatok / emlékeztetők** listában: létrehozás (gyors hozzáadás is),
   módosítás, törlés, kész állapot.
-  - **Részfeladatok**: a fő feladat mutatja a készültséget (pl. `2/5 · 40%`
-    és folyamatjelző).
+  - **Részfeladatok**: a fő feladat mutatja a készültséget (pl. `2/5 · 40%`).
   - **Címkék**: az új címke elmentődik, legközelebb listából választható.
   - **Prioritás**: nincs, alacsony, közepes, magas, kritikus.
   - **Határidő**, opcionális időponttal (emlékeztető).
-- **Nyitólap**: mai (és lejárt), közelgő (7 nap) és kritikus feladatok.
+- **Összesítő** (Summary): mai (és lejárt), közelgő (7 nap) és kritikus feladatok.
+- **Kipipálás**: a kipipált feladat áthúzva a helyén marad, és csak a
+  lista/összesítő elhagyása után kerül át a lista alján lévő, alapból csukott
+  **Lezárt feladatok** szekcióba.
+- **Oldalmenü**: logó, Összesítő, Projektek (a projektjeimmel), Beállítások →
+  Profilom. Telefonon fiókként nyílik.
+- **Nyelvek**: angol és magyar, a rendszer nyelve szerint.
 - **Projektek nézet**: aktív és archivált projektek.
 - **Szinkronizálás** az eszközök között valós időben (Firestore), offline
   módban is működik.
