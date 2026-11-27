@@ -1,0 +1,480 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Hungarian (`hu`).
+class AppLocalizationsHu extends AppLocalizations {
+  AppLocalizationsHu([String locale = 'hu']) : super(locale);
+
+  @override
+  String get appName => 'Alpha ToDo List';
+
+  @override
+  String get commonCancel => 'Mégse';
+
+  @override
+  String get commonSave => 'Mentés';
+
+  @override
+  String get commonDelete => 'Törlés';
+
+  @override
+  String get commonCreate => 'Létrehozás';
+
+  @override
+  String get commonBack => 'Vissza';
+
+  @override
+  String get commonRename => 'Átnevezés';
+
+  @override
+  String get commonRemove => 'Eltávolítás';
+
+  @override
+  String get commonEdit => 'Szerkesztés';
+
+  @override
+  String commonError(String error) {
+    return 'Hiba történt: $error';
+  }
+
+  @override
+  String get navHome => 'Összesítő';
+
+  @override
+  String get navProjects => 'Projektek';
+
+  @override
+  String get navSettings => 'Beállítások';
+
+  @override
+  String get navMenu => 'Menü';
+
+  @override
+  String get navNewProject => 'Új projekt';
+
+  @override
+  String get navNoProjects => 'Még nincs projekt';
+
+  @override
+  String get settingsProfile => 'Profilom';
+
+  @override
+  String get homeGreetingMorning => 'Jó reggelt';
+
+  @override
+  String get homeGreetingDay => 'Szia';
+
+  @override
+  String get homeGreetingEvening => 'Jó estét';
+
+  @override
+  String homeGreeting(String greeting) {
+    return '$greeting!';
+  }
+
+  @override
+  String homeGreetingNamed(String greeting, String name) {
+    return '$greeting, $name!';
+  }
+
+  @override
+  String get homeToday => 'Mai feladatok';
+
+  @override
+  String get homeTodayEmpty => 'Mára nincs feladat. 🎉';
+
+  @override
+  String get homeUpcoming => 'Közelgő feladatok';
+
+  @override
+  String homeUpcomingSubtitle(int days) {
+    return 'következő $days nap';
+  }
+
+  @override
+  String get homeUpcomingEmpty => 'Nincs közelgő határidő.';
+
+  @override
+  String get homeCritical => 'Kritikus feladatok';
+
+  @override
+  String get homeCriticalEmpty => 'Nincs kritikus feladat.';
+
+  @override
+  String get projectsArchivedFilter => 'Archiváltak';
+
+  @override
+  String get projectsEmptyArchived => 'Nincs archivált projekt';
+
+  @override
+  String get projectsEmpty => 'Még nincs projekted';
+
+  @override
+  String get projectsEmptyMessage =>
+      'Hozz létre egy projektet, és rendezd listákba a feladataidat.';
+
+  @override
+  String get projectArchivedLabel => 'Archivált';
+
+  @override
+  String projectOpenTasks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count nyitott feladat',
+      zero: 'Nincs nyitott feladat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get projectEditorNew => 'Új projekt';
+
+  @override
+  String get projectEditorEdit => 'Projekt szerkesztése';
+
+  @override
+  String get projectNameHint => 'Projekt neve';
+
+  @override
+  String get projectColor => 'Szín';
+
+  @override
+  String get projectIcon => 'Ikon';
+
+  @override
+  String get projectArchive => 'Archiválás';
+
+  @override
+  String get projectUnarchive => 'Visszaállítás';
+
+  @override
+  String get projectArchivedSnack => 'Projekt archiválva';
+
+  @override
+  String get projectRestoredSnack => 'Projekt visszaállítva';
+
+  @override
+  String get projectNotFound => 'A projekt nem található';
+
+  @override
+  String get projectArchivedBanner =>
+      'Ez a projekt archivált. A feladatai nem jelennek meg a főoldalon.';
+
+  @override
+  String get listsEmpty => 'Még nincs lista';
+
+  @override
+  String get listsEmptyMessage => 'Hozz létre egy listát a feladatoknak.';
+
+  @override
+  String get listNew => 'Új lista';
+
+  @override
+  String get listNameHint => 'Lista neve';
+
+  @override
+  String get listRenameTitle => 'Lista átnevezése';
+
+  @override
+  String get listDeleteTitle => 'Lista törlése';
+
+  @override
+  String listDeleteMessage(String name) {
+    return 'A(z) „$name” lista és az összes feladata törlődik. Ez nem vonható vissza.';
+  }
+
+  @override
+  String get listEmpty => 'Üres lista';
+
+  @override
+  String get listEmptyMessage => 'Adj hozzá egy feladatot vagy emlékeztetőt.';
+
+  @override
+  String get listAllDone => 'Minden feladat kész! 🎉';
+
+  @override
+  String listCompletedSection(int count) {
+    return 'Lezárt feladatok ($count)';
+  }
+
+  @override
+  String get taskQuickAdd => 'Új feladat gyors hozzáadása…';
+
+  @override
+  String get taskNew => 'Új feladat';
+
+  @override
+  String get taskEdit => 'Feladat szerkesztése';
+
+  @override
+  String get taskTitleHint => 'Mit kell tenni?';
+
+  @override
+  String get taskNotesHint => 'Jegyzet';
+
+  @override
+  String get taskDone => 'Elvégezve';
+
+  @override
+  String get taskPriority => 'Prioritás';
+
+  @override
+  String get taskDue => 'Határidő / emlékeztető';
+
+  @override
+  String get taskToday => 'Ma';
+
+  @override
+  String get taskTomorrow => 'Holnap';
+
+  @override
+  String get taskDate => 'Dátum';
+
+  @override
+  String get taskTime => 'Időpont';
+
+  @override
+  String get taskTags => 'Címkék';
+
+  @override
+  String get taskTagAdd => 'Címke hozzáadása';
+
+  @override
+  String get taskSubtasks => 'Részfeladatok';
+
+  @override
+  String taskSubtasksProgress(int done, int total, int percent) {
+    return 'Részfeladatok  ·  $done/$total ($percent%)';
+  }
+
+  @override
+  String get taskNewSubtask => 'Új részfeladat';
+
+  @override
+  String get taskTitleRequired => 'Adj címet a feladatnak.';
+
+  @override
+  String get taskDeleteTitle => 'Feladat törlése';
+
+  @override
+  String get taskDeleteMessage => 'Biztosan törlöd ezt a feladatot?';
+
+  @override
+  String get priorityNone => 'Nincs';
+
+  @override
+  String get priorityLow => 'Alacsony';
+
+  @override
+  String get priorityMedium => 'Közepes';
+
+  @override
+  String get priorityHigh => 'Magas';
+
+  @override
+  String get priorityCritical => 'Kritikus';
+
+  @override
+  String get dateToday => 'Ma';
+
+  @override
+  String get dateTomorrow => 'Holnap';
+
+  @override
+  String get dateYesterday => 'Tegnap';
+
+  @override
+  String get authEmail => 'Email-cím';
+
+  @override
+  String get authPassword => 'Jelszó';
+
+  @override
+  String get authName => 'Név';
+
+  @override
+  String get authSignInTitle => 'Bejelentkezés';
+
+  @override
+  String get authSignInSubtitle =>
+      'A feladataid minden eszközödön szinkronban maradnak.';
+
+  @override
+  String get authForgotPassword => 'Elfelejtett jelszó';
+
+  @override
+  String get authSignInButton => 'Bejelentkezés';
+
+  @override
+  String get authNoAccount => 'Még nincs fiókod?';
+
+  @override
+  String get authRegisterLink => 'Regisztráció';
+
+  @override
+  String get authRegisterTitle => 'Regisztráció';
+
+  @override
+  String get authRegisterSubtitle => 'Hozd létre a fiókodat email-címmel.';
+
+  @override
+  String get authPasswordAgain => 'Jelszó még egyszer';
+
+  @override
+  String get authCreateAccount => 'Fiók létrehozása';
+
+  @override
+  String get authHaveAccount => 'Van már fiókod?';
+
+  @override
+  String get authForgotTitle => 'Elfelejtett jelszó';
+
+  @override
+  String get authForgotSubtitle =>
+      'Add meg az email-címed, és küldünk egy visszaállító linket.';
+
+  @override
+  String get authSendLink => 'Link küldése';
+
+  @override
+  String get authCheckInbox => 'Nézd meg a postafiókodat';
+
+  @override
+  String authResetSent(String email) {
+    return 'Ha létezik fiók a(z) $email címmel, elküldtük rá a jelszó-visszaállító linket.';
+  }
+
+  @override
+  String get authBackToSignIn => 'Vissza a bejelentkezéshez';
+
+  @override
+  String get valEmailEmpty => 'Add meg az email-címed.';
+
+  @override
+  String get valEmailInvalid => 'Érvénytelen email-cím.';
+
+  @override
+  String get valPasswordEmpty => 'Add meg a jelszót.';
+
+  @override
+  String get valPasswordShort => 'Legalább 6 karakter.';
+
+  @override
+  String get valRequired => 'Kötelező mező.';
+
+  @override
+  String get valNameRequired => 'Add meg a neved.';
+
+  @override
+  String get valPasswordsMismatch => 'A két jelszó nem egyezik.';
+
+  @override
+  String get valValuesMismatch => 'A két érték nem egyezik.';
+
+  @override
+  String get valCurrentPassword => 'Add meg a jelenlegi jelszavad.';
+
+  @override
+  String get errInvalidEmail => 'Érvénytelen email-cím.';
+
+  @override
+  String get errUserDisabled => 'Ez a fiók le van tiltva.';
+
+  @override
+  String get errWrongCredentials => 'Hibás email-cím vagy jelszó.';
+
+  @override
+  String get errEmailInUse => 'Ezzel az email-címmel már regisztráltak.';
+
+  @override
+  String get errWeakPassword =>
+      'A jelszó túl gyenge (legalább 6 karakter kell).';
+
+  @override
+  String get errRecentLogin =>
+      'Biztonsági okból jelentkezz be újra, majd próbáld meg ismét.';
+
+  @override
+  String get errTooManyRequests =>
+      'Túl sok próbálkozás. Várj egy kicsit, majd próbáld újra.';
+
+  @override
+  String get errNetwork => 'Nincs internetkapcsolat.';
+
+  @override
+  String get errNotSignedIn => 'Nem vagy bejelentkezve.';
+
+  @override
+  String get errUnknown => 'Ismeretlen hiba történt.';
+
+  @override
+  String get errUnexpected => 'Váratlan hiba történt. Próbáld újra.';
+
+  @override
+  String get profileEmailNotVerified => 'Az email-címed nincs megerősítve';
+
+  @override
+  String get profileEmailNotVerifiedHint =>
+      'Nézd meg a postafiókodat, vagy kérj új megerősítő levelet.';
+
+  @override
+  String get profileResend => 'Újraküldés';
+
+  @override
+  String get profileVerificationSent => 'Megerősítő levél elküldve.';
+
+  @override
+  String get profileChangeName => 'Név módosítása';
+
+  @override
+  String get profileNameUpdated => 'Név frissítve.';
+
+  @override
+  String get profileFullNameHint => 'Teljes név';
+
+  @override
+  String get profileChangeEmail => 'Email-cím módosítása';
+
+  @override
+  String get profileChangeEmailDescription =>
+      'Az új címre megerősítő levelet küldünk. A cím csak a levélben található link jóváhagyása után változik meg.';
+
+  @override
+  String get profileNewEmail => 'Új email-cím';
+
+  @override
+  String get profileSendVerification => 'Megerősítő levél küldése';
+
+  @override
+  String get profileEmailChangeSent =>
+      'Megerősítő levél elküldve az új címre. Jóváhagyás után jelentkezz be újra.';
+
+  @override
+  String get profileChangePassword => 'Jelszó módosítása';
+
+  @override
+  String get profileNewPassword => 'Új jelszó';
+
+  @override
+  String get profileNewPasswordAgain => 'Új jelszó még egyszer';
+
+  @override
+  String get profilePasswordChanged => 'Jelszó módosítva.';
+
+  @override
+  String get profileCurrentPassword => 'Jelenlegi jelszó';
+
+  @override
+  String get profileSignOut => 'Kijelentkezés';
+
+  @override
+  String get profileSignOutConfirm => 'Biztosan kijelentkezel?';
+
+  @override
+  String get profileEmailVerifiedCheck => 'Már megerősítettem';
+}

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 
 import 'auth_failure.dart';
@@ -12,10 +14,32 @@ class AuthService {
 
   final FirebaseAuth _auth;
 
-  /// A felhasználó állapotának folyama (be/kijelentkezés, profilváltozás).
-  Stream<AuthUser?> userChanges() => _auth
-      .userChanges()
-      .map((u) => u == null ? null : AuthUser.fromFirebase(u));
+  /// A [reloadUser] utáni friss állapot. A Firebase `userChanges` nem mindig
+  /// jelez újratöltés után (pl. ha az email-címet egy másik eszközön
+  /// erősítették meg), ezért ezt külön is továbbítjuk.
+  final _reloaded = StreamController<AuthUser?>.broadcast();
+
+  /// A felhasználó állapotának folyama (be/kijelentkezés, profilváltozás,
+  /// újratöltés).
+  Stream<AuthUser?> userChanges() {
+    StreamSubscription<AuthUser?>? fromAuth;
+    StreamSubscription<AuthUser?>? fromReload;
+    late final StreamController<AuthUser?> out;
+    out = StreamController<AuthUser?>(
+      onListen: () {
+        fromAuth = _auth
+            .userChanges()
+            .map((u) => u == null ? null : AuthUser.fromFirebase(u))
+            .listen(out.add, onError: out.addError);
+        fromReload = _reloaded.stream.listen(out.add);
+      },
+      onCancel: () async {
+        await fromAuth?.cancel();
+        await fromReload?.cancel();
+      },
+    );
+    return out.stream.distinct();
+  }
 
   AuthUser? get currentUser {
     final u = _auth.currentUser;
@@ -57,7 +81,7 @@ class AuthService {
 
   Future<void> updateDisplayName(String name) => _guard(() async {
         await _requireUser().updateDisplayName(name.trim());
-        await _requireUser().reload();
+        await reloadUser();
       });
 
   /// Jelszócsere. A Firebase friss bejelentkezést kér, ezért előbb a
@@ -86,7 +110,13 @@ class AuthService {
   Future<void> resendEmailVerification() =>
       _guard(() => _requireUser().sendEmailVerification());
 
-  Future<void> reloadUser() => _guard(() => _requireUser().reload());
+  /// Újratölti a felhasználót a szerverről (pl. email-megerősítés után),
+  /// és a friss állapotot kiküldi a [userChanges] folyamba.
+  Future<void> reloadUser() => _guard(() async {
+        await _requireUser().reload();
+        final u = _auth.currentUser;
+        _reloaded.add(u == null ? null : AuthUser.fromFirebase(u));
+      });
 
   Future<void> _reauthenticate(String password) async {
     final user = _requireUser();

@@ -1,0 +1,1004 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_en.dart';
+import 'app_localizations_hu.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('hu'),
+  ];
+
+  /// No description provided for @appName.
+  ///
+  /// In en, this message translates to:
+  /// **'Alpha ToDo List'**
+  String get appName;
+
+  /// No description provided for @commonCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get commonCancel;
+
+  /// No description provided for @commonSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get commonSave;
+
+  /// No description provided for @commonDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get commonDelete;
+
+  /// No description provided for @commonCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get commonCreate;
+
+  /// No description provided for @commonBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get commonBack;
+
+  /// No description provided for @commonRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get commonRename;
+
+  /// No description provided for @commonRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get commonRemove;
+
+  /// No description provided for @commonEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get commonEdit;
+
+  /// No description provided for @commonError.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong: {error}'**
+  String commonError(String error);
+
+  /// No description provided for @navHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary'**
+  String get navHome;
+
+  /// No description provided for @navProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'Projects'**
+  String get navProjects;
+
+  /// No description provided for @navSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get navSettings;
+
+  /// No description provided for @navMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu'**
+  String get navMenu;
+
+  /// No description provided for @navNewProject.
+  ///
+  /// In en, this message translates to:
+  /// **'New project'**
+  String get navNewProject;
+
+  /// No description provided for @navNoProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'No projects yet'**
+  String get navNoProjects;
+
+  /// No description provided for @settingsProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'My profile'**
+  String get settingsProfile;
+
+  /// No description provided for @homeGreetingMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning'**
+  String get homeGreetingMorning;
+
+  /// No description provided for @homeGreetingDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi'**
+  String get homeGreetingDay;
+
+  /// No description provided for @homeGreetingEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening'**
+  String get homeGreetingEvening;
+
+  /// No description provided for @homeGreeting.
+  ///
+  /// In en, this message translates to:
+  /// **'{greeting}!'**
+  String homeGreeting(String greeting);
+
+  /// No description provided for @homeGreetingNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'{greeting}, {name}!'**
+  String homeGreetingNamed(String greeting, String name);
+
+  /// No description provided for @homeToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s tasks'**
+  String get homeToday;
+
+  /// No description provided for @homeTodayEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing due today. 🎉'**
+  String get homeTodayEmpty;
+
+  /// No description provided for @homeUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming tasks'**
+  String get homeUpcoming;
+
+  /// No description provided for @homeUpcomingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'next {days} days'**
+  String homeUpcomingSubtitle(int days);
+
+  /// No description provided for @homeUpcomingEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No upcoming deadlines.'**
+  String get homeUpcomingEmpty;
+
+  /// No description provided for @homeCritical.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical tasks'**
+  String get homeCritical;
+
+  /// No description provided for @homeCriticalEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No critical tasks.'**
+  String get homeCriticalEmpty;
+
+  /// No description provided for @projectsArchivedFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get projectsArchivedFilter;
+
+  /// No description provided for @projectsEmptyArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'No archived projects'**
+  String get projectsEmptyArchived;
+
+  /// No description provided for @projectsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No projects yet'**
+  String get projectsEmpty;
+
+  /// No description provided for @projectsEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a project and organize your tasks into lists.'**
+  String get projectsEmptyMessage;
+
+  /// No description provided for @projectArchivedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get projectArchivedLabel;
+
+  /// No description provided for @projectOpenTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No open tasks} =1{1 open task} other{{count} open tasks}}'**
+  String projectOpenTasks(int count);
+
+  /// No description provided for @projectEditorNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New project'**
+  String get projectEditorNew;
+
+  /// No description provided for @projectEditorEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit project'**
+  String get projectEditorEdit;
+
+  /// No description provided for @projectNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Project name'**
+  String get projectNameHint;
+
+  /// No description provided for @projectColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Color'**
+  String get projectColor;
+
+  /// No description provided for @projectIcon.
+  ///
+  /// In en, this message translates to:
+  /// **'Icon'**
+  String get projectIcon;
+
+  /// No description provided for @projectArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get projectArchive;
+
+  /// No description provided for @projectUnarchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get projectUnarchive;
+
+  /// No description provided for @projectArchivedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Project archived'**
+  String get projectArchivedSnack;
+
+  /// No description provided for @projectRestoredSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Project restored'**
+  String get projectRestoredSnack;
+
+  /// No description provided for @projectNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Project not found'**
+  String get projectNotFound;
+
+  /// No description provided for @projectArchivedBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'This project is archived. Its tasks are hidden from the home page.'**
+  String get projectArchivedBanner;
+
+  /// No description provided for @listsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No lists yet'**
+  String get listsEmpty;
+
+  /// No description provided for @listsEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a list for your tasks.'**
+  String get listsEmptyMessage;
+
+  /// No description provided for @listNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New list'**
+  String get listNew;
+
+  /// No description provided for @listNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'List name'**
+  String get listNameHint;
+
+  /// No description provided for @listRenameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename list'**
+  String get listRenameTitle;
+
+  /// No description provided for @listDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete list'**
+  String get listDeleteTitle;
+
+  /// No description provided for @listDeleteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The list “{name}” and all of its tasks will be deleted. This cannot be undone.'**
+  String listDeleteMessage(String name);
+
+  /// No description provided for @listEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty list'**
+  String get listEmpty;
+
+  /// No description provided for @listEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a task or a reminder.'**
+  String get listEmptyMessage;
+
+  /// No description provided for @listAllDone.
+  ///
+  /// In en, this message translates to:
+  /// **'All tasks done! 🎉'**
+  String get listAllDone;
+
+  /// No description provided for @listCompletedSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed tasks ({count})'**
+  String listCompletedSection(int count);
+
+  /// No description provided for @taskQuickAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Quickly add a new task…'**
+  String get taskQuickAdd;
+
+  /// No description provided for @taskNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New task'**
+  String get taskNew;
+
+  /// No description provided for @taskEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit task'**
+  String get taskEdit;
+
+  /// No description provided for @taskTitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What needs to be done?'**
+  String get taskTitleHint;
+
+  /// No description provided for @taskNotesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get taskNotesHint;
+
+  /// No description provided for @taskDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get taskDone;
+
+  /// No description provided for @taskPriority.
+  ///
+  /// In en, this message translates to:
+  /// **'Priority'**
+  String get taskPriority;
+
+  /// No description provided for @taskDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due date / reminder'**
+  String get taskDue;
+
+  /// No description provided for @taskToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get taskToday;
+
+  /// No description provided for @taskTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get taskTomorrow;
+
+  /// No description provided for @taskDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get taskDate;
+
+  /// No description provided for @taskTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get taskTime;
+
+  /// No description provided for @taskTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get taskTags;
+
+  /// No description provided for @taskTagAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add tag'**
+  String get taskTagAdd;
+
+  /// No description provided for @taskSubtasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtasks'**
+  String get taskSubtasks;
+
+  /// No description provided for @taskSubtasksProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtasks  ·  {done}/{total} ({percent}%)'**
+  String taskSubtasksProgress(int done, int total, int percent);
+
+  /// No description provided for @taskNewSubtask.
+  ///
+  /// In en, this message translates to:
+  /// **'New subtask'**
+  String get taskNewSubtask;
+
+  /// No description provided for @taskTitleRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the task a title.'**
+  String get taskTitleRequired;
+
+  /// No description provided for @taskDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete task'**
+  String get taskDeleteTitle;
+
+  /// No description provided for @taskDeleteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to delete this task?'**
+  String get taskDeleteMessage;
+
+  /// No description provided for @priorityNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get priorityNone;
+
+  /// No description provided for @priorityLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get priorityLow;
+
+  /// No description provided for @priorityMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get priorityMedium;
+
+  /// No description provided for @priorityHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get priorityHigh;
+
+  /// No description provided for @priorityCritical.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical'**
+  String get priorityCritical;
+
+  /// No description provided for @dateToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get dateToday;
+
+  /// No description provided for @dateTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get dateTomorrow;
+
+  /// No description provided for @dateYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get dateYesterday;
+
+  /// No description provided for @authEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get authEmail;
+
+  /// No description provided for @authPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get authPassword;
+
+  /// No description provided for @authName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get authName;
+
+  /// No description provided for @authSignInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get authSignInTitle;
+
+  /// No description provided for @authSignInSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your tasks stay in sync on all your devices.'**
+  String get authSignInSubtitle;
+
+  /// No description provided for @authForgotPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password'**
+  String get authForgotPassword;
+
+  /// No description provided for @authSignInButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get authSignInButton;
+
+  /// No description provided for @authNoAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t have an account?'**
+  String get authNoAccount;
+
+  /// No description provided for @authRegisterLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign up'**
+  String get authRegisterLink;
+
+  /// No description provided for @authRegisterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign up'**
+  String get authRegisterTitle;
+
+  /// No description provided for @authRegisterSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your account with your email address.'**
+  String get authRegisterSubtitle;
+
+  /// No description provided for @authPasswordAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Password again'**
+  String get authPasswordAgain;
+
+  /// No description provided for @authCreateAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get authCreateAccount;
+
+  /// No description provided for @authHaveAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account?'**
+  String get authHaveAccount;
+
+  /// No description provided for @authForgotTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password'**
+  String get authForgotTitle;
+
+  /// No description provided for @authForgotSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email and we\'ll send you a reset link.'**
+  String get authForgotSubtitle;
+
+  /// No description provided for @authSendLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Send link'**
+  String get authSendLink;
+
+  /// No description provided for @authCheckInbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your inbox'**
+  String get authCheckInbox;
+
+  /// No description provided for @authResetSent.
+  ///
+  /// In en, this message translates to:
+  /// **'If an account exists for {email}, we\'ve sent a password reset link to it.'**
+  String authResetSent(String email);
+
+  /// No description provided for @authBackToSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to sign in'**
+  String get authBackToSignIn;
+
+  /// No description provided for @valEmailEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email address.'**
+  String get valEmailEmpty;
+
+  /// No description provided for @valEmailInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid email address.'**
+  String get valEmailInvalid;
+
+  /// No description provided for @valPasswordEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password.'**
+  String get valPasswordEmpty;
+
+  /// No description provided for @valPasswordShort.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 6 characters.'**
+  String get valPasswordShort;
+
+  /// No description provided for @valRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Required field.'**
+  String get valRequired;
+
+  /// No description provided for @valNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your name.'**
+  String get valNameRequired;
+
+  /// No description provided for @valPasswordsMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The passwords don\'t match.'**
+  String get valPasswordsMismatch;
+
+  /// No description provided for @valValuesMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The values don\'t match.'**
+  String get valValuesMismatch;
+
+  /// No description provided for @valCurrentPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your current password.'**
+  String get valCurrentPassword;
+
+  /// No description provided for @errInvalidEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid email address.'**
+  String get errInvalidEmail;
+
+  /// No description provided for @errUserDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'This account has been disabled.'**
+  String get errUserDisabled;
+
+  /// No description provided for @errWrongCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong email or password.'**
+  String get errWrongCredentials;
+
+  /// No description provided for @errEmailInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'This email address is already registered.'**
+  String get errEmailInUse;
+
+  /// No description provided for @errWeakPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'The password is too weak (at least 6 characters).'**
+  String get errWeakPassword;
+
+  /// No description provided for @errRecentLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'For security reasons, sign in again and retry.'**
+  String get errRecentLogin;
+
+  /// No description provided for @errTooManyRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Wait a bit and try again.'**
+  String get errTooManyRequests;
+
+  /// No description provided for @errNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet connection.'**
+  String get errNetwork;
+
+  /// No description provided for @errNotSignedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'You are not signed in.'**
+  String get errNotSignedIn;
+
+  /// No description provided for @errUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'An unknown error occurred.'**
+  String get errUnknown;
+
+  /// No description provided for @errUnexpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Unexpected error. Please try again.'**
+  String get errUnexpected;
+
+  /// No description provided for @profileEmailNotVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Your email address is not verified'**
+  String get profileEmailNotVerified;
+
+  /// No description provided for @profileEmailNotVerifiedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your inbox or request a new verification email.'**
+  String get profileEmailNotVerifiedHint;
+
+  /// No description provided for @profileResend.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend'**
+  String get profileResend;
+
+  /// No description provided for @profileVerificationSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification email sent.'**
+  String get profileVerificationSent;
+
+  /// No description provided for @profileChangeName.
+  ///
+  /// In en, this message translates to:
+  /// **'Change name'**
+  String get profileChangeName;
+
+  /// No description provided for @profileNameUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Name updated.'**
+  String get profileNameUpdated;
+
+  /// No description provided for @profileFullNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Full name'**
+  String get profileFullNameHint;
+
+  /// No description provided for @profileChangeEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Change email address'**
+  String get profileChangeEmail;
+
+  /// No description provided for @profileChangeEmailDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll send a confirmation email to the new address. Your address changes only after you open the link in it.'**
+  String get profileChangeEmailDescription;
+
+  /// No description provided for @profileNewEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'New email address'**
+  String get profileNewEmail;
+
+  /// No description provided for @profileSendVerification.
+  ///
+  /// In en, this message translates to:
+  /// **'Send confirmation email'**
+  String get profileSendVerification;
+
+  /// No description provided for @profileEmailChangeSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmation email sent to the new address. After confirming, sign in again.'**
+  String get profileEmailChangeSent;
+
+  /// No description provided for @profileChangePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Change password'**
+  String get profileChangePassword;
+
+  /// No description provided for @profileNewPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get profileNewPassword;
+
+  /// No description provided for @profileNewPasswordAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'New password again'**
+  String get profileNewPasswordAgain;
+
+  /// No description provided for @profilePasswordChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Password changed.'**
+  String get profilePasswordChanged;
+
+  /// No description provided for @profileCurrentPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Current password'**
+  String get profileCurrentPassword;
+
+  /// No description provided for @profileSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get profileSignOut;
+
+  /// No description provided for @profileSignOutConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to sign out?'**
+  String get profileSignOutConfirm;
+
+  /// No description provided for @profileEmailVerifiedCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'I have confirmed it'**
+  String get profileEmailVerifiedCheck;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en', 'hu'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
+    case 'hu':
+      return AppLocalizationsHu();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

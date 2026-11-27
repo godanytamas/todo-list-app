@@ -17,10 +17,7 @@ abstract final class FirestoreConverters {
       value is List ? value.whereType<String>().toList() : const [];
 
   static List<Map<String, dynamic>> toMapList(Object? value) => value is List
-      ? value
-          .whereType<Map>()
-          .map((m) => Map<String, dynamic>.from(m))
-          .toList()
+      ? value.whereType<Map>().map((m) => Map<String, dynamic>.from(m)).toList()
       : const [];
 
   /// Szerver oldali időbélyeg (létrehozás / módosítás idejéhez).

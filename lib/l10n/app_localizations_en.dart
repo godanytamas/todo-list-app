@@ -1,0 +1,481 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appName => 'Alpha ToDo List';
+
+  @override
+  String get commonCancel => 'Cancel';
+
+  @override
+  String get commonSave => 'Save';
+
+  @override
+  String get commonDelete => 'Delete';
+
+  @override
+  String get commonCreate => 'Create';
+
+  @override
+  String get commonBack => 'Back';
+
+  @override
+  String get commonRename => 'Rename';
+
+  @override
+  String get commonRemove => 'Remove';
+
+  @override
+  String get commonEdit => 'Edit';
+
+  @override
+  String commonError(String error) {
+    return 'Something went wrong: $error';
+  }
+
+  @override
+  String get navHome => 'Summary';
+
+  @override
+  String get navProjects => 'Projects';
+
+  @override
+  String get navSettings => 'Settings';
+
+  @override
+  String get navMenu => 'Menu';
+
+  @override
+  String get navNewProject => 'New project';
+
+  @override
+  String get navNoProjects => 'No projects yet';
+
+  @override
+  String get settingsProfile => 'My profile';
+
+  @override
+  String get homeGreetingMorning => 'Good morning';
+
+  @override
+  String get homeGreetingDay => 'Hi';
+
+  @override
+  String get homeGreetingEvening => 'Good evening';
+
+  @override
+  String homeGreeting(String greeting) {
+    return '$greeting!';
+  }
+
+  @override
+  String homeGreetingNamed(String greeting, String name) {
+    return '$greeting, $name!';
+  }
+
+  @override
+  String get homeToday => 'Today\'s tasks';
+
+  @override
+  String get homeTodayEmpty => 'Nothing due today. 🎉';
+
+  @override
+  String get homeUpcoming => 'Upcoming tasks';
+
+  @override
+  String homeUpcomingSubtitle(int days) {
+    return 'next $days days';
+  }
+
+  @override
+  String get homeUpcomingEmpty => 'No upcoming deadlines.';
+
+  @override
+  String get homeCritical => 'Critical tasks';
+
+  @override
+  String get homeCriticalEmpty => 'No critical tasks.';
+
+  @override
+  String get projectsArchivedFilter => 'Archived';
+
+  @override
+  String get projectsEmptyArchived => 'No archived projects';
+
+  @override
+  String get projectsEmpty => 'No projects yet';
+
+  @override
+  String get projectsEmptyMessage =>
+      'Create a project and organize your tasks into lists.';
+
+  @override
+  String get projectArchivedLabel => 'Archived';
+
+  @override
+  String projectOpenTasks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count open tasks',
+      one: '1 open task',
+      zero: 'No open tasks',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get projectEditorNew => 'New project';
+
+  @override
+  String get projectEditorEdit => 'Edit project';
+
+  @override
+  String get projectNameHint => 'Project name';
+
+  @override
+  String get projectColor => 'Color';
+
+  @override
+  String get projectIcon => 'Icon';
+
+  @override
+  String get projectArchive => 'Archive';
+
+  @override
+  String get projectUnarchive => 'Restore';
+
+  @override
+  String get projectArchivedSnack => 'Project archived';
+
+  @override
+  String get projectRestoredSnack => 'Project restored';
+
+  @override
+  String get projectNotFound => 'Project not found';
+
+  @override
+  String get projectArchivedBanner =>
+      'This project is archived. Its tasks are hidden from the home page.';
+
+  @override
+  String get listsEmpty => 'No lists yet';
+
+  @override
+  String get listsEmptyMessage => 'Create a list for your tasks.';
+
+  @override
+  String get listNew => 'New list';
+
+  @override
+  String get listNameHint => 'List name';
+
+  @override
+  String get listRenameTitle => 'Rename list';
+
+  @override
+  String get listDeleteTitle => 'Delete list';
+
+  @override
+  String listDeleteMessage(String name) {
+    return 'The list “$name” and all of its tasks will be deleted. This cannot be undone.';
+  }
+
+  @override
+  String get listEmpty => 'Empty list';
+
+  @override
+  String get listEmptyMessage => 'Add a task or a reminder.';
+
+  @override
+  String get listAllDone => 'All tasks done! 🎉';
+
+  @override
+  String listCompletedSection(int count) {
+    return 'Completed tasks ($count)';
+  }
+
+  @override
+  String get taskQuickAdd => 'Quickly add a new task…';
+
+  @override
+  String get taskNew => 'New task';
+
+  @override
+  String get taskEdit => 'Edit task';
+
+  @override
+  String get taskTitleHint => 'What needs to be done?';
+
+  @override
+  String get taskNotesHint => 'Notes';
+
+  @override
+  String get taskDone => 'Done';
+
+  @override
+  String get taskPriority => 'Priority';
+
+  @override
+  String get taskDue => 'Due date / reminder';
+
+  @override
+  String get taskToday => 'Today';
+
+  @override
+  String get taskTomorrow => 'Tomorrow';
+
+  @override
+  String get taskDate => 'Date';
+
+  @override
+  String get taskTime => 'Time';
+
+  @override
+  String get taskTags => 'Tags';
+
+  @override
+  String get taskTagAdd => 'Add tag';
+
+  @override
+  String get taskSubtasks => 'Subtasks';
+
+  @override
+  String taskSubtasksProgress(int done, int total, int percent) {
+    return 'Subtasks  ·  $done/$total ($percent%)';
+  }
+
+  @override
+  String get taskNewSubtask => 'New subtask';
+
+  @override
+  String get taskTitleRequired => 'Give the task a title.';
+
+  @override
+  String get taskDeleteTitle => 'Delete task';
+
+  @override
+  String get taskDeleteMessage => 'Are you sure you want to delete this task?';
+
+  @override
+  String get priorityNone => 'None';
+
+  @override
+  String get priorityLow => 'Low';
+
+  @override
+  String get priorityMedium => 'Medium';
+
+  @override
+  String get priorityHigh => 'High';
+
+  @override
+  String get priorityCritical => 'Critical';
+
+  @override
+  String get dateToday => 'Today';
+
+  @override
+  String get dateTomorrow => 'Tomorrow';
+
+  @override
+  String get dateYesterday => 'Yesterday';
+
+  @override
+  String get authEmail => 'Email';
+
+  @override
+  String get authPassword => 'Password';
+
+  @override
+  String get authName => 'Name';
+
+  @override
+  String get authSignInTitle => 'Sign in';
+
+  @override
+  String get authSignInSubtitle =>
+      'Your tasks stay in sync on all your devices.';
+
+  @override
+  String get authForgotPassword => 'Forgot password';
+
+  @override
+  String get authSignInButton => 'Sign in';
+
+  @override
+  String get authNoAccount => 'Don\'t have an account?';
+
+  @override
+  String get authRegisterLink => 'Sign up';
+
+  @override
+  String get authRegisterTitle => 'Sign up';
+
+  @override
+  String get authRegisterSubtitle =>
+      'Create your account with your email address.';
+
+  @override
+  String get authPasswordAgain => 'Password again';
+
+  @override
+  String get authCreateAccount => 'Create account';
+
+  @override
+  String get authHaveAccount => 'Already have an account?';
+
+  @override
+  String get authForgotTitle => 'Forgot password';
+
+  @override
+  String get authForgotSubtitle =>
+      'Enter your email and we\'ll send you a reset link.';
+
+  @override
+  String get authSendLink => 'Send link';
+
+  @override
+  String get authCheckInbox => 'Check your inbox';
+
+  @override
+  String authResetSent(String email) {
+    return 'If an account exists for $email, we\'ve sent a password reset link to it.';
+  }
+
+  @override
+  String get authBackToSignIn => 'Back to sign in';
+
+  @override
+  String get valEmailEmpty => 'Enter your email address.';
+
+  @override
+  String get valEmailInvalid => 'Invalid email address.';
+
+  @override
+  String get valPasswordEmpty => 'Enter your password.';
+
+  @override
+  String get valPasswordShort => 'At least 6 characters.';
+
+  @override
+  String get valRequired => 'Required field.';
+
+  @override
+  String get valNameRequired => 'Enter your name.';
+
+  @override
+  String get valPasswordsMismatch => 'The passwords don\'t match.';
+
+  @override
+  String get valValuesMismatch => 'The values don\'t match.';
+
+  @override
+  String get valCurrentPassword => 'Enter your current password.';
+
+  @override
+  String get errInvalidEmail => 'Invalid email address.';
+
+  @override
+  String get errUserDisabled => 'This account has been disabled.';
+
+  @override
+  String get errWrongCredentials => 'Wrong email or password.';
+
+  @override
+  String get errEmailInUse => 'This email address is already registered.';
+
+  @override
+  String get errWeakPassword =>
+      'The password is too weak (at least 6 characters).';
+
+  @override
+  String get errRecentLogin => 'For security reasons, sign in again and retry.';
+
+  @override
+  String get errTooManyRequests =>
+      'Too many attempts. Wait a bit and try again.';
+
+  @override
+  String get errNetwork => 'No internet connection.';
+
+  @override
+  String get errNotSignedIn => 'You are not signed in.';
+
+  @override
+  String get errUnknown => 'An unknown error occurred.';
+
+  @override
+  String get errUnexpected => 'Unexpected error. Please try again.';
+
+  @override
+  String get profileEmailNotVerified => 'Your email address is not verified';
+
+  @override
+  String get profileEmailNotVerifiedHint =>
+      'Check your inbox or request a new verification email.';
+
+  @override
+  String get profileResend => 'Resend';
+
+  @override
+  String get profileVerificationSent => 'Verification email sent.';
+
+  @override
+  String get profileChangeName => 'Change name';
+
+  @override
+  String get profileNameUpdated => 'Name updated.';
+
+  @override
+  String get profileFullNameHint => 'Full name';
+
+  @override
+  String get profileChangeEmail => 'Change email address';
+
+  @override
+  String get profileChangeEmailDescription =>
+      'We\'ll send a confirmation email to the new address. Your address changes only after you open the link in it.';
+
+  @override
+  String get profileNewEmail => 'New email address';
+
+  @override
+  String get profileSendVerification => 'Send confirmation email';
+
+  @override
+  String get profileEmailChangeSent =>
+      'Confirmation email sent to the new address. After confirming, sign in again.';
+
+  @override
+  String get profileChangePassword => 'Change password';
+
+  @override
+  String get profileNewPassword => 'New password';
+
+  @override
+  String get profileNewPasswordAgain => 'New password again';
+
+  @override
+  String get profilePasswordChanged => 'Password changed.';
+
+  @override
+  String get profileCurrentPassword => 'Current password';
+
+  @override
+  String get profileSignOut => 'Sign out';
+
+  @override
+  String get profileSignOutConfirm => 'Are you sure you want to sign out?';
+
+  @override
+  String get profileEmailVerifiedCheck => 'I have confirmed it';
+}

@@ -1,0 +1,220 @@
+{
+  "@@locale": "en",
+  "appName": "Alpha ToDo List",
+  "commonCancel": "Cancel",
+  "commonSave": "Save",
+  "commonDelete": "Delete",
+  "commonCreate": "Create",
+  "commonBack": "Back",
+  "commonRename": "Rename",
+  "commonRemove": "Remove",
+  "commonEdit": "Edit",
+  "commonError": "Something went wrong: {error}",
+  "@commonError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "navHome": "Summary",
+  "navProjects": "Projects",
+  "navSettings": "Settings",
+  "navMenu": "Menu",
+  "navNewProject": "New project",
+  "navNoProjects": "No projects yet",
+  "settingsProfile": "My profile",
+  "homeGreetingMorning": "Good morning",
+  "homeGreetingDay": "Hi",
+  "homeGreetingEvening": "Good evening",
+  "homeGreeting": "{greeting}!",
+  "@homeGreeting": {
+    "placeholders": {
+      "greeting": {
+        "type": "String"
+      }
+    }
+  },
+  "homeGreetingNamed": "{greeting}, {name}!",
+  "@homeGreetingNamed": {
+    "placeholders": {
+      "greeting": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeToday": "Today's tasks",
+  "homeTodayEmpty": "Nothing due today. 🎉",
+  "homeUpcoming": "Upcoming tasks",
+  "homeUpcomingSubtitle": "next {days} days",
+  "@homeUpcomingSubtitle": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "homeUpcomingEmpty": "No upcoming deadlines.",
+  "homeCritical": "Critical tasks",
+  "homeCriticalEmpty": "No critical tasks.",
+  "projectsArchivedFilter": "Archived",
+  "projectsEmptyArchived": "No archived projects",
+  "projectsEmpty": "No projects yet",
+  "projectsEmptyMessage": "Create a project and organize your tasks into lists.",
+  "projectArchivedLabel": "Archived",
+  "projectOpenTasks": "{count, plural, =0{No open tasks} =1{1 open task} other{{count} open tasks}}",
+  "@projectOpenTasks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "projectEditorNew": "New project",
+  "projectEditorEdit": "Edit project",
+  "projectNameHint": "Project name",
+  "projectColor": "Color",
+  "projectIcon": "Icon",
+  "projectArchive": "Archive",
+  "projectUnarchive": "Restore",
+  "projectArchivedSnack": "Project archived",
+  "projectRestoredSnack": "Project restored",
+  "projectNotFound": "Project not found",
+  "projectArchivedBanner": "This project is archived. Its tasks are hidden from the home page.",
+  "listsEmpty": "No lists yet",
+  "listsEmptyMessage": "Create a list for your tasks.",
+  "listNew": "New list",
+  "listNameHint": "List name",
+  "listRenameTitle": "Rename list",
+  "listDeleteTitle": "Delete list",
+  "listDeleteMessage": "The list “{name}” and all of its tasks will be deleted. This cannot be undone.",
+  "@listDeleteMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "listEmpty": "Empty list",
+  "listEmptyMessage": "Add a task or a reminder.",
+  "listAllDone": "All tasks done! 🎉",
+  "listCompletedSection": "Completed tasks ({count})",
+  "@listCompletedSection": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "taskQuickAdd": "Quickly add a new task…",
+  "taskNew": "New task",
+  "taskEdit": "Edit task",
+  "taskTitleHint": "What needs to be done?",
+  "taskNotesHint": "Notes",
+  "taskDone": "Done",
+  "taskPriority": "Priority",
+  "taskDue": "Due date / reminder",
+  "taskToday": "Today",
+  "taskTomorrow": "Tomorrow",
+  "taskDate": "Date",
+  "taskTime": "Time",
+  "taskTags": "Tags",
+  "taskTagAdd": "Add tag",
+  "taskSubtasks": "Subtasks",
+  "taskSubtasksProgress": "Subtasks  ·  {done}/{total} ({percent}%)",
+  "@taskSubtasksProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "taskNewSubtask": "New subtask",
+  "taskTitleRequired": "Give the task a title.",
+  "taskDeleteTitle": "Delete task",
+  "taskDeleteMessage": "Are you sure you want to delete this task?",
+  "priorityNone": "None",
+  "priorityLow": "Low",
+  "priorityMedium": "Medium",
+  "priorityHigh": "High",
+  "priorityCritical": "Critical",
+  "dateToday": "Today",
+  "dateTomorrow": "Tomorrow",
+  "dateYesterday": "Yesterday",
+  "authEmail": "Email",
+  "authPassword": "Password",
+  "authName": "Name",
+  "authSignInTitle": "Sign in",
+  "authSignInSubtitle": "Your tasks stay in sync on all your devices.",
+  "authForgotPassword": "Forgot password",
+  "authSignInButton": "Sign in",
+  "authNoAccount": "Don't have an account?",
+  "authRegisterLink": "Sign up",
+  "authRegisterTitle": "Sign up",
+  "authRegisterSubtitle": "Create your account with your email address.",
+  "authPasswordAgain": "Password again",
+  "authCreateAccount": "Create account",
+  "authHaveAccount": "Already have an account?",
+  "authForgotTitle": "Forgot password",
+  "authForgotSubtitle": "Enter your email and we'll send you a reset link.",
+  "authSendLink": "Send link",
+  "authCheckInbox": "Check your inbox",
+  "authResetSent": "If an account exists for {email}, we've sent a password reset link to it.",
+  "@authResetSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "authBackToSignIn": "Back to sign in",
+  "valEmailEmpty": "Enter your email address.",
+  "valEmailInvalid": "Invalid email address.",
+  "valPasswordEmpty": "Enter your password.",
+  "valPasswordShort": "At least 6 characters.",
+  "valRequired": "Required field.",
+  "valNameRequired": "Enter your name.",
+  "valPasswordsMismatch": "The passwords don't match.",
+  "valValuesMismatch": "The values don't match.",
+  "valCurrentPassword": "Enter your current password.",
+  "errInvalidEmail": "Invalid email address.",
+  "errUserDisabled": "This account has been disabled.",
+  "errWrongCredentials": "Wrong email or password.",
+  "errEmailInUse": "This email address is already registered.",
+  "errWeakPassword": "The password is too weak (at least 6 characters).",
+  "errRecentLogin": "For security reasons, sign in again and retry.",
+  "errTooManyRequests": "Too many attempts. Wait a bit and try again.",
+  "errNetwork": "No internet connection.",
+  "errNotSignedIn": "You are not signed in.",
+  "errUnknown": "An unknown error occurred.",
+  "errUnexpected": "Unexpected error. Please try again.",
+  "profileEmailNotVerified": "Your email address is not verified",
+  "profileEmailNotVerifiedHint": "Check your inbox or request a new verification email.",
+  "profileResend": "Resend",
+  "profileVerificationSent": "Verification email sent.",
+  "profileChangeName": "Change name",
+  "profileNameUpdated": "Name updated.",
+  "profileFullNameHint": "Full name",
+  "profileChangeEmail": "Change email address",
+  "profileChangeEmailDescription": "We'll send a confirmation email to the new address. Your address changes only after you open the link in it.",
+  "profileNewEmail": "New email address",
+  "profileSendVerification": "Send confirmation email",
+  "profileEmailChangeSent": "Confirmation email sent to the new address. After confirming, sign in again.",
+  "profileChangePassword": "Change password",
+  "profileNewPassword": "New password",
+  "profileNewPasswordAgain": "New password again",
+  "profilePasswordChanged": "Password changed.",
+  "profileCurrentPassword": "Current password",
+  "profileSignOut": "Sign out",
+  "profileSignOutConfirm": "Are you sure you want to sign out?",
+  "profileEmailVerifiedCheck": "I have confirmed it"
+}
