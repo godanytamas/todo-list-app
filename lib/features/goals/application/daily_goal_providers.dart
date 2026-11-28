@@ -2,20 +2,61 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../profile/application/user_profile.dart';
 import '../../tasks/application/tasks_providers.dart';
 
-/// Napi cél: ennyi feladatot szeretnénk naponta elvégezni.
-const dailyGoal = 5;
+/// Napi cél: a beállításokban állítható, alapból 5. A profilban tároljuk,
+/// így minden eszközön ugyanaz.
+final dailyGoalProvider = Provider<int>(
+  (ref) =>
+      ref.watch(userProfileProvider).value?.dailyGoal ??
+      UserProfile.defaultDailyGoal,
+);
 
-/// A ma elvégzett feladatok száma. Éjfélkor magától újraindul.
-final completedTodayProvider = StreamProvider<int>((ref) {
+DateTime _today() {
   final now = DateTime.now();
-  final today = DateTime(now.year, now.month, now.day);
+  return DateTime(now.year, now.month, now.day);
+}
+
+/// Éjfélkor újraindítja a providert.
+void _resetAtMidnight(Ref ref) {
+  final now = DateTime.now();
   final tomorrow = DateTime(now.year, now.month, now.day + 1);
   final timer = Timer(tomorrow.difference(now), ref.invalidateSelf);
   ref.onDispose(timer.cancel);
+}
+
+final _tasksDoneTodayProvider = StreamProvider<int>((ref) {
+  _resetAtMidnight(ref);
   return ref
       .watch(tasksRepositoryProvider)
-      .watchCompletedSince(today)
+      .watchCompletedSince(_today())
       .map((tasks) => tasks.where((t) => t.isDone).length);
+});
+
+final _subtasksDoneTodayProvider = StreamProvider<int>((ref) {
+  _resetAtMidnight(ref);
+  final today = _today();
+  return ref
+      .watch(tasksRepositoryProvider)
+      .watchSubtasksDoneSince(today)
+      .map(
+        (tasks) => tasks
+            .expand((t) => t.subtasks)
+            .where(
+              (s) =>
+                  s.isDone &&
+                  s.completedAt != null &&
+                  !s.completedAt!.isBefore(today),
+            )
+            .length,
+      );
+});
+
+/// A ma elvégzett feladatok és részfeladatok száma. Éjfélkor magától
+/// újraindul.
+final completedTodayProvider = Provider<AsyncValue<int>>((ref) {
+  final tasks = ref.watch(_tasksDoneTodayProvider);
+  final subtasks = ref.watch(_subtasksDoneTodayProvider);
+  return tasks.whenData((t) => t + (subtasks.value ?? 0));
 });

@@ -1,7 +1,11 @@
+import '../../../core/utils/date_utils.dart';
 import '../../tasks/domain/todo_task.dart';
 
 /// Melyik állapotú feladatok között keresünk.
 enum TaskStatusFilter { open, done, all }
+
+/// Határidő szerinti szűrés (az összesítő szegmenseivel egyezően).
+enum DueFilter { any, today, upcoming }
 
 /// Keresési feltételek: szabad szöveg (cím, címke, leírás), címkék,
 /// projektek, sürgősség és állapot.
@@ -12,7 +16,18 @@ class TaskSearchFilter {
     this.urgentOnly = false,
     this.projectIds = const {},
     this.status = TaskStatusFilter.open,
+    this.due = DueFilter.any,
   });
+
+  /// Az összesítő egy szegmensének megfelelő szűrő ('urgent', 'today',
+  /// 'upcoming', 'quick'); ismeretlen névre null.
+  static TaskSearchFilter? forSegment(String? segment) => switch (segment) {
+    'urgent' => const TaskSearchFilter(urgentOnly: true),
+    'today' => const TaskSearchFilter(due: DueFilter.today),
+    'upcoming' => const TaskSearchFilter(due: DueFilter.upcoming),
+    'quick' => const TaskSearchFilter(projectIds: {''}),
+    _ => null,
+  };
 
   final String query;
 
@@ -25,9 +40,14 @@ class TaskSearchFilter {
   /// Ha nem üres, csak ezekből a projektekből ('' = Gyors lista).
   final Set<String> projectIds;
   final TaskStatusFilter status;
+  final DueFilter due;
 
   bool get isEmpty =>
-      query.trim().isEmpty && tags.isEmpty && !urgentOnly && projectIds.isEmpty;
+      query.trim().isEmpty &&
+      tags.isEmpty &&
+      !urgentOnly &&
+      projectIds.isEmpty &&
+      due == DueFilter.any;
 
   TaskSearchFilter copyWith({
     String? query,
@@ -35,12 +55,14 @@ class TaskSearchFilter {
     bool? urgentOnly,
     Set<String>? projectIds,
     TaskStatusFilter? status,
+    DueFilter? due,
   }) => TaskSearchFilter(
     query: query ?? this.query,
     tags: tags ?? this.tags,
     urgentOnly: urgentOnly ?? this.urgentOnly,
     projectIds: projectIds ?? this.projectIds,
     status: status ?? this.status,
+    due: due ?? this.due,
   );
 }
 
@@ -67,7 +89,14 @@ abstract final class TaskSearch {
 
   /// A szűrésnek megfelelő feladatok. Minden keresőszónak szerepelnie kell
   /// a címben, egy címkében vagy a leírásban.
-  static List<TodoTask> apply(List<TodoTask> tasks, TaskSearchFilter f) {
+  static List<TodoTask> apply(
+    List<TodoTask> tasks,
+    TaskSearchFilter f, {
+    DateTime? now,
+  }) {
+    final n = now ?? DateTime.now();
+    final endToday = AppDates.endOfDay(n);
+    final endUpcoming = AppDates.endOfDay(n.add(const Duration(days: 7)));
     final words = normalize(f.query)
         .split(RegExp(r'\s+'))
         .where((w) => w.isNotEmpty)
@@ -82,6 +111,16 @@ abstract final class TaskSearch {
         default:
       }
       if (f.urgentOnly && !t.isUrgent) return false;
+      final dueAt = t.dueDate;
+      switch (f.due) {
+        case DueFilter.today when dueAt == null || dueAt.isAfter(endToday):
+        case DueFilter.upcoming
+            when dueAt == null ||
+                !dueAt.isAfter(endToday) ||
+                dueAt.isAfter(endUpcoming):
+          return false;
+        default:
+      }
       if (f.projectIds.isNotEmpty && !f.projectIds.contains(t.projectId)) {
         return false;
       }

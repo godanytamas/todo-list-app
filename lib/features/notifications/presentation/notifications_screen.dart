@@ -1,0 +1,183 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/l10n/l10n.dart';
+import '../../../core/utils/date_utils.dart';
+import '../../../core/widgets/async_value_view.dart';
+import '../../../core/widgets/empty_state.dart';
+import '../../goals/presentation/daily_goal_chip.dart';
+import '../../navigation/presentation/app_shell.dart';
+import '../../search/application/search_providers.dart';
+import '../../tasks/presentation/widgets/task_editor_sheet.dart';
+import '../application/notifications_providers.dart';
+import '../application/push_service.dart';
+import '../domain/app_notification.dart';
+
+/// Az elküldött értesítések listája (minden eszközön ugyanaz). Egy
+/// értesítésre koppintva olvasott lesz, és megnyílik a feladata.
+class NotificationsScreen extends ConsumerWidget {
+  const NotificationsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final repo = ref.read(notificationsRepositoryProvider);
+    final items = ref.watch(notificationsProvider);
+    final unread = ref.watch(unreadNotificationsProvider);
+
+    void open(AppNotification n) {
+      if (!n.read) unawaited(repo.markRead(n.id));
+      final tasks = ref.read(allTasksProvider).value ?? const [];
+      final task = tasks.where((t) => t.id == n.taskId).firstOrNull;
+      if (task != null) {
+        showTaskEditor(
+          context,
+          projectId: task.projectId,
+          listId: task.listId,
+          initial: task,
+        );
+      }
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        leading: shellMenuButton(context),
+        title: Text(l10n.navNotifications),
+        actions: appBarActions([
+          if (unread > 0)
+            IconButton(
+              key: const Key('markAllRead'),
+              tooltip: l10n.notificationsMarkAllRead,
+              icon: const Icon(Icons.done_all),
+              onPressed: () =>
+                  unawaited(repo.markAllRead(items.value ?? const [])),
+            ),
+        ]),
+      ),
+      body: Column(
+        children: [
+          const _PushStatusBanner(),
+          Expanded(
+            child: AsyncValueView(
+              value: items,
+              data: (list) => list.isEmpty
+                  ? EmptyState(
+                      icon: Icons.notifications_none_rounded,
+                      title: l10n.notificationsEmpty,
+                    )
+                  : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                      itemCount: list.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
+                      itemBuilder: (context, i) => _NotificationTile(
+                        key: ValueKey(list[i].id),
+                        notification: list[i],
+                        onTap: () => open(list[i]),
+                      ),
+                    ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Ha ezen az eszközön nem sikerült a push regisztráció, itt látszik az
+/// oka, és újra lehet próbálni.
+class _PushStatusBanner extends ConsumerWidget {
+  const _PushStatusBanner();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final push = PushService.instance;
+    return ValueListenableBuilder<String?>(
+      valueListenable: push.status,
+      builder: (context, status, _) {
+        if (!PushService.supported || status == null || status.isEmpty) {
+          return const SizedBox.shrink();
+        }
+        final l10n = context.l10n;
+        final scheme = Theme.of(context).colorScheme;
+        return Container(
+          key: const Key('pushStatus'),
+          width: double.infinity,
+          margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+          decoration: BoxDecoration(
+            color: scheme.errorContainer,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                Icons.notifications_off_outlined,
+                color: scheme.onErrorContainer,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  status == 'permission-denied'
+                      ? l10n.notificationsDisabled
+                      : l10n.pushSetupFailed(status),
+                  style: TextStyle(color: scheme.onErrorContainer),
+                ),
+              ),
+              TextButton(
+                onPressed: () => unawaited(
+                  push.start(ref.read(notificationsRepositoryProvider)),
+                ),
+                child: Text(l10n.commonRetry),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _NotificationTile extends StatelessWidget {
+  const _NotificationTile({
+    super.key,
+    required this.notification,
+    required this.onTap,
+  });
+
+  final AppNotification notification;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final n = notification;
+    final at = n.createdAt;
+    final when = at == null
+        ? ''
+        : '${AppDates.friendly(at, context.l10n)} ${DateFormat.Hm().format(at)}';
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        onTap: onTap,
+        leading: Icon(
+          n.read
+              ? Icons.notifications_none_rounded
+              : Icons.notifications_active_rounded,
+          color: n.read ? scheme.onSurfaceVariant : scheme.primary,
+        ),
+        title: Text(
+          n.title,
+          style: TextStyle(
+            fontWeight: n.read ? FontWeight.w400 : FontWeight.w600,
+          ),
+        ),
+        subtitle: Text([n.body, when].where((s) => s.isNotEmpty).join('\n')),
+        isThreeLine: n.body.isNotEmpty && when.isNotEmpty,
+      ),
+    );
+  }
+}

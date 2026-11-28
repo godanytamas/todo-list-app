@@ -700,4 +700,103 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get timeInvalid => 'Adj meg érvényes időpontot (00:00–23:59).';
+
+  @override
+  String get settingsGoals => 'Napi cél';
+
+  @override
+  String get goalDailyTitle => 'Napi feladatszám';
+
+  @override
+  String get goalDailyHint =>
+      'A feladatok és a részfeladatok is beleszámítanak. A jobb felső sarokban látszik.';
+
+  @override
+  String get searchDue => 'Határidő';
+
+  @override
+  String get searchDueAny => 'Bármikor';
+
+  @override
+  String get searchDueToday => 'Mai és lejárt';
+
+  @override
+  String get searchDueUpcoming => 'Következő 7 nap';
+
+  @override
+  String homeMoreTasks(int count) {
+    return 'További feladatok ($count)';
+  }
+
+  @override
+  String get commonExpand => 'Részfeladatok megjelenítése';
+
+  @override
+  String get commonCollapse => 'Részfeladatok elrejtése';
+
+  @override
+  String get reminderTitle => 'Emlékeztető';
+
+  @override
+  String get reminderNone => 'Nincs emlékeztető';
+
+  @override
+  String get reminderAtTime => 'A határidő idejében';
+
+  @override
+  String reminderMinutesBefore(int count) {
+    return '$count perccel előtte';
+  }
+
+  @override
+  String reminderHoursBefore(int count) {
+    return '$count órával előtte';
+  }
+
+  @override
+  String reminderDaysBefore(int count) {
+    return '$count nappal előtte';
+  }
+
+  @override
+  String get reminderCustom => 'Egyéni…';
+
+  @override
+  String get reminderNeedsDue => 'Emlékeztetőhöz adj meg határidőt';
+
+  @override
+  String get reminderUnitMinutes => 'perccel előtte';
+
+  @override
+  String get reminderUnitHours => 'órával előtte';
+
+  @override
+  String get reminderUnitDays => 'nappal előtte';
+
+  @override
+  String get navNotifications => 'Értesítések';
+
+  @override
+  String get notificationsEmpty => 'Még nincs értesítés.';
+
+  @override
+  String get notificationsMarkAllRead => 'Mind olvasott';
+
+  @override
+  String get notificationsDisabled =>
+      'Ezen az eszközön ki vannak kapcsolva az értesítések. A rendszerbeállításokban engedélyezheted.';
+
+  @override
+  String get notificationsEnable => 'Értesítések bekapcsolása';
+
+  @override
+  String pushSetupFailed(String reason) {
+    return 'Ezen az eszközön nem sikerült bekapcsolni a push értesítéseket: $reason';
+  }
+
+  @override
+  String get commonRetry => 'Újra';
+
+  @override
+  String get commonOpen => 'Megnyitás';
 }

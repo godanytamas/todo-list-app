@@ -52,28 +52,27 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyCh-WgQmIhOsF4bZ6SmXGFxbhbu3lUSOhw',
-    appId: '1:984875307436:android:837474f4cc35b7f955ea09',
+    appId: '1:984875307436:android:2f04c1959c432a9055ea09',
     messagingSenderId: '984875307436',
     projectId: 'todo-list-app-93be7',
     storageBucket: 'todo-list-app-93be7.firebasestorage.app',
   );
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyAr3qm611_atShvU5IWqOidafWjDFmxf78',
-    appId: '1:984875307436:ios:97e2a1d5f15507da55ea09',
+    appId: '1:984875307436:ios:8c70cb8eb6d09eb755ea09',
     messagingSenderId: '984875307436',
     projectId: 'todo-list-app-93be7',
     storageBucket: 'todo-list-app-93be7.firebasestorage.app',
-    iosBundleId: 'hu.todolist.todoList',
+    iosBundleId: 'com.godanytamas.alphaToDo',
   );
   static const FirebaseOptions macos = FirebaseOptions(
     apiKey: 'AIzaSyAr3qm611_atShvU5IWqOidafWjDFmxf78',
-    appId: '1:984875307436:ios:97e2a1d5f15507da55ea09',
+    appId: '1:984875307436:ios:8c70cb8eb6d09eb755ea09',
     messagingSenderId: '984875307436',
     projectId: 'todo-list-app-93be7',
     storageBucket: 'todo-list-app-93be7.firebasestorage.app',
-    iosBundleId: 'hu.todolist.todoList',
+    iosBundleId: 'com.godanytamas.alphaToDo',
   );
-
   static const FirebaseOptions windows = FirebaseOptions(
     apiKey: 'AIzaSyC-WaSGZsmV5rFW-d4G76Inu4AG2Jqc0xE',
     appId: '1:984875307436:web:c5bb5b7c637f9d5755ea09',

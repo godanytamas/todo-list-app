@@ -8,12 +8,14 @@ import '../../navigation/presentation/app_shell.dart';
 import '../../profile/presentation/profile_view.dart';
 import 'about_view.dart';
 import 'appearance_view.dart';
+import 'goal_settings_view.dart';
 import '../../goals/presentation/daily_goal_chip.dart';
 
 /// A beállítások oldalai, a menüben ebben a sorrendben. A Névjegy mindig az
 /// utolsó.
 enum SettingsSection {
   profile,
+  goals,
   appearance,
   about;
 
@@ -24,18 +26,21 @@ enum SettingsSection {
 
   IconData get icon => switch (this) {
     profile => Icons.person_outline,
+    goals => Icons.track_changes_outlined,
     appearance => Icons.palette_outlined,
     about => Icons.info_outline,
   };
 
   String title(AppLocalizations l10n) => switch (this) {
     profile => l10n.settingsProfile,
+    goals => l10n.settingsGoals,
     appearance => l10n.settingsAppearance,
     about => l10n.settingsAbout,
   };
 
   Widget view() => switch (this) {
     profile => const ProfileView(),
+    goals => const GoalSettingsView(),
     appearance => const AppearanceView(),
     about => const AboutView(),
   };
@@ -89,9 +94,11 @@ class SettingsScreen extends StatelessWidget {
                         Padding(
                           padding: const EdgeInsets.only(bottom: 2),
                           child: ListTile(
-                            dense: true,
-                            leading: Icon(s.icon, size: 20),
+                            // Ugyanakkora, mint a főmenü pontjai.
+                            leading: Icon(s.icon, size: 22),
                             title: Text(s.title(l10n)),
+                            titleTextStyle: theme.textTheme.bodyMedium,
+                            minTileHeight: 44,
                             selected: s == current,
                             selectedTileColor:
                                 theme.colorScheme.secondaryContainer,

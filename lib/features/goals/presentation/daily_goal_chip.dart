@@ -21,7 +21,7 @@ class DailyGoalChip extends ConsumerWidget {
   );
 
   /// A szöveg helye a leghosszabb várható értékhez (pl. „88/5”) mérve.
-  static double _textWidth(BuildContext context, int done) {
+  static double _textWidth(BuildContext context, int done, int dailyGoal) {
     final digits = '${done > dailyGoal ? done : dailyGoal}'.length;
     final painter = TextPainter(
       text: TextSpan(
@@ -40,6 +40,7 @@ class DailyGoalChip extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
     final done = ref.watch(completedTodayProvider).value ?? 0;
+    final dailyGoal = ref.watch(dailyGoalProvider);
     final reached = done >= dailyGoal;
     final color = reached ? _reachedColor : scheme.primary;
     final l10n = context.l10n;
@@ -94,7 +95,7 @@ class DailyGoalChip extends ConsumerWidget {
               ),
               const SizedBox(width: 8),
               SizedBox(
-                width: _textWidth(context, done),
+                width: _textWidth(context, done, dailyGoal),
                 // A szám animáció nélkül vált; csak a karika animál.
                 child: Text(
                   '$done/$dailyGoal',

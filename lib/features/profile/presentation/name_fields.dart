@@ -40,7 +40,7 @@ class NameFields extends StatelessWidget {
       validator: (s) => (s ?? '').trim().isEmpty ? l10n.valNameRequired : null,
       decoration: InputDecoration(
         labelText: label,
-        prefixIcon: first ? const Icon(Icons.person_outline) : null,
+        prefixIcon: const Icon(Icons.person_outline),
       ),
     );
 
@@ -59,6 +59,7 @@ class NameFields extends StatelessWidget {
       first: !huOrder,
     );
     return Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: huOrder
           ? [last, const SizedBox(height: 12), given]
@@ -108,15 +109,18 @@ class _NameDialogState extends State<_NameDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     title: Text(context.l10n.profileChangeName),
+    // Ugyanolyan felépítés, mint az email-cím módosításánál.
     content: SizedBox(
-      width: 360,
+      width: 400,
       child: Form(
         key: _form,
-        child: NameFields(
-          firstName: _first,
-          lastName: _last,
-          autofocus: true,
-          onSubmitted: _submit,
+        child: SingleChildScrollView(
+          child: NameFields(
+            firstName: _first,
+            lastName: _last,
+            autofocus: true,
+            onSubmitted: _submit,
+          ),
         ),
       ),
     ),

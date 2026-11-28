@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/count_badge.dart';
+import '../../notifications/application/notifications_providers.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/app_logo.dart';
@@ -31,6 +32,7 @@ class AppSidebar extends ConsumerWidget {
         .toList();
     final counts = ref.watch(openCountsProvider).byProject;
     final tags = ref.watch(tagUsageProvider);
+    final unread = ref.watch(unreadNotificationsProvider);
 
     void go(String path) {
       onNavigated?.call();
@@ -80,6 +82,19 @@ class AppSidebar extends ConsumerWidget {
           label: l10n.navSearch,
           selected: location == AppRoutes.searchPath,
           onTap: () => go(AppRoutes.searchPath),
+        ),
+        _NavItem(
+          icon: Icons.notifications_none_rounded,
+          selectedIcon: Icons.notifications_rounded,
+          label: l10n.navNotifications,
+          selected: location == AppRoutes.notifications,
+          trailing: unread > 0
+              ? CountBadge(
+                  key: const Key('navBadge-notifications'),
+                  count: unread,
+                )
+              : null,
+          onTap: () => go(AppRoutes.notifications),
         ),
         _NavItem(
           icon: Icons.task_alt,

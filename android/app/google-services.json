@@ -7,6 +7,25 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:984875307436:android:2f04c1959c432a9055ea09",
+        "android_client_info": {
+          "package_name": "com.godanytamas.alphaToDo"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCh-WgQmIhOsF4bZ6SmXGFxbhbu3lUSOhw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:984875307436:android:837474f4cc35b7f955ea09",
         "android_client_info": {
           "package_name": "hu.todolist.todo_list"

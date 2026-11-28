@@ -5,6 +5,7 @@ import 'package:alpha_todo/core/router/app_router.dart';
 import 'package:alpha_todo/core/settings/app_preferences.dart';
 import 'package:alpha_todo/core/theme/app_colors.dart';
 import 'package:alpha_todo/core/widgets/app_logo.dart';
+import 'package:alpha_todo/features/notifications/application/notifications_providers.dart';
 import 'package:alpha_todo/features/home/presentation/widgets/coffee_illustration.dart';
 import 'package:alpha_todo/features/settings/presentation/settings_screen.dart';
 import 'package:alpha_todo/features/tasks/presentation/widgets/quick_add_field.dart';
@@ -21,6 +22,7 @@ import 'package:firebase_kit/firebase_kit.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
@@ -119,6 +121,8 @@ Future<ProviderContainer> _pumpApp(
         authStateProvider.overrideWith((ref) => Stream.value(_user)),
         sharedPreferencesProvider.overrideWithValue(prefs),
         authServiceProvider.overrideWithValue(_FakeAuthService()),
+        // Tesztben nincs Firebase Messaging.
+        pushEnabledProvider.overrideWithValue(false),
         userStoreProvider.overrideWithValue(
           UserScopedStore(uid: 'u1', firestore: db),
         ),
@@ -565,6 +569,27 @@ void main() {
           .first,
       'Gereblyézés',
     );
+    // A hely az adatlap alján van.
+    await tester.scrollUntilVisible(
+      find.byType(TaskLocationPicker),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(TaskEditorSheet),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.drag(
+      find
+          .descendant(
+            of: find.byType(TaskEditorSheet),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+      const Offset(0, -400),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(TaskLocationPicker));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Új mappa…').last);
@@ -572,7 +597,7 @@ void main() {
     await tester.enterText(find.byType(TextField).last, 'Kert');
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
-    expect(find.text('Kert (új)'), findsOneWidget);
+    expect(find.text('Otthon / Kert (új)'), findsOneWidget);
     await tester.tap(find.text('Létrehozás'));
     await tester.pumpAndSettle();
 
@@ -777,5 +802,210 @@ void main() {
     await tester.pumpAndSettle();
     expect(container.read(localeProvider), const Locale('en'));
     expect(find.text('EN'), findsOneWidget);
+  });
+
+  testWidgets('napi cél: beállításokban állítható, a részfeladat is számít', (
+    tester,
+  ) async {
+    final db = await _seed();
+    await db.collection('users/u1/tasks').doc('t1').update({
+      'subtasks': [
+        {'id': 's1', 'title': 'Laktózmentes', 'isDone': false},
+      ],
+    });
+    final container = await _pumpApp(tester, db);
+    expect(find.text('1/5'), findsOneWidget);
+
+    container.read(appRouterProvider).go('/settings/goals');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('goalMore')));
+    await tester.pumpAndSettle();
+    expect(find.text('1/6'), findsOneWidget);
+    final profile = await db.collection('users').doc('u1').get();
+    expect(profile.data()?['dailyGoal'], 6);
+
+    // A listában kinyitható a feladat, a részfeladat kipipálható.
+    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Laktózmentes'), findsNothing);
+    await tester.tap(find.byKey(const Key('expand-t1')));
+    await tester.pumpAndSettle();
+    final sub = find.byKey(const ValueKey('sub-s1'));
+    expect(sub, findsOneWidget);
+    await tester.tap(find.descendant(of: sub, matching: find.byType(Checkbox)));
+    await tester.pumpAndSettle();
+    expect(find.text('2/6'), findsOneWidget);
+  });
+
+  testWidgets('összesítő: legfeljebb 5 elem, további feladatok a keresésben', (
+    tester,
+  ) async {
+    final db = await _seed();
+    for (var i = 0; i < 6; i++) {
+      await db.collection('users/u1/tasks').doc('u$i').set({
+        'projectId': 'p1',
+        'listId': '',
+        'title': 'Sürgős $i',
+        'isDone': false,
+        'isUrgent': true,
+        'createdAt': DateTime.now(),
+      });
+    }
+    await _pumpApp(tester, db);
+    // 7 sürgős (Kenyér + 6): 5 látszik, 2 a „további” mögött.
+    final more = find.byKey(const Key('more-urgent'));
+    expect(more, findsOneWidget);
+    expect(find.text('További feladatok (2)'), findsOneWidget);
+    // A sürgős szegmensben nincs külön sürgős jelölés a soron.
+    expect(find.byIcon(Icons.flag_rounded), findsOneWidget);
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    expect(find.text('7 találat'), findsOneWidget);
+  });
+
+  testWidgets('címkefelhő: egységes betűméret', (tester) async {
+    final db = await _seed();
+    await _pumpApp(tester, db);
+    double size(String tag) {
+      final rich = tester.widget<Text>(
+        find.descendant(
+          of: find.byKey(ValueKey('tag-$tag')).first,
+          matching: find.byType(Text),
+        ),
+      );
+      return rich.style!.fontSize!;
+    }
+
+    expect(size('bolt'), size('kert'));
+  });
+
+  testWidgets('adatlap: hely útvonal, sorrend, cím hiba a mezőnél', (
+    tester,
+  ) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tej'));
+    await tester.pumpAndSettle();
+    final sheet = find.byType(TaskEditorSheet);
+    Finder inSheet(Finder f) => find.descendant(of: sheet, matching: f);
+    double y(Finder f) => tester.getTopLeft(f).dy;
+    // Cím, jegyzet, részfeladatok, sürgős, határidő.
+    expect(
+      y(inSheet(find.text('Részfeladatok'))),
+      lessThan(y(inSheet(find.text('Sürgős')))),
+    );
+    expect(
+      y(inSheet(find.text('Sürgős'))),
+      lessThan(y(inSheet(find.text('Határidő / emlékeztető')))),
+    );
+    // Üres cím: hiba a mező alatt, nincs snackbar.
+    await tester.enterText(find.byKey(const Key('taskTitleField')), '');
+    await tester.tap(find.text('Mentés'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+    final field = tester.widget<TextField>(
+      find.byKey(const Key('taskTitleField')),
+    );
+    expect(field.decoration?.errorText, isNotNull);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('locationPath')),
+      200,
+      scrollable: inSheet(find.byType(Scrollable)).first,
+    );
+    expect(find.text('Otthon / Bevásárlás'), findsOneWidget);
+  });
+
+  testWidgets('beállítások almenü betűmérete egyezik a főmenüével', (
+    tester,
+  ) async {
+    final db = await _seed();
+    await _pumpApp(tester, db);
+    await tester.tap(find.text('Beállítások'));
+    await tester.pumpAndSettle();
+    double fontSize(Finder f) =>
+        tester.renderObject<RenderParagraph>(f).text.style?.fontSize ??
+        DefaultTextStyle.of(tester.element(f)).style.fontSize!;
+    expect(fontSize(find.text('Megjelenés')), fontSize(find.text('Összesítő')));
+  });
+
+  testWidgets('emlékeztető: határidő nélkül tiltott, mentéskor remindAt', (
+    tester,
+  ) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('taskTitleField')), 'Fogorvos');
+    final picker = find.byKey(const Key('reminderPicker'));
+    await tester.scrollUntilVisible(
+      picker,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(TaskEditorSheet),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(tester.widget<PopupMenuButton<int>>(picker).enabled, isFalse);
+    await tester.tap(find.text('Holnap'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<PopupMenuButton<int>>(picker).enabled, isTrue);
+    await tester.tap(picker);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1 nappal előtte').last);
+    await tester.pumpAndSettle();
+    expect(find.text('1 nappal előtte'), findsOneWidget);
+    await tester.tap(find.text('Létrehozás'));
+    await tester.pumpAndSettle();
+
+    final saved =
+        (await db
+                .collection('users/u1/tasks')
+                .where('title', isEqualTo: 'Fogorvos')
+                .get())
+            .docs
+            .single
+            .data();
+    expect(saved['reminder'], {'minutesBefore': 24 * 60});
+    expect(saved['reminderSent'], isFalse);
+    final now = DateTime.now();
+    expect(
+      FirestoreConverters.toDateTime(saved['remindAt']),
+      DateTime(now.year, now.month, now.day, 9),
+    );
+  });
+
+  testWidgets('értesítések listája, olvasatlan jelvény, olvasottnak jelölés', (
+    tester,
+  ) async {
+    final db = await _seed();
+    await db.collection('users/u1/notifications').doc('n1').set({
+      'title': 'Emlékeztető',
+      'body': 'Tej',
+      'taskId': 't1',
+      'createdAt': DateTime.now(),
+      'read': false,
+    });
+    await _pumpApp(tester, db);
+    final badge = find.byKey(const Key('navBadge-notifications'));
+    expect(
+      find.descendant(of: badge, matching: find.text('1')),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Értesítések'));
+    await tester.pumpAndSettle();
+    expect(find.text('Emlékeztető'), findsOneWidget);
+    await tester.tap(find.text('Emlékeztető'));
+    await tester.pumpAndSettle();
+    // Megnyílik a feladat, és olvasott lesz.
+    expect(find.byType(TaskEditorSheet), findsOneWidget);
+    final n = await db.collection('users/u1/notifications').doc('n1').get();
+    expect(n.data()?['read'], isTrue);
+    expect(badge, findsNothing);
   });
 }

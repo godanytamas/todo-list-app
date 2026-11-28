@@ -53,6 +53,12 @@ Future<void> openExternalLink(String url) async {
 class NotesEditor extends StatefulWidget {
   const NotesEditor({super.key, required this.controller});
 
+  static const lineHeight = 1.5;
+  static const padding = 16.0;
+
+  /// Ennyi sorig nő a doboz, utána görgethető.
+  static const maxLines = 8;
+
   final NotesController controller;
 
   @override
@@ -79,6 +85,11 @@ class _NotesEditorState extends State<NotesEditor> {
         .copyWith(color: scheme.onSurfaceVariant)
         .merge(theme.inputDecorationTheme.hintStyle);
     final controller = widget.controller.quillController;
+    final body = (theme.textTheme.bodyLarge ?? const TextStyle()).copyWith(
+      color: scheme.onSurface,
+      height: NotesEditor.lineHeight,
+    );
+    const lineGap = quill.VerticalSpacing(4, 4);
     return Container(
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
@@ -90,7 +101,7 @@ class _NotesEditorState extends State<NotesEditor> {
         children: [
           quill.QuillSimpleToolbar(
             controller: controller,
-            config: const quill.QuillSimpleToolbarConfig(
+            config: quill.QuillSimpleToolbarConfig(
               multiRowsDisplay: true,
               toolbarIconAlignment: WrapAlignment.start,
               showDividers: false,
@@ -110,13 +121,19 @@ class _NotesEditorState extends State<NotesEditor> {
               showSearchButton: false,
               showSubscript: false,
               showSuperscript: false,
-              showInlineCode: true,
+              // A kód mindig teljes blokk (soron belüli kód nincs).
+              showInlineCode: false,
               showCodeBlock: true,
               showHeaderStyle: true,
               buttonOptions: quill.QuillSimpleToolbarButtonOptions(
+                // Gombnyomás után a fókusz visszakerül a szerkesztőbe, így a
+                // bekapcsolt formázás a következő leütésre is érvényes.
+                base: quill.QuillToolbarBaseButtonOptions(
+                  afterButtonPressed: _focus.requestFocus,
+                ),
                 selectHeaderStyleDropdownButton:
                     quill.QuillToolbarSelectHeaderStyleDropdownButtonOptions(
-                      attributes: [
+                      attributes: const [
                         quill.Attribute.header,
                         quill.Attribute.h1,
                         quill.Attribute.h2,
@@ -130,8 +147,17 @@ class _NotesEditorState extends State<NotesEditor> {
             ),
           ),
           Divider(height: 1, color: scheme.outlineVariant),
+          // Legfeljebb 8 sor magas, utána görgethető.
           ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 96, maxHeight: 280),
+            constraints: BoxConstraints(
+              minHeight:
+                  3 * NotesEditor.lineHeight * (body.fontSize ?? 16) +
+                  2 * NotesEditor.padding,
+              maxHeight:
+                  NotesEditor.maxLines *
+                      (NotesEditor.lineHeight * (body.fontSize ?? 16) + 8) +
+                  2 * NotesEditor.padding,
+            ),
             child: quill.QuillEditor(
               controller: controller,
               focusNode: _focus,
@@ -140,14 +166,38 @@ class _NotesEditorState extends State<NotesEditor> {
                 placeholder: context.l10n.taskNotesHint,
                 customStyles: quill.DefaultStyles(
                   placeHolder: quill.DefaultTextBlockStyle(
-                    hintStyle,
+                    hintStyle.copyWith(height: NotesEditor.lineHeight),
                     quill.HorizontalSpacing.zero,
-                    quill.VerticalSpacing.zero,
+                    lineGap,
                     quill.VerticalSpacing.zero,
                     null,
                   ),
+                  // Szellősebb bekezdések.
+                  paragraph: quill.DefaultTextBlockStyle(
+                    body,
+                    quill.HorizontalSpacing.zero,
+                    lineGap,
+                    quill.VerticalSpacing.zero,
+                    null,
+                  ),
+                  code: quill.DefaultTextBlockStyle(
+                    body.copyWith(
+                      fontFamily: 'monospace',
+                      fontFamilyFallback: const ['Menlo', 'Courier New'],
+                      fontSize: (body.fontSize ?? 16) - 2,
+                      height: 1.45,
+                    ),
+                    const quill.HorizontalSpacing(0, 0),
+                    const quill.VerticalSpacing(8, 8),
+                    quill.VerticalSpacing.zero,
+                    BoxDecoration(
+                      color: scheme.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: scheme.outlineVariant),
+                    ),
+                  ),
                 ),
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.all(NotesEditor.padding),
                 onLaunchUrl: openExternalLink,
               ),
             ),

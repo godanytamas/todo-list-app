@@ -15,7 +15,12 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/l10n/l10n.dart';
+import 'core/providers/firebase_providers.dart';
+import 'features/notifications/application/notifications_providers.dart';
+import 'features/notifications/application/push_service.dart';
 import 'core/router/app_router.dart';
+import 'features/tasks/application/tasks_providers.dart';
+import 'features/tasks/presentation/widgets/task_editor_sheet.dart';
 import 'core/settings/app_preferences.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/legacy_material_theme.dart';
@@ -34,6 +39,22 @@ class _TodoAppState extends ConsumerState<TodoApp> {
   @override
   void initState() {
     super.initState();
+    // Bejelentkezés után push értesítések regisztrálása ezen az eszközön.
+    ref.listenManual(currentUidProvider, (_, uid) {
+      if (uid == null) return;
+      _saveLocale();
+      if (!ref.read(pushEnabledProvider)) return;
+      unawaited(
+        PushService.instance.start(
+          ref.read(notificationsRepositoryProvider),
+          onForeground: _showForegroundPush,
+          onOpenTask: (id) => unawaited(_openTask(id)),
+        ),
+      );
+    }, fireImmediately: true);
+    ref.listenManual(localeProvider, (_, _) {
+      if (ref.read(currentUidProvider) != null) _saveLocale();
+    });
     // A szerver által elutasított írásokat jelezzük, hogy a szinkron hiba
     // ne maradjon észrevétlen.
     _syncErrors = SyncErrors.stream.listen((e) {
@@ -44,6 +65,62 @@ class _TodoAppState extends ConsumerState<TodoApp> {
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(text)));
     });
+  }
+
+  /// Előtérben érkező push: sáv az app alján, feladatnál „Megnyitás”.
+  void _showForegroundPush(String title, String body, String? taskId) {
+    final messenger = _messenger.currentState;
+    if (messenger == null || !messenger.mounted) return;
+    final l10n = messenger.context.l10n;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(body.isEmpty ? title : '$title: $body'),
+          action: taskId == null
+              ? null
+              : SnackBarAction(
+                  label: l10n.commonOpen,
+                  onPressed: () => unawaited(_openTask(taskId)),
+                ),
+        ),
+      );
+  }
+
+  /// Értesítésből: a feladat adatlapjának megnyitása, és a hozzá tartozó
+  /// olvasatlan értesítések olvasottnak jelölése.
+  Future<void> _openTask(String taskId) async {
+    final task = await ref.read(tasksRepositoryProvider).get(taskId);
+    final notifications = ref.read(notificationsRepositoryProvider);
+    for (final n in ref.read(notificationsProvider).value ?? const []) {
+      if (n.taskId == taskId && !n.read) {
+        unawaited(notifications.markRead(n.id));
+      }
+    }
+    final ctx = ref
+        .read(appRouterProvider)
+        .routerDelegate
+        .navigatorKey
+        .currentContext;
+    if (task == null || ctx == null || !ctx.mounted) return;
+    await showTaskEditor(
+      ctx,
+      projectId: task.projectId,
+      listId: task.listId,
+      initial: task,
+    );
+  }
+
+  /// A szerver ezen a nyelven írja az értesítések szövegét.
+  void _saveLocale() {
+    final code =
+        ref.read(localeProvider)?.languageCode ??
+        WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+    unawaited(
+      ref.read(userStoreProvider).mergeProfile({
+        'locale': code == 'hu' ? 'hu' : 'en',
+      }),
+    );
   }
 
   @override

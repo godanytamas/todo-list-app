@@ -1303,6 +1303,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter a valid time (00:00–23:59).'**
   String get timeInvalid;
+
+  /// No description provided for @settingsGoals.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily goal'**
+  String get settingsGoals;
+
+  /// No description provided for @goalDailyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks per day'**
+  String get goalDailyTitle;
+
+  /// No description provided for @goalDailyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed tasks and subtasks both count. Shown in the top-right corner.'**
+  String get goalDailyHint;
+
+  /// No description provided for @searchDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due'**
+  String get searchDue;
+
+  /// No description provided for @searchDueAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Any time'**
+  String get searchDueAny;
+
+  /// No description provided for @searchDueToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today and overdue'**
+  String get searchDueToday;
+
+  /// No description provided for @searchDueUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Next 7 days'**
+  String get searchDueUpcoming;
+
+  /// No description provided for @homeMoreTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'More tasks ({count})'**
+  String homeMoreTasks(int count);
+
+  /// No description provided for @commonExpand.
+  ///
+  /// In en, this message translates to:
+  /// **'Show subtasks'**
+  String get commonExpand;
+
+  /// No description provided for @commonCollapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide subtasks'**
+  String get commonCollapse;
+
+  /// No description provided for @reminderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder'**
+  String get reminderTitle;
+
+  /// No description provided for @reminderNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No reminder'**
+  String get reminderNone;
+
+  /// No description provided for @reminderAtTime.
+  ///
+  /// In en, this message translates to:
+  /// **'At due time'**
+  String get reminderAtTime;
+
+  /// No description provided for @reminderMinutesBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 minute before} other{{count} minutes before}}'**
+  String reminderMinutesBefore(int count);
+
+  /// No description provided for @reminderHoursBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour before} other{{count} hours before}}'**
+  String reminderHoursBefore(int count);
+
+  /// No description provided for @reminderDaysBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day before} other{{count} days before}}'**
+  String reminderDaysBefore(int count);
+
+  /// No description provided for @reminderCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom…'**
+  String get reminderCustom;
+
+  /// No description provided for @reminderNeedsDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a due date for a reminder'**
+  String get reminderNeedsDue;
+
+  /// No description provided for @reminderUnitMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'minutes before'**
+  String get reminderUnitMinutes;
+
+  /// No description provided for @reminderUnitHours.
+  ///
+  /// In en, this message translates to:
+  /// **'hours before'**
+  String get reminderUnitHours;
+
+  /// No description provided for @reminderUnitDays.
+  ///
+  /// In en, this message translates to:
+  /// **'days before'**
+  String get reminderUnitDays;
+
+  /// No description provided for @navNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get navNotifications;
+
+  /// No description provided for @notificationsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No notifications yet.'**
+  String get notificationsEmpty;
+
+  /// No description provided for @notificationsMarkAllRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all as read'**
+  String get notificationsMarkAllRead;
+
+  /// No description provided for @notificationsDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are turned off for this device. Allow them in the system settings.'**
+  String get notificationsDisabled;
+
+  /// No description provided for @notificationsEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on notifications'**
+  String get notificationsEnable;
+
+  /// No description provided for @pushSetupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Push notifications aren\'t set up on this device: {reason}'**
+  String pushSetupFailed(String reason);
+
+  /// No description provided for @commonRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get commonRetry;
+
+  /// No description provided for @commonOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get commonOpen;
 }
 
 class _AppLocalizationsDelegate

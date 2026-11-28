@@ -17,10 +17,18 @@ import 'filter_select.dart';
 /// prioritás és állapot. A címkefelhőből indítva a címke előre ki van
 /// választva.
 class SearchScreen extends ConsumerStatefulWidget {
-  const SearchScreen({super.key, this.initialQuery = '', this.initialTag});
+  const SearchScreen({
+    super.key,
+    this.initialQuery = '',
+    this.initialTag,
+    this.initialSegment,
+  });
 
   final String initialQuery;
   final String? initialTag;
+
+  /// Az összesítő szegmense, ahonnan a „További feladatok” ide vezet.
+  final String? initialSegment;
 
   @override
   ConsumerState<SearchScreen> createState() => _SearchScreenState();
@@ -31,14 +39,17 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   late TaskSearchFilter _filter = _initialFilter();
 
   TaskSearchFilter _initialFilter() =>
-      TaskSearchFilter(query: widget.initialQuery, tags: {?widget.initialTag});
+      (TaskSearchFilter.forSegment(widget.initialSegment) ??
+              const TaskSearchFilter())
+          .copyWith(query: widget.initialQuery, tags: {?widget.initialTag});
 
   @override
   void didUpdateWidget(SearchScreen old) {
     super.didUpdateWidget(old);
     // Új címke a címkefelhőből, miközben a keresés már nyitva van.
     if (old.initialTag != widget.initialTag ||
-        old.initialQuery != widget.initialQuery) {
+        old.initialQuery != widget.initialQuery ||
+        old.initialSegment != widget.initialSegment) {
       _query.text = widget.initialQuery;
       _filter = _initialFilter();
     }
@@ -86,7 +97,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               TextField(
                 key: const Key('searchField'),
                 controller: _query,
-                autofocus: widget.initialTag == null,
+                autofocus:
+                    widget.initialTag == null && widget.initialSegment == null,
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
                   hintText: l10n.searchHint,
@@ -151,6 +163,19 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     selected: {_filter.urgentOnly},
                     onChanged: (s) =>
                         _update(_filter.copyWith(urgentOnly: s.first)),
+                  ),
+                  FilterSelect<DueFilter>(
+                    key: const Key('filterDue'),
+                    label: l10n.searchDue,
+                    icon: Icons.event_outlined,
+                    multiple: false,
+                    options: [
+                      FilterOption(DueFilter.any, l10n.searchDueAny),
+                      FilterOption(DueFilter.today, l10n.searchDueToday),
+                      FilterOption(DueFilter.upcoming, l10n.searchDueUpcoming),
+                    ],
+                    selected: {_filter.due},
+                    onChanged: (s) => _update(_filter.copyWith(due: s.first)),
                   ),
                   FilterSelect<String>(
                     key: const Key('filterTags'),

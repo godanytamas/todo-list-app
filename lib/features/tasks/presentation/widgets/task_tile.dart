@@ -13,15 +13,19 @@ import 'task_editor_sheet.dart';
 
 /// Egy feladat sora: pipa, cím, prioritás, határidő, címkék és a
 /// részfeladatok alapján számolt készültség.
-class TaskTile extends ConsumerWidget {
+class TaskTile extends ConsumerStatefulWidget {
   const TaskTile({
     super.key,
     required this.task,
     this.contextLabel,
     this.onDoneChanged,
+    this.showUrgent = true,
   });
 
   final TodoTask task;
+
+  /// A sürgős jelölés a soron (a sürgős szegmensben felesleges).
+  final bool showUrgent;
 
   /// Értesítés a kész állapot változásáról (pl. hogy a kipipált feladat
   /// a képernyő elhagyásáig a helyén maradjon).
@@ -31,7 +35,20 @@ class TaskTile extends ConsumerWidget {
   final String? contextLabel;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TaskTile> createState() => _TaskTileState();
+}
+
+class _TaskTileState extends ConsumerState<TaskTile> {
+  bool _expanded = false;
+
+  TodoTask get task => widget.task;
+  bool get showUrgent => widget.showUrgent;
+  String? get contextLabel => widget.contextLabel;
+  void Function(TodoTask task, bool done)? get onDoneChanged =>
+      widget.onDoneChanged;
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final progress = task.subtaskProgress;
@@ -40,7 +57,7 @@ class TaskTile extends ConsumerWidget {
     final l10n = context.l10n;
 
     final meta = <Widget>[
-      if (task.isUrgent)
+      if (task.isUrgent && showUrgent)
         _Meta(
           icon: Icons.flag_rounded,
           text: l10n.taskUrgent,
@@ -48,9 +65,9 @@ class TaskTile extends ConsumerWidget {
         ),
       if (task.dueDate != null)
         _Meta(
-          icon: task.hasDueTime
-              ? Icons.notifications_none_rounded
-              : Icons.event_outlined,
+          icon: task.reminder != null
+              ? Icons.notifications_active_outlined
+              : (task.hasDueTime ? Icons.schedule : Icons.event_outlined),
           text: AppDates.friendly(
             task.dueDate!,
             l10n,
@@ -136,14 +153,94 @@ class TaskTile extends ConsumerWidget {
                         const SizedBox(height: 6),
                         Wrap(spacing: 12, runSpacing: 4, children: meta),
                       ],
+                      // Kinyitva a részfeladatok is kipipálhatók a listában.
+                      AnimatedSize(
+                        duration: const Duration(milliseconds: 200),
+                        curve: Curves.easeOutCubic,
+                        alignment: Alignment.topCenter,
+                        child: _expanded && task.subtasks.isNotEmpty
+                            ? Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: Column(
+                                  key: const Key('subtaskList'),
+                                  children: [
+                                    for (final s in task.subtasks)
+                                      _SubtaskRow(
+                                        key: ValueKey('sub-${s.id}'),
+                                        title: s.title,
+                                        done: s.isDone,
+                                        onChanged: (v) => unawaited(
+                                          ref
+                                              .read(tasksRepositoryProvider)
+                                              .setSubtaskDone(task, s.id, v),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              )
+                            : const SizedBox(width: double.infinity),
+                      ),
                     ],
                   ),
                 ),
               ),
+              if (task.subtasks.isNotEmpty)
+                IconButton(
+                  key: Key('expand-${task.id}'),
+                  tooltip: _expanded ? l10n.commonCollapse : l10n.commonExpand,
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => setState(() => _expanded = !_expanded),
+                  icon: AnimatedRotation(
+                    turns: _expanded ? 0.5 : 0,
+                    duration: const Duration(milliseconds: 200),
+                    child: const Icon(Icons.expand_more),
+                  ),
+                ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+class _SubtaskRow extends StatelessWidget {
+  const _SubtaskRow({
+    super.key,
+    required this.title,
+    required this.done,
+    required this.onChanged,
+  });
+
+  final String title;
+  final bool done;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return Row(
+      children: [
+        SizedBox.square(
+          dimension: 32,
+          child: Checkbox(
+            value: done,
+            visualDensity: VisualDensity.compact,
+            onChanged: (v) => onChanged(v ?? false),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            title,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              decoration: done ? TextDecoration.lineThrough : null,
+              color: done ? muted : null,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

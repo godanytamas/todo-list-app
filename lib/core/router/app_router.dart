@@ -10,6 +10,7 @@ import '../../features/navigation/presentation/app_shell.dart';
 import '../../features/projects/presentation/project_detail_screen.dart';
 import '../../features/projects/presentation/projects_screen.dart';
 import '../../features/search/presentation/search_screen.dart';
+import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/search/presentation/recently_done_screen.dart';
 import '../../features/search/presentation/tags_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
@@ -28,13 +29,15 @@ abstract final class AppRoutes {
   static const searchPath = '/search';
   static const tags = '/tags';
   static const recentlyDone = '/recently-done';
+  static const notifications = '/notifications';
 
   /// Keresés, opcionálisan előre kitöltött szöveggel vagy címkével.
-  static String search({String? query, String? tag}) => Uri(
+  static String search({String? query, String? tag, String? segment}) => Uri(
     path: searchPath,
     queryParameters: {
       if (query != null && query.isNotEmpty) 'q': query,
       'tag': ?tag,
+      'segment': ?segment,
     },
   ).toString().replaceFirst(RegExp(r'\?$'), '');
 
@@ -100,7 +103,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               child: SearchScreen(
                 initialQuery: state.uri.queryParameters['q'] ?? '',
                 initialTag: state.uri.queryParameters['tag'],
+                initialSegment: state.uri.queryParameters['segment'],
               ),
+            ),
+          ),
+          GoRoute(
+            path: AppRoutes.notifications,
+            pageBuilder: (_, state) => NoTransitionPage(
+              key: state.pageKey,
+              child: const NotificationsScreen(),
             ),
           ),
           GoRoute(

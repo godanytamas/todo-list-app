@@ -83,6 +83,17 @@
   Ha a szerver elutasít egy írást (pl. nincsenek feltöltve a biztonsági
   szabályok), az app értesítést mutat. A szabályok feltöltése:
   `npx -y firebase-tools@13.29.1 deploy --only firestore:rules --project todo-list-app-93be7`.
+- **Emlékeztetők és értesítések**: a határidőhöz emlékeztető állítható (a
+  határidő idejében, vagy N perccel / órával / nappal előtte). A szerver
+  push értesítést küld minden bejelentkezett eszközre, és az **Értesítések**
+  oldalon (oldalmenü, olvasatlan jelvénnyel) is megjelenik. Részletek és
+  beállítás: [notifications.md](notifications.md).
+- **Napi cél**: a beállításokban állítható (alapból 5); a kipipált
+  feladatok és részfeladatok is beleszámítanak.
+- **Részfeladatok a listában**: a feladat kinyitható, a részfeladatok ott is
+  kipipálhatók.
+- **Összesítő**: szegmensenként legfeljebb 5 feladat, a többi a „További
+  feladatok” linkkel a keresésben, a szegmensre szűrve.
 - **Dátum- és időválasztó**: telefonon alulról felúszó panel, széles
   képernyőn párbeszédablak; az időpont szöveges bevitellel adható meg.
 

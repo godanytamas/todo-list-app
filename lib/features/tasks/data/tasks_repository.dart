@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:firebase_kit/firebase_kit.dart';
 
 import '../domain/recurrence.dart';
+import '../domain/reminder.dart';
 import '../domain/subtask.dart';
 import '../domain/todo_task.dart';
 
@@ -76,6 +77,7 @@ class TasksRepository {
         tags: task.tags,
         subtasks: [for (final s in task.subtasks) s.copyWith(isDone: false)],
         recurrence: rule,
+        reminder: task.reminder,
       );
       unawaited(_col.set(nextId, next));
     } else if (!done && nextId != null) {
@@ -87,6 +89,10 @@ class TasksRepository {
       'isDone': done,
       'completedAt': done ? FirestoreConverters.serverTimestamp : null,
       'nextId': nextId,
+      'remindAt': FirestoreConverters.fromDateTime(
+        task.copyWith(isDone: done).remindAt,
+      ),
+      'reminderSent': false,
       'updatedAt': FirestoreConverters.serverTimestamp,
     });
   }
@@ -94,10 +100,42 @@ class TasksRepository {
   Future<void> updateSubtasks(String taskId, List<Subtask> subtasks) =>
       _col.update(taskId, {
         'subtasks': subtasks.map(_subtaskTo).toList(),
+        'subtaskDoneAt': FirestoreConverters.fromDateTime(
+          _lastSubtaskDone(subtasks),
+        ),
         'updatedAt': FirestoreConverters.serverTimestamp,
       });
 
+  /// Egy részfeladat kipipálása / visszavonása (pl. a listából).
+  Future<void> setSubtaskDone(TodoTask task, String subtaskId, bool done) =>
+      updateSubtasks(task.id, [
+        for (final s in task.subtasks)
+          s.id == subtaskId ? s.copyWith(isDone: done) : s,
+      ]);
+
+  /// Feladatok, amelyekben az adott időpont óta pipáltak ki részfeladatot.
+  Stream<List<TodoTask>> watchSubtasksDoneSince(DateTime since) =>
+      _col.watchAll(
+        query: (q) => q.where(
+          'subtaskDoneAt',
+          isGreaterThanOrEqualTo: FirestoreConverters.fromDateTime(since),
+        ),
+      );
+
+  static DateTime? _lastSubtaskDone(List<Subtask> subtasks) {
+    DateTime? last;
+    for (final s in subtasks) {
+      final at = s.completedAt;
+      if (s.isDone && at != null && (last == null || at.isAfter(last))) {
+        last = at;
+      }
+    }
+    return last;
+  }
+
   Future<void> delete(String id) => _col.delete(id);
+
+  Future<TodoTask?> get(String id) => _col.get(id);
 
   Future<void> deleteByList(String listId) =>
       _col.deleteWhere((q) => q.where('listId', isEqualTo: listId));
@@ -111,16 +149,25 @@ class TasksRepository {
     'isDone': t.isDone,
     'isUrgent': t.isUrgent,
     'recurrence': t.recurrence?.toMap(),
+    'reminder': t.reminder?.toMap(),
+    // A szerver (Cloud Function) ez alapján küldi a push értesítést; minden
+    // mentéskor újra élesedik.
+    'remindAt': FirestoreConverters.fromDateTime(t.remindAt),
+    'reminderSent': false,
     'dueDate': FirestoreConverters.fromDateTime(t.dueDate),
     'hasDueTime': t.hasDueTime,
     'tags': t.tags,
     'subtasks': t.subtasks.map(_subtaskTo).toList(),
+    'subtaskDoneAt': FirestoreConverters.fromDateTime(
+      _lastSubtaskDone(t.subtasks),
+    ),
   };
 
   static Map<String, dynamic> _subtaskTo(Subtask s) => {
     'id': s.id,
     'title': s.title,
     'isDone': s.isDone,
+    'completedAt': FirestoreConverters.fromDateTime(s.completedAt),
   };
 
   static TodoTask _from(String id, Map<String, dynamic> d) => TodoTask(
@@ -136,6 +183,7 @@ class TasksRepository {
         d['isUrgent'] as bool? ??
         const {'critical', 'high'}.contains(d['priority']),
     recurrence: Recurrence.fromMap(d['recurrence']),
+    reminder: Reminder.fromMap(d['reminder']),
     nextId: d['nextId'] as String?,
     dueDate: FirestoreConverters.toDateTime(d['dueDate']),
     hasDueTime: d['hasDueTime'] as bool? ?? false,
@@ -146,6 +194,7 @@ class TasksRepository {
             id: m['id'] as String? ?? '',
             title: m['title'] as String? ?? '',
             isDone: m['isDone'] as bool? ?? false,
+            completedAt: FirestoreConverters.toDateTime(m['completedAt']),
           ),
         )
         .toList(),

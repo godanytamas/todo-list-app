@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/count_badge.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/providers/firebase_providers.dart';
 import '../../profile/application/user_profile.dart';
@@ -25,6 +27,9 @@ import '../../goals/presentation/daily_goal_chip.dart';
 /// Az itt kipipált feladatok a helyükön maradnak, amíg el nem navigálsz
 /// az összesítőről.
 class HomeScreen extends ConsumerStatefulWidget {
+  /// Egy szegmensben legfeljebb ennyi feladat látszik.
+  static const maxPerSection = 5;
+
   const HomeScreen({super.key});
 
   @override
@@ -154,14 +159,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   context,
                   icon: Icons.flag_rounded,
                   title: l10n.homeUrgent,
+                  segment: 'urgent',
                   tasks: s.urgent,
                   contextOf: contextOf,
                   color: AppColors.urgent,
+                  // A szegmens már jelzi, a soron nem kell külön.
+                  showUrgent: false,
                 ),
                 ..._section(
                   context,
                   icon: Icons.bolt_rounded,
                   title: l10n.quickList,
+                  segment: 'quick',
                   tasks: s.quick,
                   contextOf: (_) => '',
                 ),
@@ -169,6 +178,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   context,
                   icon: Icons.today_rounded,
                   title: l10n.homeToday,
+                  segment: 'today',
                   tasks: s.today,
                   contextOf: contextOf,
                 ),
@@ -176,6 +186,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   context,
                   icon: Icons.upcoming_rounded,
                   title: l10n.homeUpcoming,
+                  segment: 'upcoming',
                   subtitle: l10n.homeUpcomingSubtitle(
                     HomeSections.upcomingDays,
                   ),
@@ -198,14 +209,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     BuildContext context, {
     required IconData icon,
     required String title,
+    required String segment,
     String? subtitle,
     required List<TodoTask> tasks,
     required String Function(TodoTask) contextOf,
     Color? color,
+    bool showUrgent = true,
   }) {
     final theme = Theme.of(context);
     // Az üres szekció meg sem jelenik.
     if (tasks.isEmpty) return const [];
+    // Legfeljebb 5 elem; a többi a keresésben, a szegmensre szűrve.
+    final shown = tasks.take(HomeScreen.maxPerSection).toList();
+    final hidden = tasks.length - shown.length;
     return [
       SliverPadding(
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 10),
@@ -249,18 +265,32 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       SliverPadding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         sliver: SliverList.separated(
-          itemCount: tasks.length,
+          itemCount: shown.length,
           separatorBuilder: (_, _) => const SizedBox(height: 8),
           itemBuilder: (context, i) => TaskTile(
-            key: ValueKey('$title-${tasks[i].id}'),
-            task: tasks[i],
-            contextLabel: contextOf(tasks[i]).isEmpty
+            key: ValueKey('$title-${shown[i].id}'),
+            task: shown[i],
+            contextLabel: contextOf(shown[i]).isEmpty
                 ? null
-                : contextOf(tasks[i]),
+                : contextOf(shown[i]),
             onDoneChanged: _onDoneChanged,
+            showUrgent: showUrgent,
           ),
         ),
       ),
+      if (hidden > 0)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Center(
+              child: TextButton(
+                key: Key('more-$segment'),
+                onPressed: () => context.go(AppRoutes.search(segment: segment)),
+                child: Text(context.l10n.homeMoreTasks(hidden)),
+              ),
+            ),
+          ),
+        ),
     ];
   }
 }

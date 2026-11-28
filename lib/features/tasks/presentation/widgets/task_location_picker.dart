@@ -127,6 +127,45 @@ class _TaskLocationPickerState extends ConsumerState<TaskLocationPicker> {
       ],
     ];
 
+    // A kiválasztott hely teljes útvonalként: „Projekt / mappa”.
+    final projectById = {for (final p in projects) p.id: p};
+    final listById = {for (final l in lists) l.id: l};
+    Widget selectedPath(String key) {
+      final parts = key.split('/');
+      final p = projectById[parts[0]];
+      if (p == null) {
+        return Row(
+          children: [
+            const Icon(Icons.bolt_rounded, size: 20),
+            const SizedBox(width: 10),
+            Text(l10n.taskLocationQuick),
+          ],
+        );
+      }
+      final folder = switch (parts[1]) {
+        '' || _newMarker => null,
+        _pendingMarker => l10n.taskLocationNewFolderNamed(value.newFolder!),
+        final id => listById[id]?.name,
+      };
+      return Row(
+        children: [
+          Icon(
+            folder == null ? Icons.circle : Icons.folder_rounded,
+            size: folder == null ? 12 : 18,
+            color: Color(p.colorValue),
+          ),
+          SizedBox(width: folder == null ? 14 : 10),
+          Flexible(
+            child: Text(
+              folder == null ? p.name : '${p.name} / $folder',
+              key: const Key('locationPath'),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      );
+    }
+
     final current = _key(value);
     final known = items.any((i) => i.value == current);
     return DropdownButtonFormField<String>(
@@ -134,6 +173,9 @@ class _TaskLocationPickerState extends ConsumerState<TaskLocationPicker> {
       initialValue: known ? current : '/',
       isExpanded: true,
       items: items,
+      selectedItemBuilder: (_) => [
+        for (final i in items) selectedPath(i.value!),
+      ],
       onChanged: (v) {
         if (v == null) return;
         final parts = v.split('/');

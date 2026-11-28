@@ -1,8 +1,6 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 
-/// Címkék „felhőként”: a gyakoribb címke kicsit nagyobb betűvel.
+/// Címkék „felhőként”, egységes betűmérettel (a gyakoriság nem számít).
 class TagCloud extends StatelessWidget {
   const TagCloud({
     super.key,
@@ -23,9 +21,7 @@ class TagCloud extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final maxCount = tags.fold<int>(1, (m, t) => math.max(m, t.count));
-    final base = dense ? 12.0 : 13.0;
-    final extra = dense ? 3.0 : 5.0;
+    final fontSize = dense ? 12.0 : 13.0;
 
     return Wrap(
       spacing: 6,
@@ -61,9 +57,7 @@ class TagCloud extends StatelessWidget {
                     ],
                   ),
                   style: TextStyle(
-                    fontSize:
-                        base +
-                        extra * (t.count - 1) / math.max(1, maxCount - 1),
+                    fontSize: fontSize,
                     fontWeight: FontWeight.w500,
                     color: scheme.onSurface,
                   ),

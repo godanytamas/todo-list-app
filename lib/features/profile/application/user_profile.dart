@@ -9,15 +9,30 @@ import '../../../core/utils/names.dart';
 /// A felhasználó neve külön vezeték- és keresztnévként. A `users/{uid}`
 /// dokumentumban tároljuk, így minden eszközön ugyanaz.
 class UserProfile {
-  const UserProfile({this.firstName = '', this.lastName = ''});
+  const UserProfile({
+    this.firstName = '',
+    this.lastName = '',
+    this.dailyGoal = defaultDailyGoal,
+  });
 
   factory UserProfile.fromMap(Map<String, dynamic>? d) => UserProfile(
     firstName: (d?['firstName'] as String? ?? '').trim(),
     lastName: (d?['lastName'] as String? ?? '').trim(),
+    dailyGoal: ((d?['dailyGoal'] as num?)?.toInt() ?? defaultDailyGoal).clamp(
+      minDailyGoal,
+      maxDailyGoal,
+    ),
   );
+
+  static const defaultDailyGoal = 5;
+  static const minDailyGoal = 1;
+  static const maxDailyGoal = 50;
 
   final String firstName;
   final String lastName;
+
+  /// Napi cél: ennyi feladatot / részfeladatot szeretnénk naponta elvégezni.
+  final int dailyGoal;
 
   bool get isEmpty => firstName.isEmpty && lastName.isEmpty;
 
@@ -53,6 +68,10 @@ class UserProfileRepository {
     });
     await _auth.updateDisplayName(p.fullName('en'));
   }
+
+  Future<void> setDailyGoal(int goal) => _store.mergeProfile({
+    'dailyGoal': goal.clamp(UserProfile.minDailyGoal, UserProfile.maxDailyGoal),
+  });
 }
 
 final userProfileRepositoryProvider = Provider<UserProfileRepository>(

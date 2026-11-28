@@ -10,6 +10,8 @@ import '../../../core/widgets/dialogs.dart';
 import '../../auth/application/auth_messages.dart';
 import '../../auth/application/validators.dart';
 import '../../auth/presentation/widgets/auth_layout.dart';
+import '../../notifications/application/notifications_providers.dart';
+import '../../notifications/application/push_service.dart';
 import '../application/user_profile.dart';
 import 'name_fields.dart';
 
@@ -124,7 +126,13 @@ class ProfileView extends ConsumerWidget {
                         message: l10n.profileSignOutConfirm,
                         confirmLabel: l10n.profileSignOut,
                       );
-                      if (ok) await auth.signOut();
+                      if (ok) {
+                        // Ez az eszköz ne kapjon több értesítést.
+                        await PushService.instance.stop(
+                          ref.read(notificationsRepositoryProvider),
+                        );
+                        await auth.signOut();
+                      }
                     },
                   ),
                 ),

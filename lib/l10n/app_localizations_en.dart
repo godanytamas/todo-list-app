@@ -713,4 +713,121 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get timeInvalid => 'Enter a valid time (00:00–23:59).';
+
+  @override
+  String get settingsGoals => 'Daily goal';
+
+  @override
+  String get goalDailyTitle => 'Tasks per day';
+
+  @override
+  String get goalDailyHint =>
+      'Completed tasks and subtasks both count. Shown in the top-right corner.';
+
+  @override
+  String get searchDue => 'Due';
+
+  @override
+  String get searchDueAny => 'Any time';
+
+  @override
+  String get searchDueToday => 'Today and overdue';
+
+  @override
+  String get searchDueUpcoming => 'Next 7 days';
+
+  @override
+  String homeMoreTasks(int count) {
+    return 'More tasks ($count)';
+  }
+
+  @override
+  String get commonExpand => 'Show subtasks';
+
+  @override
+  String get commonCollapse => 'Hide subtasks';
+
+  @override
+  String get reminderTitle => 'Reminder';
+
+  @override
+  String get reminderNone => 'No reminder';
+
+  @override
+  String get reminderAtTime => 'At due time';
+
+  @override
+  String reminderMinutesBefore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutes before',
+      one: '1 minute before',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reminderHoursBefore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours before',
+      one: '1 hour before',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reminderDaysBefore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days before',
+      one: '1 day before',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reminderCustom => 'Custom…';
+
+  @override
+  String get reminderNeedsDue => 'Set a due date for a reminder';
+
+  @override
+  String get reminderUnitMinutes => 'minutes before';
+
+  @override
+  String get reminderUnitHours => 'hours before';
+
+  @override
+  String get reminderUnitDays => 'days before';
+
+  @override
+  String get navNotifications => 'Notifications';
+
+  @override
+  String get notificationsEmpty => 'No notifications yet.';
+
+  @override
+  String get notificationsMarkAllRead => 'Mark all as read';
+
+  @override
+  String get notificationsDisabled =>
+      'Notifications are turned off for this device. Allow them in the system settings.';
+
+  @override
+  String get notificationsEnable => 'Turn on notifications';
+
+  @override
+  String pushSetupFailed(String reason) {
+    return 'Push notifications aren\'t set up on this device: $reason';
+  }
+
+  @override
+  String get commonRetry => 'Retry';
+
+  @override
+  String get commonOpen => 'Open';
 }

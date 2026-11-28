@@ -11,10 +11,12 @@ import '../../../projects/application/projects_providers.dart';
 import '../../application/tasks_providers.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/recurrence.dart';
+import '../../domain/reminder.dart';
 import '../../domain/subtask.dart';
 import '../../domain/tag.dart';
 import '../../domain/todo_task.dart';
 import 'recurrence_picker.dart';
+import 'reminder_picker.dart';
 import 'notes_editor.dart';
 import 'tag_input.dart';
 import 'task_location_picker.dart';
@@ -75,11 +77,13 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
 
   late bool _urgent = widget.initial?.isUrgent ?? false;
   late Recurrence? _recurrence = widget.initial?.recurrence;
+  late Reminder? _reminder = widget.initial?.reminder;
   late DateTime? _due = widget.initial?.dueDate;
   late bool _hasTime = widget.initial?.hasDueTime ?? false;
   late List<String> _tags = [...?widget.initial?.tags];
   late List<Subtask> _subtasks = [...?widget.initial?.subtasks];
   late bool _isDone = widget.initial?.isDone ?? false;
+  bool _titleError = false;
 
   bool get _isNew => widget.initial == null;
 
@@ -165,7 +169,8 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
   void _save() {
     final title = _title.text.trim();
     if (title.isEmpty) {
-      showSnack(context, context.l10n.taskTitleRequired);
+      // Hiba a mezőnél (piros keret és szöveg), nem a lap mögötti értesítés.
+      setState(() => _titleError = true);
       return;
     }
     final repo = ref.read(tasksRepositoryProvider);
@@ -201,6 +206,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
       isDone: _isDone,
       isUrgent: _urgent,
       recurrence: () => _recurrence,
+      reminder: () => _due == null ? null : _reminder,
       dueDate: () => _due,
       hasDueTime: _due != null && _hasTime,
       tags: _tags,
@@ -263,6 +269,10 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     final savedTags = ref.watch(tagsProvider).value ?? const <Tag>[];
     final done = _subtasks.where((s) => s.isDone).length;
     final l10n = context.l10n;
+    final errorBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: scheme.error, width: 1.5),
+    );
 
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -300,18 +310,78 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
               children: [
                 TextField(
+                  key: const Key('taskTitleField'),
                   controller: _title,
                   autofocus: _isNew,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: InputDecoration(hintText: l10n.taskTitleHint),
+                  onChanged: (_) {
+                    if (_titleError) setState(() => _titleError = false);
+                  },
+                  decoration: InputDecoration(
+                    hintText: l10n.taskTitleHint,
+                    errorText: _titleError ? l10n.taskTitleRequired : null,
+                    errorBorder: errorBorder,
+                    focusedErrorBorder: errorBorder,
+                  ),
                   style: theme.textTheme.titleMedium,
                 ),
                 const SizedBox(height: 12),
                 NotesEditor(controller: _notes),
-                _Section(title: l10n.taskLocation),
-                TaskLocationPicker(
-                  value: _location,
-                  onChanged: (v) => setState(() => _location = v),
+                _Section(
+                  title: _subtasks.isEmpty
+                      ? l10n.taskSubtasks
+                      : l10n.taskSubtasksProgress(
+                          done,
+                          _subtasks.length,
+                          (done / _subtasks.length * 100).round(),
+                        ),
+                ),
+                for (final s in _subtasks)
+                  Row(
+                    children: [
+                      Checkbox(
+                        value: s.isDone,
+                        onChanged: (v) => setState(() {
+                          _subtasks = [
+                            for (final x in _subtasks)
+                              x.id == s.id ? x.copyWith(isDone: v ?? false) : x,
+                          ];
+                        }),
+                      ),
+                      Expanded(
+                        child: Text(
+                          s.title,
+                          style: TextStyle(
+                            decoration: s.isDone
+                                ? TextDecoration.lineThrough
+                                : null,
+                            color: s.isDone ? scheme.onSurfaceVariant : null,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: l10n.commonRemove,
+                        icon: const Icon(Icons.close, size: 18),
+                        onPressed: () => setState(() {
+                          _subtasks = _subtasks
+                              .where((x) => x.id != s.id)
+                              .toList();
+                        }),
+                      ),
+                    ],
+                  ),
+                TextField(
+                  controller: _newSubtask,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(
+                    hintText: l10n.taskNewSubtask,
+                    prefixIcon: const Icon(Icons.add),
+                    suffixIcon: IconButton(
+                      icon: const Icon(Icons.keyboard_return),
+                      onPressed: _addSubtask,
+                    ),
+                  ),
+                  onSubmitted: (_) => _addSubtask(),
                 ),
                 const SizedBox(height: 16),
                 // Csak maga a kapcsoló kattintható, a sor nem.
@@ -401,6 +471,11 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                             })
                           : null,
                     ),
+                    ReminderPicker(
+                      value: _reminder,
+                      enabled: _due != null,
+                      onChanged: (r) => setState(() => _reminder = r),
+                    ),
                   ],
                 ),
                 _Section(title: l10n.taskRecurrence),
@@ -415,61 +490,10 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                   saved: savedTags.map((t) => t.name).toList(),
                   onChanged: (tags) => setState(() => _tags = tags),
                 ),
-                _Section(
-                  title: _subtasks.isEmpty
-                      ? l10n.taskSubtasks
-                      : l10n.taskSubtasksProgress(
-                          done,
-                          _subtasks.length,
-                          (done / _subtasks.length * 100).round(),
-                        ),
-                ),
-                for (final s in _subtasks)
-                  Row(
-                    children: [
-                      Checkbox(
-                        value: s.isDone,
-                        onChanged: (v) => setState(() {
-                          _subtasks = [
-                            for (final x in _subtasks)
-                              x.id == s.id ? x.copyWith(isDone: v ?? false) : x,
-                          ];
-                        }),
-                      ),
-                      Expanded(
-                        child: Text(
-                          s.title,
-                          style: TextStyle(
-                            decoration: s.isDone
-                                ? TextDecoration.lineThrough
-                                : null,
-                            color: s.isDone ? scheme.onSurfaceVariant : null,
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: l10n.commonRemove,
-                        icon: const Icon(Icons.close, size: 18),
-                        onPressed: () => setState(() {
-                          _subtasks = _subtasks
-                              .where((x) => x.id != s.id)
-                              .toList();
-                        }),
-                      ),
-                    ],
-                  ),
-                TextField(
-                  controller: _newSubtask,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: InputDecoration(
-                    hintText: l10n.taskNewSubtask,
-                    prefixIcon: const Icon(Icons.add),
-                    suffixIcon: IconButton(
-                      icon: const Icon(Icons.keyboard_return),
-                      onPressed: _addSubtask,
-                    ),
-                  ),
-                  onSubmitted: (_) => _addSubtask(),
+                _Section(title: l10n.taskLocation),
+                TaskLocationPicker(
+                  value: _location,
+                  onChanged: (v) => setState(() => _location = v),
                 ),
                 if (!_isNew) ...[
                   const SizedBox(height: 24),

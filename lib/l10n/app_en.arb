@@ -366,5 +366,69 @@
       }
     }
   },
-  "timeInvalid": "Enter a valid time (00:00–23:59)."
+  "timeInvalid": "Enter a valid time (00:00–23:59).",
+  "settingsGoals": "Daily goal",
+  "goalDailyTitle": "Tasks per day",
+  "goalDailyHint": "Completed tasks and subtasks both count. Shown in the top-right corner.",
+  "searchDue": "Due",
+  "searchDueAny": "Any time",
+  "searchDueToday": "Today and overdue",
+  "searchDueUpcoming": "Next 7 days",
+  "homeMoreTasks": "More tasks ({count})",
+  "@homeMoreTasks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "commonExpand": "Show subtasks",
+  "commonCollapse": "Hide subtasks",
+  "reminderTitle": "Reminder",
+  "reminderNone": "No reminder",
+  "reminderAtTime": "At due time",
+  "reminderMinutesBefore": "{count, plural, =1{1 minute before} other{{count} minutes before}}",
+  "@reminderMinutesBefore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reminderHoursBefore": "{count, plural, =1{1 hour before} other{{count} hours before}}",
+  "@reminderHoursBefore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reminderDaysBefore": "{count, plural, =1{1 day before} other{{count} days before}}",
+  "@reminderDaysBefore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reminderCustom": "Custom…",
+  "reminderNeedsDue": "Set a due date for a reminder",
+  "reminderUnitMinutes": "minutes before",
+  "reminderUnitHours": "hours before",
+  "reminderUnitDays": "days before",
+  "navNotifications": "Notifications",
+  "notificationsEmpty": "No notifications yet.",
+  "notificationsMarkAllRead": "Mark all as read",
+  "notificationsDisabled": "Notifications are turned off for this device. Allow them in the system settings.",
+  "notificationsEnable": "Turn on notifications",
+  "pushSetupFailed": "Push notifications aren't set up on this device: {reason}",
+  "@pushSetupFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "commonRetry": "Retry",
+  "commonOpen": "Open"
 }

@@ -1,4 +1,5 @@
 import 'recurrence.dart';
+import 'reminder.dart';
 import 'subtask.dart';
 
 /// Feladat vagy emlékeztető.
@@ -17,6 +18,7 @@ class TodoTask {
     this.isDone = false,
     this.isUrgent = false,
     this.recurrence,
+    this.reminder,
     this.nextId,
     this.dueDate,
     this.hasDueTime = false,
@@ -52,6 +54,18 @@ class TodoTask {
   final String? nextId;
 
   bool get isRecurring => recurrence != null;
+
+  /// Értesítés a határidő előtt (csak határidővel együtt érvényes).
+  final Reminder? reminder;
+
+  /// Mikor kell értesíteni, vagy null (nincs emlékeztető, nincs határidő,
+  /// vagy már elvégezve).
+  DateTime? get remindAt {
+    final due = dueDate;
+    final r = reminder;
+    if (isDone || due == null || r == null) return null;
+    return r.remindAt(due, hasTime: hasDueTime);
+  }
 
   /// Határidő / emlékeztető időpontja.
   final DateTime? dueDate;
@@ -91,6 +105,7 @@ class TodoTask {
     bool? isDone,
     bool? isUrgent,
     Recurrence? Function()? recurrence,
+    Reminder? Function()? reminder,
     String? Function()? nextId,
     DateTime? Function()? dueDate,
     bool? hasDueTime,
@@ -107,6 +122,7 @@ class TodoTask {
     isDone: isDone ?? this.isDone,
     isUrgent: isUrgent ?? this.isUrgent,
     recurrence: recurrence != null ? recurrence() : this.recurrence,
+    reminder: reminder != null ? reminder() : this.reminder,
     nextId: nextId != null ? nextId() : this.nextId,
     dueDate: dueDate != null ? dueDate() : this.dueDate,
     hasDueTime: hasDueTime ?? this.hasDueTime,
