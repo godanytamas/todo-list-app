@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_theme.dart';
+
 import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/breakpoints.dart';
 import '../../../core/router/app_router.dart';
@@ -45,6 +47,10 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
           if (Breakpoints.isWide(context))
             FilterChip(
               label: Text(l10n.projectsArchivedFilter),
+              labelStyle: TextStyle(
+                color: AppTheme.chipForeground(context, _showArchived),
+              ),
+              checkmarkColor: AppTheme.chipForeground(context, _showArchived),
               selected: _showArchived,
               onSelected: (v) => setState(() => _showArchived = v),
             )
@@ -87,7 +93,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: columns,
-                  mainAxisExtent: 80,
+                  mainAxisExtent: 96,
                   crossAxisSpacing: 12,
                   mainAxisSpacing: 12,
                 ),

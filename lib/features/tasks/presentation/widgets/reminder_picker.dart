@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_theme.dart';
+
 import '../../../../core/l10n/l10n.dart';
 import '../../domain/reminder.dart';
 
@@ -67,6 +69,10 @@ class ReminderPicker extends StatelessWidget {
                 ? Icons.notifications_off_outlined
                 : Icons.notifications_active_outlined,
             size: 18,
+            color: AppTheme.chipForeground(context, enabled && value != null),
+          ),
+          labelStyle: TextStyle(
+            color: AppTheme.chipForeground(context, enabled && value != null),
           ),
           label: Text(
             enabled

@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_theme.dart';
+
 import '../../../core/l10n/l10n.dart';
 import '../../../core/utils/date_utils.dart';
 import '../../../core/widgets/async_value_view.dart';
@@ -122,7 +124,7 @@ class _PushStatusBanner extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
           decoration: BoxDecoration(
             color: scheme.errorContainer,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppTheme.cardRadius),
           ),
           child: Row(
             children: [

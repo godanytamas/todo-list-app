@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_theme.dart';
+
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../../../../core/widgets/adaptive_pickers.dart';
@@ -273,7 +275,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     final done = _subtasks.where((s) => s.isDone).length;
     final l10n = context.l10n;
     final errorBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(AppTheme.controlRadius),
       borderSide: BorderSide(color: scheme.error, width: 1.5),
     );
 
@@ -441,7 +443,18 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                     ],
                     InputChip(
                       key: const Key('dueDateChip'),
-                      avatar: const Icon(Icons.event_outlined, size: 18),
+                      avatar: Icon(
+                        Icons.event_outlined,
+                        size: 18,
+                        color: AppTheme.chipForeground(context, _due != null),
+                      ),
+                      labelStyle: TextStyle(
+                        color: AppTheme.chipForeground(context, _due != null),
+                      ),
+                      deleteIconColor: AppTheme.chipForeground(
+                        context,
+                        _due != null,
+                      ),
                       label: Text(
                         _due == null
                             ? l10n.taskDate
@@ -458,7 +471,24 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                             }),
                     ),
                     InputChip(
-                      avatar: const Icon(Icons.schedule, size: 18),
+                      avatar: Icon(
+                        Icons.schedule,
+                        size: 18,
+                        color: AppTheme.chipForeground(
+                          context,
+                          _hasTime && _due != null,
+                        ),
+                      ),
+                      labelStyle: TextStyle(
+                        color: AppTheme.chipForeground(
+                          context,
+                          _hasTime && _due != null,
+                        ),
+                      ),
+                      deleteIconColor: AppTheme.chipForeground(
+                        context,
+                        _hasTime && _due != null,
+                      ),
                       label: Text(
                         _hasTime && _due != null
                             ? TimeOfDay.fromDateTime(_due!).format(context)

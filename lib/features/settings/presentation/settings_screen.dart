@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_theme.dart';
+
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/breakpoints.dart';
@@ -105,12 +107,13 @@ class SettingsScreen extends StatelessWidget {
                             titleTextStyle: theme.textTheme.bodyMedium,
                             minTileHeight: 44,
                             selected: s == current,
-                            selectedTileColor:
-                                theme.colorScheme.secondaryContainer,
-                            selectedColor:
-                                theme.colorScheme.onSecondaryContainer,
+                            // Mint az oldalmenüben: teli brand „pirula”.
+                            selectedTileColor: theme.colorScheme.primary,
+                            selectedColor: theme.colorScheme.onPrimary,
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(
+                                AppTheme.controlRadius,
+                              ),
                             ),
                             onTap: () => context.go(s.route),
                           ),

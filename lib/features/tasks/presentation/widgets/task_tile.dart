@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/blob_decoration.dart';
+
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../../application/tasks_providers.dart';
@@ -21,12 +24,17 @@ class TaskTile extends ConsumerStatefulWidget {
     this.onDoneChanged,
     this.showUrgent = true,
     this.showCompletedAt = false,
+    this.featuredColor,
   });
 
   final TodoTask task;
 
   /// A sürgős jelölés a soron (a sürgős szegmensben felesleges).
   final bool showUrgent;
+
+  /// Kiemelt kártya: teli háttérszín díszítő folttal, fehér szöveggel
+  /// (az összesítő legelső, legsürgősebb feladata).
+  final Color? featuredColor;
 
   /// A lezárás ideje a soron (a lezárt feladatok listájában).
   final bool showCompletedAt;
@@ -53,7 +61,21 @@ class _TaskTileState extends ConsumerState<TaskTile> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final featured = widget.featuredColor;
+    final baseTheme = Theme.of(context);
+    // Kiemelt kártyán minden szín a teli háttérhez igazodik.
+    final theme = featured == null
+        ? baseTheme
+        : baseTheme.copyWith(
+            colorScheme: baseTheme.colorScheme.copyWith(
+              onSurface: onColor(featured),
+              onSurfaceVariant: onColor(featured).withValues(alpha: 0.8),
+              primary: onColor(featured),
+              error: AppColors.sun,
+              outline: onColor(featured),
+            ),
+            iconTheme: IconThemeData(color: onColor(featured)),
+          );
     final scheme = theme.colorScheme;
     final progress = task.subtaskProgress;
     final overdue = task.isOverdue(DateTime.now());
@@ -74,7 +96,7 @@ class _TaskTileState extends ConsumerState<TaskTile> {
         _Meta(
           icon: Icons.flag_rounded,
           text: l10n.taskUrgent,
-          color: AppColors.urgent,
+          color: featured == null ? AppColors.urgent : AppColors.sun,
         ),
       if (task.dueDate != null)
         _Meta(
@@ -106,7 +128,8 @@ class _TaskTileState extends ConsumerState<TaskTile> {
         _Meta(icon: Icons.sell_outlined, text: tag, color: scheme.primary),
     ];
 
-    return Card(
+    final card = Card(
+      color: featured == null ? null : Colors.transparent,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => showTaskEditor(
@@ -125,7 +148,9 @@ class _TaskTileState extends ConsumerState<TaskTile> {
                 value: task.isDone,
                 shape: const CircleBorder(),
                 side: BorderSide(
-                  color: task.isUrgent ? AppColors.urgent : scheme.outline,
+                  color: task.isUrgent && featured == null
+                      ? AppColors.urgent
+                      : scheme.outline,
                   width: 2,
                 ),
                 onChanged: (v) {
@@ -150,7 +175,9 @@ class _TaskTileState extends ConsumerState<TaskTile> {
                           decoration: task.isDone
                               ? TextDecoration.lineThrough
                               : null,
-                          color: task.isDone ? muted : null,
+                          color: task.isDone
+                              ? muted
+                              : (featured == null ? null : scheme.onSurface),
                         ),
                       ),
                       if (contextLabel != null) ...[
@@ -212,6 +239,36 @@ class _TaskTileState extends ConsumerState<TaskTile> {
             ],
           ),
         ),
+      ),
+    );
+    if (featured == null) return card;
+    return Theme(
+      data: theme,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+              child: ColoredBox(color: featured),
+            ),
+          ),
+          Positioned.fill(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+              child: Stack(
+                children: [
+                  BlobDecoration(
+                    color: Colors.black.withValues(alpha: 0.14),
+                    secondary: Colors.white.withValues(alpha: 0.22),
+                    seed: 5,
+                    scale: 1.6,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          card,
+        ],
       ),
     );
   }

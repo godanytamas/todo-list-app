@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_theme.dart';
+
 import '../../../../core/l10n/l10n.dart';
 
 /// „Lezárt feladatok” szekció a lista alján: alapból csukva, lenyitható.
@@ -32,7 +34,7 @@ class _CompletedSectionState extends State<CompletedSection> {
       children: [
         const Divider(),
         InkWell(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppTheme.controlRadius),
           onTap: enabled ? () => setState(() => _expanded = !_expanded) : null,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),

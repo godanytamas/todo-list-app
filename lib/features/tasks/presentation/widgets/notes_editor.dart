@@ -2,6 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter_quill/flutter_quill.dart' as quill;
 import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/theme/app_theme.dart';
+
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/l10n/l10n.dart';
@@ -93,7 +96,7 @@ class _NotesEditorState extends State<NotesEditor> {
     return Container(
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppTheme.controlRadius),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(

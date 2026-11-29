@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_theme.dart';
+
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_colors.dart';
 import '../application/daily_goal_providers.dart';
@@ -38,11 +40,10 @@ class DailyGoalChip extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final scheme = Theme.of(context).colorScheme;
     final done = ref.watch(completedTodayProvider).value ?? 0;
     final dailyGoal = ref.watch(dailyGoalProvider);
     final reached = done >= dailyGoal;
-    final color = reached ? _reachedColor : scheme.primary;
+    final color = reached ? _reachedColor : AppColors.accent;
     final l10n = context.l10n;
 
     return Tooltip(
@@ -56,7 +57,7 @@ class DailyGoalChip extends ConsumerWidget {
           padding: const EdgeInsets.only(left: 6, right: 12),
           decoration: BoxDecoration(
             color: color.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppTheme.controlRadius),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,

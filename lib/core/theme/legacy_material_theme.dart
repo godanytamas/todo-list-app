@@ -48,6 +48,7 @@ abstract final class LegacyMaterialTheme {
       useMaterial3: true,
       colorScheme: scheme,
       visualDensity: fm.VisualDensity.standard,
+      fontFamily: theme.textTheme.bodyMedium?.fontFamily,
     );
   }
 }

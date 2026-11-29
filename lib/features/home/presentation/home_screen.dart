@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_theme.dart';
+
 import '../../../core/widgets/count_badge.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
@@ -96,17 +98,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ].whereType<String>().join(' · ');
 
     final menu = shellMenuButton(context);
+    final date = toBeginningOfSentenceCase(DateFormat.MMMMEEEEd().format(now));
     return Scaffold(
-      // A köszöntés a fejlécben, egy sorban a napi cél jelzővel.
+      // A köszöntés és alatta a dátum a fejlécben (nem gördül el), egy
+      // sorban a napi cél jelzővel.
       appBar: AppBar(
         leading: menu,
         automaticallyImplyLeading: false,
+        toolbarHeight: 76,
         titleSpacing: menu == null ? 20 : 0,
-        title: Text(
-          name == null || name.isEmpty
-              ? l10n.homeGreeting(_greeting(now, l10n))
-              : l10n.homeGreetingNamed(_greeting(now, l10n), name),
-          overflow: TextOverflow.ellipsis,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              name == null || name.isEmpty
+                  ? l10n.homeGreeting(_greeting(now, l10n))
+                  : l10n.homeGreetingNamed(_greeting(now, l10n), name),
+              overflow: TextOverflow.ellipsis,
+            ),
+            Text(
+              date,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
         ),
         actions: appBarActions(),
       ),
@@ -126,24 +144,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 s.urgent.isEmpty;
             return CustomScrollView(
               slivers: [
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                const SliverPadding(
+                  padding: EdgeInsets.fromLTRB(20, 8, 20, 8),
                   sliver: SliverToBoxAdapter(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          toBeginningOfSentenceCase(
-                            DateFormat.MMMMEEEEd().format(now),
-                          ),
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        const QuickAddField(projectId: '', listId: ''),
-                      ],
-                    ),
+                    child: QuickAddField(projectId: '', listId: ''),
                   ),
                 ),
                 if (allClear)
@@ -224,34 +228,44 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final hidden = tasks.length - shown.length;
     return [
       SliverPadding(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 10),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
         sliver: SliverToBoxAdapter(
           child: Row(
             children: [
-              Icon(icon, size: 20, color: color ?? theme.colorScheme.primary),
-              const SizedBox(width: 8),
+              // Színes, lekerekített ikon a szekció címe előtt.
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: (color ?? theme.colorScheme.primary).withValues(
+                    alpha: 0.12,
+                  ),
+                  borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+                ),
+                child: Icon(
+                  icon,
+                  size: 22,
+                  color: color ?? theme.colorScheme.primary,
+                ),
+              ),
+              const SizedBox(width: 12),
               Expanded(
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Flexible(
-                      child: Text(
-                        title,
-                        style: theme.textTheme.titleMedium,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                    Text(
+                      title,
+                      style: theme.textTheme.titleLarge?.copyWith(fontSize: 21),
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    if (subtitle != null) ...[
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          subtitle,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
+                    if (subtitle != null)
+                      Text(
+                        subtitle,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
-                    ],
                   ],
                 ),
               ),

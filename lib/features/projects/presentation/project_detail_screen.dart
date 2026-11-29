@@ -4,6 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_theme.dart';
+
+import '../../../core/widgets/blob_decoration.dart';
+
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/breakpoints.dart';
@@ -85,17 +89,17 @@ class ProjectDetailScreen extends ConsumerWidget {
     final folderId = folder?.id ?? '';
 
     Widget heading(String text, {IconData? icon}) => Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 10),
+      padding: const EdgeInsets.only(top: 12, bottom: 12),
       child: Row(
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 18, color: color),
-            const SizedBox(width: 8),
+            Icon(icon, size: 22, color: color),
+            const SizedBox(width: 10),
           ],
           Flexible(
             child: Text(
               text,
-              style: theme.textTheme.titleSmall,
+              style: theme.textTheme.titleLarge?.copyWith(fontSize: 21),
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -283,77 +287,114 @@ class _FolderCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
+    final base = Theme.of(context);
+    // A megnyitott mappa teli, a projekt színével, díszítő folttal.
+    final fg = selected ? onColor(color) : null;
+    final theme = fg == null
+        ? base
+        : base.copyWith(
+            colorScheme: base.colorScheme.copyWith(
+              onSurface: fg,
+              onSurfaceVariant: fg.withValues(alpha: 0.8),
+            ),
+            iconTheme: IconThemeData(color: fg),
+            textTheme: base.textTheme.apply(bodyColor: fg, displayColor: fg),
+          );
     return SizedBox(
       width: _folderWidth,
       height: _folderHeight,
-      child: Card(
-        margin: EdgeInsets.zero,
-        clipBehavior: Clip.antiAlias,
-        color: selected ? color.withValues(alpha: 0.14) : null,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: selected
-              ? BorderSide(color: color, width: 1.5)
-              : BorderSide.none,
-        ),
-        child: InkWell(
-          // A kiválasztott mappára újra kattintva vissza a projekthez.
-          onTap: () => context.go(
-            selected
-                ? AppRoutes.project(list.projectId)
-                : AppRoutes.list(list.projectId, list.id),
+      child: Theme(
+        data: theme,
+        child: Card(
+          margin: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias,
+          // Nem kiválasztva ugyanez a stílus, halványan.
+          color: selected
+              ? color
+              : Color.alphaBlend(
+                  color.withValues(alpha: 0.14),
+                  base.colorScheme.surfaceContainerLowest,
+                ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppTheme.cardRadius),
           ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 2, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      selected
-                          ? Icons.folder_open_rounded
-                          : Icons.folder_rounded,
-                      color: color,
-                      size: 28,
-                    ),
-                    const Spacer(),
-                    PopupMenuButton<String>(
-                      iconSize: 20,
-                      onSelected: (v) => v == 'rename'
-                          ? _rename(context, ref)
-                          : _delete(context, ref),
-                      itemBuilder: (_) => [
-                        PopupMenuItem(
-                          value: 'rename',
-                          child: Text(context.l10n.commonRename),
-                        ),
-                        PopupMenuItem(
-                          value: 'delete',
-                          child: Text(context.l10n.commonDelete),
-                        ),
-                      ],
-                    ),
-                  ],
+          child: Stack(
+            children: [
+              BlobDecoration(
+                color: selected
+                    ? Colors.black.withValues(alpha: 0.12)
+                    : color.withValues(alpha: 0.12),
+                secondary: selected
+                    ? Colors.white.withValues(alpha: 0.25)
+                    : color.withValues(alpha: 0.18),
+                seed: list.name.hashCode,
+                scale: 1.3,
+              ),
+              InkWell(
+                // A kiválasztott mappára újra kattintva vissza a projekthez.
+                onTap: () => context.go(
+                  selected
+                      ? AppRoutes.project(list.projectId)
+                      : AppRoutes.list(list.projectId, list.id),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  list.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleSmall,
-                ),
-                Text(
-                  context.l10n.projectOpenTasks(openCount),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 10, 2, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            selected
+                                ? Icons.folder_open_rounded
+                                : Icons.folder_rounded,
+                            color: fg ?? color,
+                            size: 28,
+                          ),
+                          const Spacer(),
+                          Theme(
+                            // A menü a normál témát kapja (a kártya fehér szövege nélkül).
+                            data: base,
+                            child: PopupMenuButton<String>(
+                              iconColor: fg,
+                              iconSize: 20,
+                              onSelected: (v) => v == 'rename'
+                                  ? _rename(context, ref)
+                                  : _delete(context, ref),
+                              itemBuilder: (_) => [
+                                PopupMenuItem(
+                                  value: 'rename',
+                                  child: Text(context.l10n.commonRename),
+                                ),
+                                PopupMenuItem(
+                                  value: 'delete',
+                                  child: Text(context.l10n.commonDelete),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        list.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall,
+                      ),
+                      Text(
+                        context.l10n.projectOpenTasks(openCount),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

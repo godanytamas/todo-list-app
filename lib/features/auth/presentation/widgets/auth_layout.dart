@@ -1,6 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_theme.dart';
+
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/blob_decoration.dart';
+
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/settings/app_preferences.dart';
 import '../../../../core/widgets/app_logo.dart';
@@ -25,6 +30,19 @@ class AuthLayout extends StatelessWidget {
       body: SafeArea(
         child: Stack(
           children: [
+            // Lágy díszítő foltok a sarkokban.
+            BlobDecoration(
+              color: AppColors.sky.withValues(alpha: 0.16),
+              seed: 2,
+              alignment: const Alignment(1.15, -1.1),
+              scale: 0.8,
+            ),
+            BlobDecoration(
+              color: AppColors.sun.withValues(alpha: 0.22),
+              seed: 9,
+              alignment: const Alignment(-1.2, 1.1),
+              scale: 0.6,
+            ),
             Center(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(24),
@@ -38,9 +56,7 @@ class AuthLayout extends StatelessWidget {
                       Text(
                         title,
                         textAlign: TextAlign.center,
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: theme.textTheme.headlineMedium,
                       ),
                       if (subtitle != null) ...[
                         const SizedBox(height: 8),
@@ -125,7 +141,7 @@ class ErrorText extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: scheme.errorContainer,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
       ),
       child: Text(message!, style: TextStyle(color: scheme.onErrorContainer)),
     );

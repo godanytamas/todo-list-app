@@ -1,6 +1,8 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_theme.dart';
+
 import '../../../../core/l10n/l10n.dart';
 import '../../domain/recurrence.dart';
 
@@ -128,6 +130,12 @@ class RecurrencePicker extends StatelessWidget {
                 for (var d = 1; d <= 7; d++)
                   FilterChip(
                     label: Text(RecurrenceText.weekdayShort(d)),
+                    labelStyle: TextStyle(
+                      color: AppTheme.chipForeground(
+                        context,
+                        r.weekdays.contains(d),
+                      ),
+                    ),
                     showCheckmark: false,
                     selected: r.weekdays.contains(d),
                     onSelected: (on) {

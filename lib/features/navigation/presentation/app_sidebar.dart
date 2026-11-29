@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_theme.dart';
+
 import '../../../core/widgets/count_badge.dart';
 import '../../notifications/application/notifications_providers.dart';
 import '../../../core/l10n/l10n.dart';
@@ -267,14 +269,15 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final fg = selected ? scheme.onSecondaryContainer : scheme.onSurface;
+    // A kiválasztott elem teli, brand színű kiemelés.
+    final fg = selected ? scheme.onPrimary : scheme.onSurface;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 1),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
       child: Material(
-        color: selected ? scheme.secondaryContainer : Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
+        color: selected ? scheme.primary : Colors.transparent,
+        borderRadius: BorderRadius.circular(AppTheme.controlRadius),
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppTheme.controlRadius),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -297,7 +300,19 @@ class _NavItem extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+                if (trailing != null) ...[
+                  const SizedBox(width: 8),
+                  // A jelvény a teli háttéren is olvasható maradjon.
+                  if (selected)
+                    Theme(
+                      data: Theme.of(context).copyWith(
+                        colorScheme: scheme.copyWith(primary: scheme.onPrimary),
+                      ),
+                      child: trailing!,
+                    )
+                  else
+                    trailing!,
+                ],
               ],
             ),
           ),

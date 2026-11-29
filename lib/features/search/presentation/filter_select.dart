@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_theme.dart';
+
 import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/breakpoints.dart';
 
@@ -248,7 +250,9 @@ class _SelectButton extends StatelessWidget {
           color: active ? scheme.secondaryContainer : scheme.outlineVariant,
         ),
         padding: const EdgeInsets.only(left: 12, right: 8),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+        ),
       ),
       onPressed: onPressed,
       icon: Icon(icon, size: 18),
