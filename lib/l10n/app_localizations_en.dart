@@ -811,6 +811,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationsEmpty => 'No notifications yet.';
 
   @override
+  String get notificationsTaskMissing => 'This task no longer exists.';
+
+  @override
   String get notificationsMarkAllRead => 'Mark all as read';
 
   @override
@@ -830,4 +833,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get commonOpen => 'Open';
+
+  @override
+  String taskCompletedAt(String when) {
+    return 'Completed: $when';
+  }
+
+  @override
+  String get notificationsMarkUnread => 'Mark as unread';
+
+  @override
+  String get notificationsMarkRead => 'Mark as read';
+
+  @override
+  String get settingsNotifications => 'Notifications';
+
+  @override
+  String get pushToggleTitle => 'Push notifications on this device';
+
+  @override
+  String get pushToggleHint =>
+      'When off, this device gets no push messages. Reminders still appear in the Notifications list.';
 }

@@ -972,12 +972,11 @@ void main() {
             .single
             .data();
     expect(saved['reminder'], {'minutesBefore': 24 * 60});
-    expect(saved['reminderSent'], isFalse);
     final now = DateTime.now();
-    expect(
-      FirestoreConverters.toDateTime(saved['remindAt']),
-      DateTime(now.year, now.month, now.day, 9),
-    );
+    final remindAt = DateTime(now.year, now.month, now.day, 9);
+    expect(FirestoreConverters.toDateTime(saved['remindAt']), remindAt);
+    // Csak jövőbeli emlékeztető élesedik (a múltbeli nem megy ki).
+    expect(saved['reminderSent'], !remindAt.isAfter(now));
   });
 
   testWidgets('értesítések listája, olvasatlan jelvény, olvasottnak jelölés', (
@@ -1007,5 +1006,134 @@ void main() {
     final n = await db.collection('users/u1/notifications').doc('n1').get();
     expect(n.data()?['read'], isTrue);
     expect(badge, findsNothing);
+  });
+
+  testWidgets('a törölt feladat értesítése üzenetet mutat', (tester) async {
+    final db = await _seed();
+    await db.collection('users/u1/notifications').doc('n2').set({
+      'title': 'Régi emlékeztető',
+      'body': '',
+      'taskId': 'nincs-ilyen',
+      'createdAt': DateTime.now(),
+      'read': false,
+    });
+    await _pumpApp(tester, db);
+    await tester.tap(find.text('Értesítések'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Régi emlékeztető'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TaskEditorSheet), findsNothing);
+    expect(find.text('Ez a feladat már nem létezik.'), findsOneWidget);
+  });
+
+  testWidgets('lezárt feladat is megnyílik az értesítésből', (tester) async {
+    final db = await _seed();
+    await db.doc('users/u1/tasks/t1').update({
+      'isDone': true,
+      'completedAt': DateTime.now(),
+      'remindAt': null,
+      'reminderSent': false,
+    });
+    await db.collection('users/u1/notifications').doc('n3').set({
+      'title': 'Lezárt emlékeztető',
+      'body': 'Tej',
+      'taskId': 't1',
+      'createdAt': DateTime.now(),
+      'read': false,
+    });
+    await _pumpApp(tester, db);
+    await tester.tap(find.text('Értesítések'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lezárt emlékeztető'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ez a feladat már nem létezik.'), findsNothing);
+    expect(find.byType(TaskEditorSheet), findsOneWidget);
+  });
+
+  testWidgets('kiküldött emlékeztető szerkesztéskor nem élesedik újra', (
+    tester,
+  ) async {
+    final db = await _seed();
+    final past = DateTime.now().subtract(const Duration(minutes: 2));
+    await db.doc('users/u1/tasks/t1').update({
+      'dueDate': past.add(const Duration(minutes: 1)),
+      'hasDueTime': true,
+      'reminder': {'minutesBefore': 1},
+      'remindAt': past,
+      'reminderSent': true,
+    });
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tej'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('taskTitleField')), 'Tej 2');
+    await tester.tap(find.text('Mentés'));
+    await tester.pumpAndSettle();
+    final saved = (await db.doc('users/u1/tasks/t1').get()).data()!;
+    expect(saved['title'], 'Tej 2');
+    expect(saved['reminderSent'], isTrue);
+  });
+
+  testWidgets('részfeladat címe szerkeszthető', (tester) async {
+    final db = await _seed();
+    await db.doc('users/u1/tasks/t1').update({
+      'subtasks': [
+        {'id': 's1', 'title': 'Laktózmentes', 'isDone': false},
+      ],
+    });
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tej'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('subtaskTitle-s1')),
+      'Zsírszegény',
+    );
+    await tester.tap(find.text('Mentés'));
+    await tester.pumpAndSettle();
+    final saved = (await db.doc('users/u1/tasks/t1').get()).data()!;
+    expect((saved['subtasks'] as List).single['title'], 'Zsírszegény');
+  });
+
+  testWidgets('lezárt feladatoknál látszik a lezárás ideje', (tester) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go('/recently-done');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Lezárva: '), findsOneWidget);
+  });
+
+  testWidgets('értesítés visszaállítható olvasatlanra', (tester) async {
+    final db = await _seed();
+    await db.collection('users/u1/notifications').doc('n4').set({
+      'title': 'Emlékeztető',
+      'body': 'Tej',
+      'taskId': 't1',
+      'createdAt': DateTime.now(),
+      'read': true,
+    });
+    await _pumpApp(tester, db);
+    await tester.tap(find.text('Értesítések'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('toggleRead-n4')));
+    await tester.pumpAndSettle();
+    final n = await db.doc('users/u1/notifications/n4').get();
+    expect(n.data()?['read'], isFalse);
+    expect(find.byTooltip('Olvasottnak jelölés'), findsOneWidget);
+  });
+
+  testWidgets('push értesítés kikapcsolható a beállításokban', (tester) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go('/settings/notifications');
+    await tester.pumpAndSettle();
+    expect(container.read(pushOnDeviceProvider), isTrue);
+    await tester.tap(find.byKey(const Key('pushToggle')));
+    await tester.pumpAndSettle();
+    expect(container.read(pushOnDeviceProvider), isFalse);
+    final prefs = container.read(sharedPreferencesProvider);
+    expect(prefs.getBool('pushOnDevice'), isFalse);
   });
 }

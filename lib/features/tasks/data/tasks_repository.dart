@@ -92,7 +92,7 @@ class TasksRepository {
       'remindAt': FirestoreConverters.fromDateTime(
         task.copyWith(isDone: done).remindAt,
       ),
-      'reminderSent': false,
+      'reminderSent': _reminderSettled(task.copyWith(isDone: done).remindAt),
       'updatedAt': FirestoreConverters.serverTimestamp,
     });
   }
@@ -140,6 +140,10 @@ class TasksRepository {
   Future<void> deleteByList(String listId) =>
       _col.deleteWhere((q) => q.where('listId', isEqualTo: listId));
 
+  /// Nincs mit küldeni: nincs emlékeztető, vagy az ideje már elmúlt.
+  static bool _reminderSettled(DateTime? remindAt) =>
+      remindAt == null || !remindAt.isAfter(DateTime.now());
+
   static Map<String, Object?> _fields(TodoTask t) => {
     'projectId': t.projectId,
     'listId': t.listId,
@@ -150,10 +154,11 @@ class TasksRepository {
     'isUrgent': t.isUrgent,
     'recurrence': t.recurrence?.toMap(),
     'reminder': t.reminder?.toMap(),
-    // A szerver (Cloud Function) ez alapján küldi a push értesítést; minden
-    // mentéskor újra élesedik.
+    // A szerver (Cloud Function) ez alapján küldi a push értesítést. Csak
+    // jövőbeli időpont élesedik újra, így egy már kiküldött emlékeztető
+    // nem megy ki újra, ha később szerkesztjük a feladatot.
     'remindAt': FirestoreConverters.fromDateTime(t.remindAt),
-    'reminderSent': false,
+    'reminderSent': _reminderSettled(t.remindAt),
     'dueDate': FirestoreConverters.fromDateTime(t.dueDate),
     'hasDueTime': t.hasDueTime,
     'tags': t.tags,

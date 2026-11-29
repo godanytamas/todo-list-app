@@ -224,10 +224,18 @@
   "reminderUnitDays": "nappal előtte",
   "navNotifications": "Értesítések",
   "notificationsEmpty": "Még nincs értesítés.",
+  "notificationsTaskMissing": "Ez a feladat már nem létezik.",
   "notificationsMarkAllRead": "Mind olvasott",
   "notificationsDisabled": "Ezen az eszközön ki vannak kapcsolva az értesítések. A rendszerbeállításokban engedélyezheted.",
   "notificationsEnable": "Értesítések bekapcsolása",
   "pushSetupFailed": "Ezen az eszközön nem sikerült bekapcsolni a push értesítéseket: {reason}",
   "commonRetry": "Újra",
-  "commonOpen": "Megnyitás"
+  "commonOpen": "Megnyitás",
+  "taskCompletedAt": "Lezárva: {when}",
+  "@taskCompletedAt": {"placeholders": {"when": {"type": "String"}}},
+  "notificationsMarkUnread": "Olvasatlannak jelölés",
+  "notificationsMarkRead": "Olvasottnak jelölés",
+  "settingsNotifications": "Értesítések",
+  "pushToggleTitle": "Push értesítések ezen az eszközön",
+  "pushToggleHint": "Kikapcsolva ez az eszköz nem kap push üzenetet. Az emlékeztetők az Értesítések listában ekkor is megjelennek."
 }

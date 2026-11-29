@@ -84,6 +84,7 @@ class RecentlyDoneScreen extends ConsumerWidget {
                     key: ValueKey(t.id),
                     task: t,
                     contextLabel: contextOf(t),
+                    showCompletedAt: true,
                   ),
                 ),
               ],

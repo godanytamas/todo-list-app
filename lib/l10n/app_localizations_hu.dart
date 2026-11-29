@@ -780,6 +780,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get notificationsEmpty => 'Még nincs értesítés.';
 
   @override
+  String get notificationsTaskMissing => 'Ez a feladat már nem létezik.';
+
+  @override
   String get notificationsMarkAllRead => 'Mind olvasott';
 
   @override
@@ -799,4 +802,25 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get commonOpen => 'Megnyitás';
+
+  @override
+  String taskCompletedAt(String when) {
+    return 'Lezárva: $when';
+  }
+
+  @override
+  String get notificationsMarkUnread => 'Olvasatlannak jelölés';
+
+  @override
+  String get notificationsMarkRead => 'Olvasottnak jelölés';
+
+  @override
+  String get settingsNotifications => 'Értesítések';
+
+  @override
+  String get pushToggleTitle => 'Push értesítések ezen az eszközön';
+
+  @override
+  String get pushToggleHint =>
+      'Kikapcsolva ez az eszköz nem kap push üzenetet. Az emlékeztetők az Értesítések listában ekkor is megjelennek.';
 }

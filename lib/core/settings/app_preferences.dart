@@ -56,3 +56,21 @@ class LocaleNotifier extends Notifier<Locale?> {
     }
   }
 }
+
+/// Push értesítések ezen az eszközön (alapból bekapcsolva). Eszközönként
+/// tárolva, mert a push regisztráció is eszközönként történik.
+final pushOnDeviceProvider = NotifierProvider<PushOnDeviceNotifier, bool>(
+  PushOnDeviceNotifier.new,
+);
+
+class PushOnDeviceNotifier extends Notifier<bool> {
+  static const _key = 'pushOnDevice';
+
+  @override
+  bool build() => ref.watch(sharedPreferencesProvider).getBool(_key) ?? true;
+
+  Future<void> set(bool enabled) async {
+    state = enabled;
+    await ref.read(sharedPreferencesProvider).setBool(_key, enabled);
+  }
+}

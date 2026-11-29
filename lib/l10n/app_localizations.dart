@@ -1442,6 +1442,12 @@ abstract class AppLocalizations {
   /// **'No notifications yet.'**
   String get notificationsEmpty;
 
+  /// No description provided for @notificationsTaskMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This task no longer exists.'**
+  String get notificationsTaskMissing;
+
   /// No description provided for @notificationsMarkAllRead.
   ///
   /// In en, this message translates to:
@@ -1477,6 +1483,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open'**
   String get commonOpen;
+
+  /// No description provided for @taskCompletedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed: {when}'**
+  String taskCompletedAt(String when);
+
+  /// No description provided for @notificationsMarkUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as unread'**
+  String get notificationsMarkUnread;
+
+  /// No description provided for @notificationsMarkRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as read'**
+  String get notificationsMarkRead;
+
+  /// No description provided for @settingsNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get settingsNotifications;
+
+  /// No description provided for @pushToggleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Push notifications on this device'**
+  String get pushToggleTitle;
+
+  /// No description provided for @pushToggleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When off, this device gets no push messages. Reminders still appear in the Notifications list.'**
+  String get pushToggleHint;
 }
 
 class _AppLocalizationsDelegate

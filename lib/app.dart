@@ -39,19 +39,14 @@ class _TodoAppState extends ConsumerState<TodoApp> {
   @override
   void initState() {
     super.initState();
-    // Bejelentkezés után push értesítések regisztrálása ezen az eszközön.
+    // Bejelentkezés után push értesítések regisztrálása ezen az eszközön
+    // (ha a beállításokban nincs kikapcsolva).
     ref.listenManual(currentUidProvider, (_, uid) {
       if (uid == null) return;
       _saveLocale();
-      if (!ref.read(pushEnabledProvider)) return;
-      unawaited(
-        PushService.instance.start(
-          ref.read(notificationsRepositoryProvider),
-          onForeground: _showForegroundPush,
-          onOpenTask: (id) => unawaited(_openTask(id)),
-        ),
-      );
+      _syncPush();
     }, fireImmediately: true);
+    ref.listenManual(pushOnDeviceProvider, (_, _) => _syncPush());
     ref.listenManual(localeProvider, (_, _) {
       if (ref.read(currentUidProvider) != null) _saveLocale();
     });
@@ -65,6 +60,25 @@ class _TodoAppState extends ConsumerState<TodoApp> {
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(text)));
     });
+  }
+
+  /// A push regisztráció a beállításhoz igazítva: bekapcsolva feliratkozik,
+  /// kikapcsolva leiratkozik (a token törlődik az eszközök közül).
+  void _syncPush() {
+    if (!ref.read(pushEnabledProvider)) return;
+    if (ref.read(currentUidProvider) == null) return;
+    final repo = ref.read(notificationsRepositoryProvider);
+    if (!ref.read(pushOnDeviceProvider)) {
+      unawaited(PushService.instance.stop(repo));
+      return;
+    }
+    unawaited(
+      PushService.instance.start(
+        repo,
+        onForeground: _showForegroundPush,
+        onOpenTask: (id) => unawaited(_openTask(id)),
+      ),
+    );
   }
 
   /// Előtérben érkező push: sáv az app alján, feladatnál „Megnyitás”.

@@ -47,10 +47,21 @@ exports.sendDueReminders = onSchedule(
       const task = doc.data();
       const userRef = doc.ref.parent.parent; // users/{uid}
       if (!userRef) continue;
-      const late = now.toMillis() - task.remindAt.toMillis() > MAX_LATENESS_MS;
-      // Előbb megjelöljük, hogy egy párhuzamos futás ne küldje ki újra.
-      await doc.ref.update({ reminderSent: true });
-      if (late || task.isDone) continue;
+      const remindAtMs = task.remindAt.toMillis();
+      const late = now.toMillis() - remindAtMs > MAX_LATENESS_MS;
+      // Tranzakcióban jelöljük kiküldöttnek, és megjegyezzük, melyik
+      // időpontra ment ki: ugyanarra az időpontra soha nem küldünk újra,
+      // akkor sem, ha egy kliens visszaállítja a reminderSent mezőt, vagy
+      // két futás átfedi egymást.
+      const claimed = await db.runTransaction(async (tx) => {
+        const fresh = await tx.get(doc.ref);
+        const d = fresh.data();
+        if (!d || d.reminderSent !== false) return false;
+        const sentFor = d.reminderSentFor && d.reminderSentFor.toMillis();
+        tx.update(doc.ref, { reminderSent: true, reminderSentFor: d.remindAt });
+        return sentFor !== (d.remindAt && d.remindAt.toMillis());
+      });
+      if (!claimed || late || task.isDone) continue;
 
       const profile = (await userRef.get()).data() || {};
       const { title, body } = texts(profile.locale, task);

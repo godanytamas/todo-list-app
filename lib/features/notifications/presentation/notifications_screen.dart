@@ -10,7 +10,7 @@ import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../goals/presentation/daily_goal_chip.dart';
 import '../../navigation/presentation/app_shell.dart';
-import '../../search/application/search_providers.dart';
+import '../../tasks/application/tasks_providers.dart';
 import '../../tasks/presentation/widgets/task_editor_sheet.dart';
 import '../application/notifications_providers.dart';
 import '../application/push_service.dart';
@@ -28,18 +28,29 @@ class NotificationsScreen extends ConsumerWidget {
     final items = ref.watch(notificationsProvider);
     final unread = ref.watch(unreadNotificationsProvider);
 
-    void open(AppNotification n) {
+    Future<void> open(AppNotification n) async {
       if (!n.read) unawaited(repo.markRead(n.id));
-      final tasks = ref.read(allTasksProvider).value ?? const [];
-      final task = tasks.where((t) => t.id == n.taskId).firstOrNull;
-      if (task != null) {
-        showTaskEditor(
-          context,
-          projectId: task.projectId,
-          listId: task.listId,
-          initial: task,
-        );
+      final messenger = ScaffoldMessenger.of(context);
+      final notFound = l10n.notificationsTaskMissing;
+      final taskId = n.taskId;
+      // A feladatot közvetlenül a tárolóból olvassuk: a keresés listája
+      // ezen az oldalon még nincs betöltve, így abból nem találnánk meg.
+      final task = taskId == null
+          ? null
+          : await ref.read(tasksRepositoryProvider).get(taskId);
+      if (!context.mounted) return;
+      if (task == null) {
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(notFound)));
+        return;
       }
+      await showTaskEditor(
+        context,
+        projectId: task.projectId,
+        listId: task.listId,
+        initial: task,
+      );
     }
 
     return Scaffold(
@@ -75,7 +86,9 @@ class NotificationsScreen extends ConsumerWidget {
                       itemBuilder: (context, i) => _NotificationTile(
                         key: ValueKey(list[i].id),
                         notification: list[i],
-                        onTap: () => open(list[i]),
+                        onTap: () => unawaited(open(list[i])),
+                        onToggleRead: () =>
+                            unawaited(repo.setRead(list[i].id, !list[i].read)),
                       ),
                     ),
             ),
@@ -145,10 +158,14 @@ class _NotificationTile extends StatelessWidget {
     super.key,
     required this.notification,
     required this.onTap,
+    required this.onToggleRead,
   });
 
   final AppNotification notification;
   final VoidCallback onTap;
+
+  /// Olvasott ↔ olvasatlan váltás.
+  final VoidCallback onToggleRead;
 
   @override
   Widget build(BuildContext context) {
@@ -177,6 +194,16 @@ class _NotificationTile extends StatelessWidget {
         ),
         subtitle: Text([n.body, when].where((s) => s.isNotEmpty).join('\n')),
         isThreeLine: n.body.isNotEmpty && when.isNotEmpty,
+        trailing: IconButton(
+          key: Key('toggleRead-${n.id}'),
+          tooltip: n.read
+              ? context.l10n.notificationsMarkUnread
+              : context.l10n.notificationsMarkRead,
+          icon: Icon(
+            n.read ? Icons.mark_email_unread_outlined : Icons.drafts_outlined,
+          ),
+          onPressed: onToggleRead,
+        ),
       ),
     );
   }

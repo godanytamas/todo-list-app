@@ -210,7 +210,10 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
       dueDate: () => _due,
       hasDueTime: _due != null && _hasTime,
       tags: _tags,
-      subtasks: _subtasks,
+      subtasks: [
+        for (final x in _subtasks)
+          if (x.title.trim().isNotEmpty) x.copyWith(title: x.title.trim()),
+      ],
     );
 
     void write() {
@@ -348,15 +351,16 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                           ];
                         }),
                       ),
+                      // A részfeladat címe helyben szerkeszthető.
                       Expanded(
-                        child: Text(
-                          s.title,
-                          style: TextStyle(
-                            decoration: s.isDone
-                                ? TextDecoration.lineThrough
-                                : null,
-                            color: s.isDone ? scheme.onSurfaceVariant : null,
-                          ),
+                        child: _SubtaskTitleField(
+                          key: ValueKey('subtaskTitle-${s.id}'),
+                          initial: s.title,
+                          done: s.isDone,
+                          onChanged: (v) => _subtasks = [
+                            for (final x in _subtasks)
+                              x.id == s.id ? x.copyWith(title: v) : x,
+                          ],
                         ),
                       ),
                       IconButton(
@@ -552,4 +556,53 @@ class _Section extends StatelessWidget {
     padding: const EdgeInsets.only(top: 20, bottom: 8),
     child: Text(title, style: Theme.of(context).textTheme.labelLarge),
   );
+}
+
+/// Részfeladat címe szerkeszthető mezőként; kipipálva áthúzva.
+class _SubtaskTitleField extends StatefulWidget {
+  const _SubtaskTitleField({
+    super.key,
+    required this.initial,
+    required this.done,
+    required this.onChanged,
+  });
+
+  final String initial;
+  final bool done;
+  final ValueChanged<String> onChanged;
+
+  @override
+  State<_SubtaskTitleField> createState() => _SubtaskTitleFieldState();
+}
+
+class _SubtaskTitleFieldState extends State<_SubtaskTitleField> {
+  late final _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return TextField(
+      controller: _controller,
+      textCapitalization: TextCapitalization.sentences,
+      onChanged: widget.onChanged,
+      style: TextStyle(
+        decoration: widget.done ? TextDecoration.lineThrough : null,
+        color: widget.done ? scheme.onSurfaceVariant : null,
+      ),
+      decoration: const InputDecoration(
+        isDense: true,
+        filled: false,
+        border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
+        contentPadding: EdgeInsets.symmetric(vertical: 8),
+      ),
+    );
+  }
 }

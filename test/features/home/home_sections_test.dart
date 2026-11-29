@@ -30,11 +30,11 @@ void main() {
     expect(s.urgent.map((t) => t.id), ['crit']);
   });
 
-  test('sürgős feladat a mai nézetben is megjelenik, ha mára esik', () {
+  test('mára eső sürgős feladat csak a sürgősben látszik', () {
     final s = HomeSections.build([
       _t('c', due: DateTime(2026, 11, 27), urgent: true),
     ], now);
-    expect(s.today, hasLength(1));
+    expect(s.today, isEmpty);
     expect(s.urgent, hasLength(1));
   });
 }

@@ -9,6 +9,7 @@ import '../../profile/presentation/profile_view.dart';
 import 'about_view.dart';
 import 'appearance_view.dart';
 import 'goal_settings_view.dart';
+import 'notification_settings_view.dart';
 import '../../goals/presentation/daily_goal_chip.dart';
 
 /// A beállítások oldalai, a menüben ebben a sorrendben. A Névjegy mindig az
@@ -16,6 +17,7 @@ import '../../goals/presentation/daily_goal_chip.dart';
 enum SettingsSection {
   profile,
   goals,
+  notifications,
   appearance,
   about;
 
@@ -27,6 +29,7 @@ enum SettingsSection {
   IconData get icon => switch (this) {
     profile => Icons.person_outline,
     goals => Icons.track_changes_outlined,
+    notifications => Icons.notifications_outlined,
     appearance => Icons.palette_outlined,
     about => Icons.info_outline,
   };
@@ -34,6 +37,7 @@ enum SettingsSection {
   String title(AppLocalizations l10n) => switch (this) {
     profile => l10n.settingsProfile,
     goals => l10n.settingsGoals,
+    notifications => l10n.settingsNotifications,
     appearance => l10n.settingsAppearance,
     about => l10n.settingsAbout,
   };
@@ -41,6 +45,7 @@ enum SettingsSection {
   Widget view() => switch (this) {
     profile => const ProfileView(),
     goals => const GoalSettingsView(),
+    notifications => const NotificationSettingsView(),
     appearance => const AppearanceView(),
     about => const AboutView(),
   };

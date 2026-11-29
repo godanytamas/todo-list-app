@@ -418,6 +418,7 @@
   "reminderUnitDays": "days before",
   "navNotifications": "Notifications",
   "notificationsEmpty": "No notifications yet.",
+  "notificationsTaskMissing": "This task no longer exists.",
   "notificationsMarkAllRead": "Mark all as read",
   "notificationsDisabled": "Notifications are turned off for this device. Allow them in the system settings.",
   "notificationsEnable": "Turn on notifications",
@@ -430,5 +431,12 @@
     }
   },
   "commonRetry": "Retry",
-  "commonOpen": "Open"
+  "commonOpen": "Open",
+  "taskCompletedAt": "Completed: {when}",
+  "@taskCompletedAt": {"placeholders": {"when": {"type": "String"}}},
+  "notificationsMarkUnread": "Mark as unread",
+  "notificationsMarkRead": "Mark as read",
+  "settingsNotifications": "Notifications",
+  "pushToggleTitle": "Push notifications on this device",
+  "pushToggleHint": "When off, this device gets no push messages. Reminders still appear in the Notifications list."
 }

@@ -14,7 +14,7 @@ class HomeSections {
     required this.quick,
   });
 
-  /// Mai és lejárt feladatok.
+  /// Mai és lejárt feladatok (a sürgősök nélkül, azok a sürgősben vannak).
   final List<TodoTask> today;
 
   /// A következő 7 nap feladatai (holnaptól).
@@ -43,7 +43,8 @@ class HomeSections {
       final due = t.dueDate;
       if (due != null) {
         if (!due.isAfter(endToday)) {
-          today.add(t);
+          // A sürgős mai feladat csak a sürgősök között látszik.
+          if (!t.isUrgent) today.add(t);
         } else if (!due.isAfter(endUpcoming)) {
           upcoming.add(t);
         }

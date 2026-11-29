@@ -20,12 +20,16 @@ class TaskTile extends ConsumerStatefulWidget {
     this.contextLabel,
     this.onDoneChanged,
     this.showUrgent = true,
+    this.showCompletedAt = false,
   });
 
   final TodoTask task;
 
   /// A sürgős jelölés a soron (a sürgős szegmensben felesleges).
   final bool showUrgent;
+
+  /// A lezárás ideje a soron (a lezárt feladatok listájában).
+  final bool showCompletedAt;
 
   /// Értesítés a kész állapot változásáról (pl. hogy a kipipált feladat
   /// a képernyő elhagyásáig a helyén maradjon).
@@ -56,7 +60,16 @@ class _TaskTileState extends ConsumerState<TaskTile> {
     final muted = scheme.onSurfaceVariant;
     final l10n = context.l10n;
 
+    final completedAt = task.completedAt ?? DateTime.now();
     final meta = <Widget>[
+      if (widget.showCompletedAt && task.isDone)
+        _Meta(
+          icon: Icons.task_alt,
+          text: l10n.taskCompletedAt(
+            AppDates.friendly(completedAt, l10n, withTime: true),
+          ),
+          color: muted,
+        ),
       if (task.isUrgent && showUrgent)
         _Meta(
           icon: Icons.flag_rounded,

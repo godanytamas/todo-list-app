@@ -26,7 +26,9 @@ class NotificationsRepository {
     query: (q) => q.orderBy('createdAt', descending: true).limit(100),
   );
 
-  Future<void> markRead(String id) => _col.update(id, {'read': true});
+  Future<void> markRead(String id) => setRead(id, true);
+
+  Future<void> setRead(String id, bool read) => _col.update(id, {'read': read});
 
   Future<void> markAllRead(Iterable<AppNotification> items) async {
     for (final n in items.where((n) => !n.read)) {
