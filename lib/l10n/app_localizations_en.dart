@@ -876,4 +876,19 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get notificationsDeleteAllMessage =>
       'The notification list will be cleared on every device. This can\'t be undone.';
+
+  @override
+  String get commonMore => 'More';
+
+  @override
+  String get taskArchive => 'Archive';
+
+  @override
+  String get taskReopen => 'Reopen';
+
+  @override
+  String get notificationsReadShort => 'Read';
+
+  @override
+  String get notificationsUnreadShort => 'Unread';
 }

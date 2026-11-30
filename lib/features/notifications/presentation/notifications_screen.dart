@@ -7,8 +7,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_theme.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_utils.dart';
 import '../../../core/widgets/async_value_view.dart';
+import '../../../core/widgets/actions_menu.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/swipe_to_delete.dart';
@@ -46,7 +48,13 @@ class NotificationsScreen extends ConsumerWidget {
       if (task == null) {
         messenger
           ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(notFound)));
+          ..showSnackBar(
+            SnackBar(
+              duration: const Duration(seconds: 10),
+              persist: false,
+              content: Text(notFound),
+            ),
+          );
         return;
       }
       await showTaskEditor(
@@ -107,6 +115,21 @@ class NotificationsScreen extends ConsumerWidget {
                         key: ValueKey(list[i].id),
                         itemKey: list[i].id,
                         onDelete: () => unawaited(repo.delete(list[i].id)),
+                        actions: [
+                          SwipeAction(
+                            key: Key('swipeRead-${list[i].id}'),
+                            icon: list[i].read
+                                ? Icons.mark_email_unread_outlined
+                                : Icons.drafts_outlined,
+                            label: list[i].read
+                                ? l10n.notificationsUnreadShort
+                                : l10n.notificationsReadShort,
+                            color: AppColors.brand,
+                            onTap: () => unawaited(
+                              repo.setRead(list[i].id, !list[i].read),
+                            ),
+                          ),
+                        ],
                         child: _NotificationTile(
                           notification: list[i],
                           onTap: () => unawaited(open(list[i])),
@@ -222,26 +245,26 @@ class _NotificationTile extends StatelessWidget {
         ),
         subtitle: Text([n.body, when].where((s) => s.isNotEmpty).join('\n')),
         isThreeLine: n.body.isNotEmpty && when.isNotEmpty,
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
+        // A törlés és az olvasott/olvasatlan váltás a „…” menüben.
+        trailing: ActionsMenuButton(
+          key: Key('notificationMenu-${n.id}'),
+          actions: [
+            MenuAction(
               key: Key('toggleRead-${n.id}'),
-              tooltip: n.read
+              icon: n.read
+                  ? Icons.mark_email_unread_outlined
+                  : Icons.drafts_outlined,
+              label: n.read
                   ? context.l10n.notificationsMarkUnread
                   : context.l10n.notificationsMarkRead,
-              icon: Icon(
-                n.read
-                    ? Icons.mark_email_unread_outlined
-                    : Icons.drafts_outlined,
-              ),
-              onPressed: onToggleRead,
+              onSelected: onToggleRead,
             ),
-            IconButton(
+            MenuAction(
               key: Key('deleteNotification-${n.id}'),
-              tooltip: context.l10n.notificationsDelete,
-              icon: const Icon(Icons.delete_outline),
-              onPressed: onDelete,
+              icon: Icons.delete_outline,
+              label: context.l10n.notificationsDelete,
+              onSelected: onDelete,
+              destructive: true,
             ),
           ],
         ),

@@ -14,6 +14,7 @@ import '../../application/tasks_providers.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/recurrence.dart';
 import '../../domain/reminder.dart';
+import '../../../../core/widgets/tap_outside_unfocus.dart';
 import '../../domain/subtask.dart';
 import '../../domain/tag.dart';
 import '../../domain/todo_task.dart';
@@ -279,298 +280,309 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
       borderSide: BorderSide(color: scheme.error, width: 1.5),
     );
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 8, 0),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    _isNew ? l10n.taskNew : l10n.taskEdit,
-                    style: theme.textTheme.titleLarge,
-                  ),
-                ),
-                if (!_isNew)
-                  IconButton(
-                    key: const Key('taskDoneToggle'),
-                    tooltip: l10n.taskDone,
-                    isSelected: _isDone,
-                    onPressed: () => setState(() => _isDone = !_isDone),
-                    icon: const Icon(Icons.check_circle_outline),
-                    selectedIcon: const Icon(
-                      Icons.check_circle,
-                      color: AppColors.success,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          Flexible(
-            child: ListView(
-              shrinkWrap: true,
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-              children: [
-                TextField(
-                  key: const Key('taskTitleField'),
-                  controller: _title,
-                  autofocus: _isNew,
-                  textCapitalization: TextCapitalization.sentences,
-                  onChanged: (_) {
-                    if (_titleError) setState(() => _titleError = false);
-                  },
-                  decoration: InputDecoration(
-                    hintText: l10n.taskTitleHint,
-                    errorText: _titleError ? l10n.taskTitleRequired : null,
-                    errorBorder: errorBorder,
-                    focusedErrorBorder: errorBorder,
-                  ),
-                  style: theme.textTheme.titleMedium,
-                ),
-                const SizedBox(height: 12),
-                NotesEditor(controller: _notes),
-                _Section(
-                  title: _subtasks.isEmpty
-                      ? l10n.taskSubtasks
-                      : l10n.taskSubtasksProgress(
-                          done,
-                          _subtasks.length,
-                          (done / _subtasks.length * 100).round(),
-                        ),
-                ),
-                for (final s in _subtasks)
-                  Row(
-                    children: [
-                      Checkbox(
-                        value: s.isDone,
-                        onChanged: (v) => setState(() {
-                          _subtasks = [
-                            for (final x in _subtasks)
-                              x.id == s.id ? x.copyWith(isDone: v ?? false) : x,
-                          ];
-                        }),
-                      ),
-                      // A részfeladat címe helyben szerkeszthető.
-                      Expanded(
-                        child: _SubtaskTitleField(
-                          key: ValueKey('subtaskTitle-${s.id}'),
-                          initial: s.title,
-                          done: s.isDone,
-                          onChanged: (v) => _subtasks = [
-                            for (final x in _subtasks)
-                              x.id == s.id ? x.copyWith(title: v) : x,
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: l10n.commonRemove,
-                        icon: const Icon(Icons.close, size: 18),
-                        onPressed: () => setState(() {
-                          _subtasks = _subtasks
-                              .where((x) => x.id != s.id)
-                              .toList();
-                        }),
-                      ),
-                    ],
-                  ),
-                TextField(
-                  controller: _newSubtask,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: InputDecoration(
-                    hintText: l10n.taskNewSubtask,
-                    prefixIcon: const Icon(Icons.add),
-                    suffixIcon: IconButton(
-                      icon: const Icon(Icons.keyboard_return),
-                      onPressed: _addSubtask,
-                    ),
-                  ),
-                  onSubmitted: (_) => _addSubtask(),
-                ),
-                const SizedBox(height: 16),
-                // Csak maga a kapcsoló kattintható, a sor nem.
-                Row(
-                  children: [
-                    Icon(
-                      _urgent
-                          ? Icons.flag_rounded
-                          : Icons.outlined_flag_rounded,
-                      color: _urgent ? AppColors.urgent : null,
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n.taskUrgent,
-                            style: theme.textTheme.bodyLarge,
-                          ),
-                          Text(
-                            l10n.taskUrgentHint,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Switch(
-                      key: const Key('urgentSwitch'),
-                      value: _urgent,
-                      onChanged: (v) => setState(() => _urgent = v),
-                    ),
-                  ],
-                ),
-                _Section(title: l10n.taskDue),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    // Ha van dátum, csak az látszik; törlés után visszajönnek
-                    // a gyors gombok.
-                    if (_due == null) ...[
-                      ActionChip(
-                        label: Text(l10n.taskToday),
-                        onPressed: () => _setQuickDate(0),
-                      ),
-                      ActionChip(
-                        label: Text(l10n.taskTomorrow),
-                        onPressed: () => _setQuickDate(1),
-                      ),
-                    ],
-                    InputChip(
-                      key: const Key('dueDateChip'),
-                      avatar: Icon(
-                        Icons.event_outlined,
-                        size: 18,
-                        color: AppTheme.chipForeground(context, _due != null),
-                      ),
-                      labelStyle: TextStyle(
-                        color: AppTheme.chipForeground(context, _due != null),
-                      ),
-                      deleteIconColor: AppTheme.chipForeground(
-                        context,
-                        _due != null,
-                      ),
-                      label: Text(
-                        _due == null
-                            ? l10n.taskDate
-                            : AppDates.friendly(_due!, l10n),
-                      ),
-                      selected: _due != null,
-                      showCheckmark: false,
-                      onPressed: _pickDate,
-                      onDeleted: _due == null
-                          ? null
-                          : () => setState(() {
-                              _due = null;
-                              _hasTime = false;
-                            }),
-                    ),
-                    InputChip(
-                      avatar: Icon(
-                        Icons.schedule,
-                        size: 18,
-                        color: AppTheme.chipForeground(
-                          context,
-                          _hasTime && _due != null,
-                        ),
-                      ),
-                      labelStyle: TextStyle(
-                        color: AppTheme.chipForeground(
-                          context,
-                          _hasTime && _due != null,
-                        ),
-                      ),
-                      deleteIconColor: AppTheme.chipForeground(
-                        context,
-                        _hasTime && _due != null,
-                      ),
-                      label: Text(
-                        _hasTime && _due != null
-                            ? TimeOfDay.fromDateTime(_due!).format(context)
-                            : l10n.taskTime,
-                      ),
-                      selected: _hasTime && _due != null,
-                      showCheckmark: false,
-                      onPressed: _pickTime,
-                      onDeleted: _hasTime
-                          ? () => setState(() {
-                              _hasTime = false;
-                              final d = _due;
-                              if (d != null) _due = AppDates.startOfDay(d);
-                            })
-                          : null,
-                    ),
-                    ReminderPicker(
-                      value: _reminder,
-                      enabled: _due != null,
-                      onChanged: (r) => setState(() => _reminder = r),
-                    ),
-                  ],
-                ),
-                _Section(title: l10n.taskRecurrence),
-                RecurrencePicker(
-                  value: _recurrence,
-                  startWeekday: _due?.weekday,
-                  onChanged: (r) => setState(() => _recurrence = r),
-                ),
-                _Section(title: l10n.taskTags),
-                TagInput(
-                  selected: _tags,
-                  saved: savedTags.map((t) => t.name).toList(),
-                  onChanged: (tags) => setState(() => _tags = tags),
-                ),
-                _Section(title: l10n.taskLocation),
-                TaskLocationPicker(
-                  value: _location,
-                  onChanged: (v) => setState(() => _location = v),
-                ),
-                if (!_isNew) ...[
-                  const SizedBox(height: 24),
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: TextButton.icon(
-                      key: const Key('taskDelete'),
-                      style: TextButton.styleFrom(
-                        foregroundColor: scheme.error,
-                      ),
-                      onPressed: _delete,
-                      icon: const Icon(Icons.delete_outline),
-                      label: Text(l10n.taskDeleteTitle),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+    // A választók, kapcsolók koppintására a fókusz nem marad (és nem tér
+    // vissza) a szövegmezőkben, így a billentyűzet sem ugrik fel.
+    return TapOutsideUnfocus(
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 8, 0),
               child: Row(
                 children: [
                   Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: Text(l10n.commonCancel),
+                    child: Text(
+                      _isNew ? l10n.taskNew : l10n.taskEdit,
+                      style: theme.textTheme.titleLarge,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: _save,
-                      child: Text(_isNew ? l10n.commonCreate : l10n.commonSave),
+                  if (!_isNew)
+                    TextButton.icon(
+                      key: const Key('taskDoneToggle'),
+                      onPressed: () => setState(() => _isDone = !_isDone),
+                      icon: Icon(
+                        _isDone
+                            ? Icons.check_circle
+                            : Icons.radio_button_unchecked,
+                        color: _isDone ? AppColors.success : null,
+                      ),
+                      label: Text(l10n.taskDone),
                     ),
-                  ),
                 ],
               ),
             ),
-          ),
-        ],
+            Flexible(
+              child: ListView(
+                key: const Key('taskEditorList'),
+                shrinkWrap: true,
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                children: [
+                  TextField(
+                    key: const Key('taskTitleField'),
+                    controller: _title,
+                    autofocus: _isNew,
+                    textCapitalization: TextCapitalization.sentences,
+                    onChanged: (_) {
+                      if (_titleError) setState(() => _titleError = false);
+                    },
+                    decoration: InputDecoration(
+                      hintText: l10n.taskTitleHint,
+                      errorText: _titleError ? l10n.taskTitleRequired : null,
+                      errorBorder: errorBorder,
+                      focusedErrorBorder: errorBorder,
+                    ),
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 12),
+                  NotesEditor(controller: _notes),
+                  _Section(
+                    title: _subtasks.isEmpty
+                        ? l10n.taskSubtasks
+                        : l10n.taskSubtasksProgress(
+                            done,
+                            _subtasks.length,
+                            (done / _subtasks.length * 100).round(),
+                          ),
+                  ),
+                  for (final s in _subtasks)
+                    Row(
+                      children: [
+                        Checkbox(
+                          value: s.isDone,
+                          onChanged: (v) => setState(() {
+                            _subtasks = [
+                              for (final x in _subtasks)
+                                x.id == s.id
+                                    ? x.copyWith(isDone: v ?? false)
+                                    : x,
+                            ];
+                          }),
+                        ),
+                        // A részfeladat címe helyben szerkeszthető.
+                        Expanded(
+                          child: _SubtaskTitleField(
+                            key: ValueKey('subtaskTitle-${s.id}'),
+                            initial: s.title,
+                            done: s.isDone,
+                            onChanged: (v) => _subtasks = [
+                              for (final x in _subtasks)
+                                x.id == s.id ? x.copyWith(title: v) : x,
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: l10n.commonRemove,
+                          icon: const Icon(Icons.close, size: 18),
+                          onPressed: () => setState(() {
+                            _subtasks = _subtasks
+                                .where((x) => x.id != s.id)
+                                .toList();
+                          }),
+                        ),
+                      ],
+                    ),
+                  TextField(
+                    controller: _newSubtask,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: InputDecoration(
+                      hintText: l10n.taskNewSubtask,
+                      prefixIcon: const Icon(Icons.add),
+                      suffixIcon: IconButton(
+                        icon: const Icon(Icons.keyboard_return),
+                        onPressed: _addSubtask,
+                      ),
+                    ),
+                    onSubmitted: (_) => _addSubtask(),
+                  ),
+                  const SizedBox(height: 16),
+                  // Csak maga a kapcsoló kattintható, a sor nem.
+                  Row(
+                    children: [
+                      Icon(
+                        _urgent
+                            ? Icons.flag_rounded
+                            : Icons.outlined_flag_rounded,
+                        color: _urgent ? AppColors.urgent : null,
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.taskUrgent,
+                              style: theme.textTheme.bodyLarge,
+                            ),
+                            Text(
+                              l10n.taskUrgentHint,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Switch(
+                        key: const Key('urgentSwitch'),
+                        value: _urgent,
+                        onChanged: (v) => setState(() => _urgent = v),
+                      ),
+                    ],
+                  ),
+                  _Section(title: l10n.taskDue),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      // Ha van dátum, csak az látszik; törlés után visszajönnek
+                      // a gyors gombok.
+                      if (_due == null) ...[
+                        ActionChip(
+                          label: Text(l10n.taskToday),
+                          onPressed: () => _setQuickDate(0),
+                        ),
+                        ActionChip(
+                          label: Text(l10n.taskTomorrow),
+                          onPressed: () => _setQuickDate(1),
+                        ),
+                      ],
+                      InputChip(
+                        key: const Key('dueDateChip'),
+                        avatar: Icon(
+                          Icons.event_outlined,
+                          size: 18,
+                          color: AppTheme.chipForeground(context, _due != null),
+                        ),
+                        labelStyle: TextStyle(
+                          color: AppTheme.chipForeground(context, _due != null),
+                        ),
+                        deleteIconColor: AppTheme.chipForeground(
+                          context,
+                          _due != null,
+                        ),
+                        label: Text(
+                          _due == null
+                              ? l10n.taskDate
+                              : AppDates.friendly(_due!, l10n),
+                        ),
+                        selected: _due != null,
+                        showCheckmark: false,
+                        onPressed: _pickDate,
+                        onDeleted: _due == null
+                            ? null
+                            : () => setState(() {
+                                _due = null;
+                                _hasTime = false;
+                              }),
+                      ),
+                      InputChip(
+                        avatar: Icon(
+                          Icons.schedule,
+                          size: 18,
+                          color: AppTheme.chipForeground(
+                            context,
+                            _hasTime && _due != null,
+                          ),
+                        ),
+                        labelStyle: TextStyle(
+                          color: AppTheme.chipForeground(
+                            context,
+                            _hasTime && _due != null,
+                          ),
+                        ),
+                        deleteIconColor: AppTheme.chipForeground(
+                          context,
+                          _hasTime && _due != null,
+                        ),
+                        label: Text(
+                          _hasTime && _due != null
+                              ? TimeOfDay.fromDateTime(_due!).format(context)
+                              : l10n.taskTime,
+                        ),
+                        selected: _hasTime && _due != null,
+                        showCheckmark: false,
+                        onPressed: _pickTime,
+                        onDeleted: _hasTime
+                            ? () => setState(() {
+                                _hasTime = false;
+                                final d = _due;
+                                if (d != null) _due = AppDates.startOfDay(d);
+                              })
+                            : null,
+                      ),
+                      ReminderPicker(
+                        value: _reminder,
+                        enabled: _due != null,
+                        onChanged: (r) => setState(() => _reminder = r),
+                      ),
+                    ],
+                  ),
+                  _Section(title: l10n.taskRecurrence),
+                  RecurrencePicker(
+                    value: _recurrence,
+                    startWeekday: _due?.weekday,
+                    onChanged: (r) => setState(() => _recurrence = r),
+                  ),
+                  _Section(title: l10n.taskTags),
+                  TagInput(
+                    selected: _tags,
+                    saved: savedTags.map((t) => t.name).toList(),
+                    onChanged: (tags) => setState(() => _tags = tags),
+                  ),
+                  _Section(title: l10n.taskLocation),
+                  TaskLocationPicker(
+                    value: _location,
+                    onChanged: (v) => setState(() => _location = v),
+                  ),
+                  if (!_isNew) ...[
+                    const SizedBox(height: 24),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        key: const Key('taskDelete'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: scheme.error,
+                        ),
+                        onPressed: _delete,
+                        icon: const Icon(Icons.delete_outline),
+                        label: Text(l10n.taskDeleteTitle),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: Text(l10n.commonCancel),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: _save,
+                        child: Text(
+                          _isNew ? l10n.commonCreate : l10n.commonSave,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

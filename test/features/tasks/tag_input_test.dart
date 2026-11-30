@@ -24,25 +24,30 @@ void main() {
       ),
     );
 
-    // Üres mezőnél nincs ajánlás, gépeléskor felajánlja az egyezőket.
-    expect(find.byType(ActionChip), findsNothing);
-    await tester.enterText(find.byType(TextField), 'mu');
+    // A hozzáadás egy címke; rákattintva szerkeszthető, és a meglévő
+    // címkék listája gépelés közben szűkül.
+    await tester.tap(find.byKey(const Key('tagAddChip')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('tagSuggestion-Otthon')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('tagField')), 'mu');
     await tester.pump();
-    expect(find.widgetWithText(ActionChip, 'Otthon'), findsNothing);
-    await tester.tap(find.widgetWithText(ActionChip, 'Munka'));
+    expect(find.byKey(const ValueKey('tagSuggestion-Otthon')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('tagSuggestion-Munka')));
     await tester.pump();
-    expect(find.byType(ActionChip), findsNothing);
     expect(selected, ['Munka']);
-    expect(find.widgetWithText(ActionChip, 'Munka'), findsNothing);
+    expect(find.byKey(const ValueKey('tagSuggestion-Munka')), findsNothing);
 
-    await tester.enterText(find.byType(TextField), 'munka');
+    // Duplikátum nem kerül be, akkor sem, ha máshogy van írva.
+    await tester.enterText(find.byKey(const Key('tagField')), 'munka');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pump();
     expect(selected, ['Munka']);
 
-    await tester.enterText(find.byType(TextField), 'Sürgős');
+    // Új címke Enterrel.
+    await tester.enterText(find.byKey(const Key('tagField')), 'Sürgős');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pump();
     expect(selected, ['Munka', 'Sürgős']);
+    expect(find.byKey(const ValueKey('selectedTag-Sürgős')), findsOneWidget);
   });
 }

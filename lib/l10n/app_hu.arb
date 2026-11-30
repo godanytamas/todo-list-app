@@ -244,5 +244,10 @@
   "notificationsDelete": "Törlés",
   "notificationsDeleteAll": "Összes törlése",
   "notificationsDeleteAllTitle": "Törlöd az összes értesítést?",
-  "notificationsDeleteAllMessage": "Az értesítések listája minden eszközön kiürül. Ez nem vonható vissza."
+  "notificationsDeleteAllMessage": "Az értesítések listája minden eszközön kiürül. Ez nem vonható vissza.",
+  "commonMore": "Továbbiak",
+  "taskArchive": "Archiválás",
+  "taskReopen": "Visszanyitás",
+  "notificationsReadShort": "Olvasott",
+  "notificationsUnreadShort": "Olvasatlan"
 }

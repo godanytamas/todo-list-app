@@ -1561,6 +1561,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The notification list will be cleared on every device. This can\'t be undone.'**
   String get notificationsDeleteAllMessage;
+
+  /// No description provided for @commonMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get commonMore;
+
+  /// No description provided for @taskArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get taskArchive;
+
+  /// No description provided for @taskReopen.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen'**
+  String get taskReopen;
+
+  /// No description provided for @notificationsReadShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get notificationsReadShort;
+
+  /// No description provided for @notificationsUnreadShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Unread'**
+  String get notificationsUnreadShort;
 }
 
 class _AppLocalizationsDelegate

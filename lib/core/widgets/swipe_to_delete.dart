@@ -1,0 +1,245 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../l10n/l10n.dart';
+import '../theme/app_theme.dart';
+import 'breakpoints.dart';
+
+/// Egy rejtett művelet, ami balra húzáskor előjön.
+class SwipeAction {
+  const SwipeAction({
+    required this.key,
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
+
+  final Key key;
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+}
+
+/// Telefonon az elemet jobbról balra húzva előjönnek a rejtett műveletek
+/// ([actions], pl. Archiválás) és a Törlés. Ha tovább húzod (a szélesség
+/// több mint felén túl), elengedéskor rögtön töröl. Széles képernyőn
+/// (egér) nincs húzás, ott a gombok és menük működnek.
+///
+/// Törlés után az elem azonnal eltűnik (nem várja meg a szinkront), és az
+/// [onDelete] fut.
+class SwipeToDelete extends StatefulWidget {
+  const SwipeToDelete({
+    super.key,
+    required this.itemKey,
+    required this.onDelete,
+    required this.child,
+    this.actions = const [],
+  });
+
+  /// Az elem egyedi kulcsa (pl. az azonosítója).
+  final String itemKey;
+  final VoidCallback onDelete;
+  final List<SwipeAction> actions;
+  final Widget child;
+
+  /// Egy gomb szélessége a felfedett sávban.
+  static const actionWidth = 84.0;
+
+  @override
+  State<SwipeToDelete> createState() => _SwipeToDeleteState();
+}
+
+class _SwipeToDeleteState extends State<SwipeToDelete>
+    with SingleTickerProviderStateMixin {
+  /// Az éppen nyitott (vagy húzott) elem: egyszerre csak egy lehet nyitva,
+  /// egy másik elem húzásakor az előző magától bezárul.
+  static final _active = ValueNotifier<_SwipeToDeleteState?>(null);
+
+  late final _anim = AnimationController.unbounded(vsync: this);
+  bool _gone = false;
+  double _width = 0;
+
+  double get _offset => _anim.value; // negatív: balra húzva
+  double get _reveal => SwipeToDelete.actionWidth * (widget.actions.length + 1);
+  bool get _pastDelete => -_offset > math.max(_reveal + 24, _width * 0.55);
+
+  @override
+  void initState() {
+    super.initState();
+    _active.addListener(_onActiveChanged);
+  }
+
+  void _onActiveChanged() {
+    if (_active.value != this && _offset != 0 && !_gone) {
+      unawaited(_animateTo(0));
+    }
+  }
+
+  @override
+  void didUpdateWidget(SwipeToDelete old) {
+    super.didUpdateWidget(old);
+    if (old.itemKey != widget.itemKey) {
+      _gone = false;
+      _anim.value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _active.removeListener(_onActiveChanged);
+    if (_active.value == this) _active.value = null;
+    _anim.dispose();
+    super.dispose();
+  }
+
+  Future<void> _animateTo(double target) => _anim.animateTo(
+    target,
+    duration: const Duration(milliseconds: 220),
+    curve: Curves.easeOutCubic,
+  );
+
+  void _onDragStart(DragStartDetails d) => _active.value = this;
+
+  void _onDragUpdate(DragUpdateDetails d) {
+    _anim.value = (_offset + d.delta.dx).clamp(-_width, 0.0);
+  }
+
+  void _onDragEnd(DragEndDetails d) {
+    final v = d.primaryVelocity ?? 0;
+    if (_pastDelete) {
+      unawaited(_delete());
+    } else if (-_offset > _reveal / 2 || v < -800) {
+      unawaited(_animateTo(-_reveal));
+    } else {
+      unawaited(_animateTo(0));
+    }
+  }
+
+  Future<void> _delete() async {
+    await _animateTo(-_width);
+    if (!mounted) return;
+    setState(() => _gone = true);
+    widget.onDelete();
+  }
+
+  void _run(VoidCallback action) {
+    unawaited(_animateTo(0));
+    action();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_gone) return const SizedBox.shrink();
+    if (Breakpoints.isWide(context)) return widget.child;
+    final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
+    final delete = SwipeAction(
+      key: Key('swipeDelete-${widget.itemKey}'),
+      icon: Icons.delete_outline,
+      label: l10n.commonDelete,
+      color: scheme.error,
+      onTap: () => unawaited(_delete()),
+    );
+    final all = [...widget.actions, delete];
+    return LayoutBuilder(
+      builder: (context, c) {
+        _width = c.maxWidth;
+        return GestureDetector(
+          onHorizontalDragStart: _onDragStart,
+          onHorizontalDragUpdate: _onDragUpdate,
+          onHorizontalDragEnd: _onDragEnd,
+          child: AnimatedBuilder(
+            animation: _anim,
+            builder: (context, child) {
+              final shown = -_offset;
+              return Stack(
+                children: [
+                  if (shown > 0)
+                    Positioned.fill(
+                      child: Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(
+                            AppTheme.cardRadius,
+                          ),
+                          child: SizedBox(
+                            width: shown,
+                            child: Row(
+                              children: [
+                                for (final a in all)
+                                  // Hosszú húzásnál csak a törlés látszik,
+                                  // teljes szélességben.
+                                  if (!_pastDelete || identical(a, delete))
+                                    Expanded(child: _ActionButton(a, _run)),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  Transform.translate(offset: Offset(_offset, 0), child: child),
+                  // Nyitott állapotban az elemre koppintva bezárul.
+                  if (shown > 0)
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      bottom: 0,
+                      width: math.max(0, _width - shown),
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => unawaited(_animateTo(0)),
+                      ),
+                    ),
+                ],
+              );
+            },
+            child: widget.child,
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ActionButton extends StatelessWidget {
+  const _ActionButton(this.action, this.run);
+
+  final SwipeAction action;
+  final void Function(VoidCallback) run;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      key: action.key,
+      color: action.color,
+      child: InkWell(
+        onTap: () => run(action.onTap),
+        child: ClipRect(
+          child: OverflowBox(
+            maxWidth: double.infinity,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(action.icon, color: Colors.white),
+                const SizedBox(height: 4),
+                Text(
+                  action.label,
+                  maxLines: 1,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/l10n/l10n.dart';
+import '../../../../core/widgets/adaptive_dropdown.dart';
 import '../../../../core/widgets/dialogs.dart';
 import '../../../projects/application/projects_providers.dart';
 
@@ -168,10 +169,10 @@ class _TaskLocationPickerState extends ConsumerState<TaskLocationPicker> {
 
     final current = _key(value);
     final known = items.any((i) => i.value == current);
-    return DropdownButtonFormField<String>(
-      key: _field,
-      initialValue: known ? current : '/',
-      isExpanded: true,
+    return AdaptiveDropdown<String>(
+      fieldKey: _field,
+      value: known ? current : '/',
+      sheetTitle: l10n.taskLocation,
       items: items,
       selectedItemBuilder: (_) => [
         for (final i in items) selectedPath(i.value!),

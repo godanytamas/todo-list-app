@@ -1121,11 +1121,15 @@ void main() {
     await _pumpApp(tester, db);
     await tester.tap(find.text('Értesítések'));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('notificationMenu-n4')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('toggleRead-n4')));
     await tester.pumpAndSettle();
     final n = await db.doc('users/u1/notifications/n4').get();
     expect(n.data()?['read'], isFalse);
-    expect(find.byTooltip('Olvasottnak jelölés'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('notificationMenu-n4')));
+    await tester.pumpAndSettle();
+    expect(find.text('Olvasottnak jelölés'), findsOneWidget);
   });
 
   testWidgets('push értesítés kikapcsolható a beállításokban', (tester) async {
@@ -1154,6 +1158,8 @@ void main() {
     }
     await _pumpApp(tester, db);
     await tester.tap(find.text('Értesítések'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('notificationMenu-n1')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('deleteNotification-n1')));
     await tester.pumpAndSettle();
@@ -1186,4 +1192,208 @@ void main() {
     final restored = await db.doc('users/u1/tasks/t1').get();
     expect(restored.data()?['title'], 'Tej');
   });
+
+  testWidgets('az alsó értesítősáv 10 mp után magától eltűnik', (
+    tester,
+  ) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db, size: const Size(390, 844));
+    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.text('Tej'), const Offset(-500, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Feladat törölve'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 9));
+    expect(find.text('Feladat törölve'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.text('Feladat törölve'), findsNothing);
+  });
+
+  testWidgets('telefonon félig húzva archiválható a feladat', (tester) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db, size: const Size(390, 844));
+    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.text('Tej'), const Offset(-120, 0));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('swipeArchive-t1')), findsOneWidget);
+    expect(find.byKey(const Key('swipeDelete-t1')), findsOneWidget);
+    expect((await db.doc('users/u1/tasks/t1').get()).exists, isTrue);
+    await tester.tap(find.byKey(const Key('swipeArchive-t1')));
+    await tester.pumpAndSettle();
+    final saved = (await db.doc('users/u1/tasks/t1').get()).data()!;
+    expect(saved['isDone'], isTrue);
+  });
+
+  testWidgets('telefonon az értesítés menüje alulról nyílik', (tester) async {
+    final db = await _seed();
+    await db.collection('users/u1/notifications').doc('n1').set({
+      'title': 'Emlékeztető',
+      'body': 'Tej',
+      'taskId': 't1',
+      'createdAt': DateTime.now(),
+      'read': false,
+    });
+    final container = await _pumpApp(tester, db, size: const Size(390, 844));
+    container.read(appRouterProvider).go('/notifications');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('notificationMenu-n1')));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    await tester.tap(find.byKey(const Key('deleteNotification-n1')));
+    await tester.pumpAndSettle();
+    expect((await db.collection('users/u1/notifications').get()).docs, isEmpty);
+  });
+
+  testWidgets('feladat szerkesztésekor nem ugrik vissza a fókusz a címre', (
+    tester,
+  ) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db, size: const Size(390, 844));
+    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tej'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('taskTitleField')));
+    await tester.pumpAndSettle();
+    bool editing() => tester
+        .widgetList<EditableText>(find.byType(EditableText))
+        .any((e) => e.focusNode.hasFocus);
+    expect(editing(), isTrue);
+    await tester.tap(find.byKey(const Key('urgentSwitch')));
+    await tester.pumpAndSettle();
+    expect(editing(), isFalse);
+    await tester.tap(find.byKey(const Key('dueDateChip')));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    expect(editing(), isFalse);
+  });
+
+  testWidgets('telefonon egyszerre csak egy elem csúszik ki', (tester) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db, size: const Size(390, 844));
+    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.text('Tej'), const Offset(-120, 0));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('swipeDelete-t1')), findsOneWidget);
+    await tester.drag(find.text('Kenyér'), const Offset(-120, 0));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('swipeDelete-t2')), findsOneWidget);
+    expect(find.byKey(const Key('swipeDelete-t1')), findsNothing);
+  });
+
+  testWidgets('asztalin a címke helyben adható hozzá, szűkülő listával', (
+    tester,
+  ) async {
+    final db = await _seed();
+    for (final t in ['bolt', 'reggeli', 'kert']) {
+      await db.doc('users/u1/tags/$t').set({'name': t});
+    }
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tej'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('tagAddChip')),
+      200,
+      scrollable: _editorScrollable(),
+    );
+    await tester.ensureVisible(find.byKey(const Key('tagAddChip')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('tagAddChip')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('tagSuggestion-kert')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('tagField')), 'zz');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('tagSuggestion-kert')), findsNothing);
+    await tester.enterText(find.byKey(const Key('tagField')), 'ke');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('tagSuggestion-kert')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('selectedTag-kert')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('tagField')), 'piac');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('selectedTag-piac')), findsOneWidget);
+    expect(find.byKey(const Key('tagField')), findsOneWidget);
+    await tester.tap(find.text('Mentés'));
+    await tester.pumpAndSettle();
+    final saved = (await db.doc('users/u1/tasks/t1').get()).data()!;
+    expect(saved['tags'], ['bolt', 'reggeli', 'kert', 'piac']);
+  });
+
+  testWidgets('telefonon a címke alulról felúszó lapon adható hozzá', (
+    tester,
+  ) async {
+    final db = await _seed();
+    for (final t in ['bolt', 'reggeli', 'kert']) {
+      await db.doc('users/u1/tags/$t').set({'name': t});
+    }
+    final container = await _pumpApp(tester, db, size: const Size(390, 844));
+    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tej'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('tagAddChip')),
+      200,
+      scrollable: _editorScrollable(),
+    );
+    await tester.ensureVisible(find.byKey(const Key('tagAddChip')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('tagAddChip')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('tagSheetField')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('tagSuggestion-kert')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('tagSheetField')), 'piac');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('tagSheetDone')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('selectedTag-piac')), findsOneWidget);
+    await tester.tap(find.text('Mentés'));
+    await tester.pumpAndSettle();
+    final saved = (await db.doc('users/u1/tasks/t1').get()).data()!;
+    expect(saved['tags'], ['bolt', 'reggeli', 'kert', 'piac']);
+  });
+
+  testWidgets('telefonon az ismétlés alulról felúszó lapon választható', (
+    tester,
+  ) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db, size: const Size(390, 844));
+    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tej'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('recurrenceUnit')),
+      200,
+      scrollable: _editorScrollable(),
+    );
+    await tester.ensureVisible(find.byKey(const Key('recurrenceUnit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('recurrenceUnit')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('sheetOption-1')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('sheetOption-1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('sheetOption-1')), findsNothing);
+    await tester.tap(find.text('Mentés'));
+    await tester.pumpAndSettle();
+    final saved = (await db.doc('users/u1/tasks/t1').get()).data()!;
+    expect((saved['recurrence'] as Map)['unit'], 'day');
+  });
 }
+
+Finder _editorScrollable() => find
+    .descendant(
+      of: find.byKey(const Key('taskEditorList')),
+      matching: find.byType(Scrollable),
+    )
+    .first;

@@ -58,7 +58,13 @@ class _TodoAppState extends ConsumerState<TodoApp> {
       final text = messenger.context.l10n.syncWriteFailed(e.code);
       messenger
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(text)));
+        ..showSnackBar(
+          SnackBar(
+            duration: const Duration(seconds: 10),
+            persist: false,
+            content: Text(text),
+          ),
+        );
     });
   }
 
@@ -90,6 +96,8 @@ class _TodoAppState extends ConsumerState<TodoApp> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
+          duration: const Duration(seconds: 10),
+          persist: false,
           content: Text(body.isEmpty ? title : '$title: $body'),
           action: taskId == null
               ? null

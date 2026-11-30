@@ -140,5 +140,11 @@ Future<T?> showAdaptiveSheet<T>(
 void showSnack(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
+    ..showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 10),
+        persist: false,
+        content: Text(message),
+      ),
+    );
 }

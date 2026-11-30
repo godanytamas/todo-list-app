@@ -70,6 +70,8 @@ class _TaskTileState extends ConsumerState<TaskTile> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
+          duration: const Duration(seconds: 10),
+          persist: false,
           content: Text(l10n.taskDeletedSnack),
           action: SnackBarAction(
             label: l10n.commonUndo,
@@ -266,6 +268,21 @@ class _TaskTileState extends ConsumerState<TaskTile> {
       return SwipeToDelete(
         itemKey: task.id,
         onDelete: () => _deleteWithUndo(context),
+        actions: [
+          // Archiválás = lezárás (a lezárt feladatnál visszanyitás).
+          SwipeAction(
+            key: Key('swipeArchive-${task.id}'),
+            icon: task.isDone ? Icons.undo_rounded : Icons.archive_outlined,
+            label: task.isDone ? l10n.taskReopen : l10n.taskArchive,
+            color: AppColors.brand,
+            onTap: () {
+              onDoneChanged?.call(task, !task.isDone);
+              unawaited(
+                ref.read(tasksRepositoryProvider).setDone(task, !task.isDone),
+              );
+            },
+          ),
+        ],
         child: card,
       );
     }

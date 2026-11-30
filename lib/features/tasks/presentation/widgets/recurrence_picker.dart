@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/adaptive_dropdown.dart';
 
 import '../../../../core/l10n/l10n.dart';
 import '../../domain/recurrence.dart';
@@ -51,10 +52,10 @@ class RecurrencePicker extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DropdownButtonFormField<RecurrenceUnit?>(
+        AdaptiveDropdown<RecurrenceUnit?>(
           key: const Key('recurrenceUnit'),
-          initialValue: r?.unit,
-          isExpanded: true,
+          value: r?.unit,
+          sheetTitle: l10n.taskRecurrence,
           decoration: const InputDecoration(
             prefixIcon: Icon(Icons.repeat_rounded),
           ),

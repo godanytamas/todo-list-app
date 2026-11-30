@@ -314,7 +314,13 @@ class _CredentialDialogState extends State<_CredentialDialog> {
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       Navigator.pop(context);
-      messenger.showSnackBar(SnackBar(content: Text(widget.successMessage)));
+      messenger.showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 10),
+          persist: false,
+          content: Text(widget.successMessage),
+        ),
+      );
     } catch (e) {
       if (mounted) setState(() => _error = authErrorMessage(e, context.l10n));
     } finally {

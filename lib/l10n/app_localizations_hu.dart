@@ -845,4 +845,19 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String get notificationsDeleteAllMessage =>
       'Az értesítések listája minden eszközön kiürül. Ez nem vonható vissza.';
+
+  @override
+  String get commonMore => 'Továbbiak';
+
+  @override
+  String get taskArchive => 'Archiválás';
+
+  @override
+  String get taskReopen => 'Visszanyitás';
+
+  @override
+  String get notificationsReadShort => 'Olvasott';
+
+  @override
+  String get notificationsUnreadShort => 'Olvasatlan';
 }

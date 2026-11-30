@@ -445,5 +445,10 @@
   "notificationsDelete": "Delete",
   "notificationsDeleteAll": "Delete all",
   "notificationsDeleteAllTitle": "Delete all notifications?",
-  "notificationsDeleteAllMessage": "The notification list will be cleared on every device. This can't be undone."
+  "notificationsDeleteAllMessage": "The notification list will be cleared on every device. This can't be undone.",
+  "commonMore": "More",
+  "taskArchive": "Archive",
+  "taskReopen": "Reopen",
+  "notificationsReadShort": "Read",
+  "notificationsUnreadShort": "Unread"
 }
