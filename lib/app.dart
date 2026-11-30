@@ -20,6 +20,7 @@ import 'features/notifications/application/notifications_providers.dart';
 import 'features/notifications/application/push_service.dart';
 import 'core/router/app_router.dart';
 import 'features/tasks/application/tasks_providers.dart';
+import 'features/update/presentation/required_update_gate.dart';
 import 'features/tasks/presentation/widgets/task_editor_sheet.dart';
 import 'core/settings/app_preferences.dart';
 import 'core/theme/app_theme.dart';
@@ -180,7 +181,8 @@ class _TodoAppState extends ConsumerState<TodoApp> {
         // színeit kapják.
         return fm.Theme(
           data: LegacyMaterialTheme.from(Theme.of(context)),
-          child: child!,
+          // Kritikus frissítésnél az app helyett a frissítés panel.
+          child: RequiredUpdateGate(child: child!),
         );
       },
     );

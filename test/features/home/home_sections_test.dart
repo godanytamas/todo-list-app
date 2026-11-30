@@ -60,4 +60,30 @@ void main() {
     expect(s.today.map((t) => t.id), ['later']);
     expect(s.urgent.map((t) => t.id), ['urgent']);
   });
+
+  test('a gyors listában nem ismétlődik, ami fent már látszik', () {
+    TodoTask q(
+      String id, {
+      DateTime? due,
+      bool urgent = false,
+      bool r = false,
+    }) => TodoTask(
+      id: id,
+      projectId: '',
+      listId: '',
+      title: id,
+      dueDate: due,
+      hasDueTime: due != null,
+      isUrgent: urgent,
+      reminder: r ? const Reminder(30) : null,
+    );
+    final s = HomeSections.build([
+      q('plain'),
+      q('urgent', urgent: true),
+      q('today', due: DateTime(2026, 11, 27, 18)),
+      q('reminded', due: DateTime(2026, 11, 27, 12, 15), r: true),
+      q('tomorrow', due: DateTime(2026, 11, 28, 10)),
+    ], now);
+    expect(s.quick.map((t) => t.id).toSet(), {'plain', 'tomorrow'});
+  });
 }

@@ -24,6 +24,7 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:alpha_todo/features/update/application/required_update.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -98,6 +99,7 @@ Future<ProviderContainer> _pumpApp(
   FakeFirebaseFirestore db, {
   Locale locale = const Locale('hu'),
   Size size = const Size(1280, 800),
+  List overrides = const [],
 }) async {
   await initializeDateFormatting();
   tester.platformDispatcher.localesTestValue = [locale];
@@ -126,6 +128,7 @@ Future<ProviderContainer> _pumpApp(
         userStoreProvider.overrideWithValue(
           UserScopedStore(uid: 'u1', firestore: db),
         ),
+        ...overrides,
       ],
       child: const TodoApp(),
     ),
@@ -1193,9 +1196,7 @@ void main() {
     expect(restored.data()?['title'], 'Tej');
   });
 
-  testWidgets('az alsó értesítősáv 10 mp után magától eltűnik', (
-    tester,
-  ) async {
+  testWidgets('az alsó értesítősáv 10 mp után magától eltűnik', (tester) async {
     final db = await _seed();
     final container = await _pumpApp(tester, db, size: const Size(390, 844));
     container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
@@ -1388,6 +1389,114 @@ void main() {
     await tester.pumpAndSettle();
     final saved = (await db.doc('users/u1/tasks/t1').get()).data()!;
     expect((saved['recurrence'] as Map)['unit'], 'day');
+  });
+
+  testWidgets('értesítések típus szerint megkülönböztetve és szűrhetők', (
+    tester,
+  ) async {
+    final db = await _seed();
+    final col = db.collection('users/u1/notifications');
+    final at = DateTime.now();
+    await col.doc('n1').set({
+      'title': 'Emlékeztető A',
+      'body': 'Tej',
+      'taskId': 't1',
+      'kind': 'scheduled',
+      'createdAt': at,
+      'read': false,
+    });
+    await col.doc('n2').set({
+      'title': 'Emlékeztető B',
+      'body': 'Kenyér',
+      'taskId': 't2',
+      'kind': 'recurring',
+      'createdAt': at,
+      'read': false,
+    });
+    // Régi, típus nélküli bejegyzés feladat nélkül: rendszerüzenet.
+    await col.doc('n3').set({
+      'title': 'Karbantartás',
+      'body': 'Ma este',
+      'taskId': null,
+      'createdAt': at,
+      'read': false,
+    });
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go('/notifications');
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('notificationKind-n1-scheduled')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('notificationKind-n2-recurring')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('notificationKind-n3-system')), findsOneWidget);
+    expect(find.textContaining('Rendszerüzenet'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('notifFilter-system')));
+    await tester.pumpAndSettle();
+    expect(find.text('Karbantartás'), findsOneWidget);
+    expect(find.text('Emlékeztető A'), findsNothing);
+    expect(find.text('Emlékeztető B'), findsNothing);
+    // Rendszerüzenetre koppintva nincs „nem létező feladat” hiba.
+    await tester.tap(find.text('Karbantartás'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ez a feladat már nem létezik.'), findsNothing);
+    await tester.tap(find.byKey(const Key('notifFilter-all')));
+    await tester.pumpAndSettle();
+    expect(find.text('Emlékeztető A'), findsOneWidget);
+  });
+
+  testWidgets('kritikus frissítésnél a frissítés panel zárja el az appot', (
+    tester,
+  ) async {
+    final db = await _seed();
+    await _pumpApp(
+      tester,
+      db,
+      overrides: [
+        appConfigProvider.overrideWith(
+          (ref) => Stream.value({
+            'minVersion': {'android': '1.1.0', 'ios': '1.1.0'},
+          }),
+        ),
+      ],
+    );
+    expect(find.byKey(const Key('requiredUpdate')), findsOneWidget);
+    expect(find.text('Frissítés szükséges'), findsOneWidget);
+    expect(find.text('Összesítő'), findsNothing);
+  });
+
+  testWidgets('sima frissítésnél (régebbi minimum) nincs panel', (
+    tester,
+  ) async {
+    final db = await _seed();
+    await _pumpApp(
+      tester,
+      db,
+      overrides: [
+        appConfigProvider.overrideWith(
+          (ref) => Stream.value({
+            'minVersion': {'android': '1.0.0', 'ios': '0.9'},
+          }),
+        ),
+      ],
+    );
+    expect(find.byKey(const Key('requiredUpdate')), findsNothing);
+    expect(find.text('Összesítő'), findsOneWidget);
+  });
+
+  testWidgets('telefonon rövid köszönés, egy sorban a menüvel', (tester) async {
+    final db = await _seed();
+    await _pumpApp(tester, db, size: const Size(390, 844));
+    final title = find.descendant(
+      of: find.byType(AppBar),
+      matching: find.textContaining('Szia'),
+    );
+    expect(title, findsOneWidget);
+    final menu = tester.getCenter(find.byTooltip('Menü').first);
+    expect((tester.getCenter(title).dy - menu.dy).abs(), lessThan(2));
   });
 }
 

@@ -128,7 +128,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
       context,
       initialTime: _hasTime
           ? TimeOfDay.fromDateTime(base)
-          : const TimeOfDay(hour: 9, minute: 0),
+          : defaultPickerTime(DateTime.now()),
     );
     if (picked == null) return;
     setState(() {
@@ -647,4 +647,12 @@ class _SubtaskTitleFieldState extends State<_SubtaskTitleField> {
       ),
     );
   }
+}
+
+/// Időpont nélküli határidőnél ezt kínálja fel az időválasztó: a mostani
+/// idő 5 percre felkerekítve (pl. 13:33 → 13:35, 13:35 → 13:35).
+TimeOfDay defaultPickerTime(DateTime now) {
+  final minutes = now.hour * 60 + now.minute;
+  final rounded = ((minutes + 4) ~/ 5) * 5 % (24 * 60);
+  return TimeOfDay(hour: rounded ~/ 60, minute: rounded % 60);
 }

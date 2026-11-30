@@ -433,7 +433,13 @@
   "commonRetry": "Retry",
   "commonOpen": "Open",
   "taskCompletedAt": "Completed: {when}",
-  "@taskCompletedAt": {"placeholders": {"when": {"type": "String"}}},
+  "@taskCompletedAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
   "notificationsMarkUnread": "Mark as unread",
   "notificationsMarkRead": "Mark as read",
   "settingsNotifications": "Notifications",
@@ -450,5 +456,15 @@
   "taskArchive": "Archive",
   "taskReopen": "Reopen",
   "notificationsReadShort": "Read",
-  "notificationsUnreadShort": "Unread"
+  "notificationsUnreadShort": "Unread",
+  "notifKindScheduled": "Scheduled reminder",
+  "notifKindRecurring": "Recurring reminder",
+  "notifKindSystem": "System message",
+  "notifFilterAll": "All",
+  "notifFilterScheduled": "Scheduled",
+  "notifFilterRecurring": "Recurring",
+  "notifFilterSystem": "System",
+  "updateRequiredTitle": "Update required",
+  "updateRequiredMessage": "An important update is available. Please update to the latest version to keep using the app.",
+  "updateRequiredButton": "Update"
 }

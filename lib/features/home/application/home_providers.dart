@@ -45,7 +45,6 @@ class HomeSections {
     final quick = <TodoTask>[];
     final reminders = <TodoTask>[];
     for (final t in open) {
-      if (t.isQuick) quick.add(t);
       final remindAt = t.remindAt;
       final reminded = remindAt != null && !remindAt.isAfter(now);
       if (reminded && !t.isUrgent) reminders.add(t);
@@ -61,6 +60,13 @@ class HomeSections {
         }
       }
       if (t.isUrgent) urgent.add(t);
+      // A gyors listában csak az, ami a sürgős, emlékeztető vagy mai
+      // szekcióban még nem szerepel.
+      final shownAbove =
+          t.isUrgent ||
+          (reminders.isNotEmpty && identical(reminders.last, t)) ||
+          (today.isNotEmpty && identical(today.last, t));
+      if (t.isQuick && !shownAbove) quick.add(t);
     }
     today.sort(TaskSorting.byDue);
     upcoming.sort(TaskSorting.byDue);

@@ -891,4 +891,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationsUnreadShort => 'Unread';
+
+  @override
+  String get notifKindScheduled => 'Scheduled reminder';
+
+  @override
+  String get notifKindRecurring => 'Recurring reminder';
+
+  @override
+  String get notifKindSystem => 'System message';
+
+  @override
+  String get notifFilterAll => 'All';
+
+  @override
+  String get notifFilterScheduled => 'Scheduled';
+
+  @override
+  String get notifFilterRecurring => 'Recurring';
+
+  @override
+  String get notifFilterSystem => 'System';
+
+  @override
+  String get updateRequiredTitle => 'Update required';
+
+  @override
+  String get updateRequiredMessage =>
+      'An important update is available. Please update to the latest version to keep using the app.';
+
+  @override
+  String get updateRequiredButton => 'Update';
 }

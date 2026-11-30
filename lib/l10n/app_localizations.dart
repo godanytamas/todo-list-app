@@ -1591,6 +1591,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unread'**
   String get notificationsUnreadShort;
+
+  /// No description provided for @notifKindScheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled reminder'**
+  String get notifKindScheduled;
+
+  /// No description provided for @notifKindRecurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring reminder'**
+  String get notifKindRecurring;
+
+  /// No description provided for @notifKindSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System message'**
+  String get notifKindSystem;
+
+  /// No description provided for @notifFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get notifFilterAll;
+
+  /// No description provided for @notifFilterScheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled'**
+  String get notifFilterScheduled;
+
+  /// No description provided for @notifFilterRecurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring'**
+  String get notifFilterRecurring;
+
+  /// No description provided for @notifFilterSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get notifFilterSystem;
+
+  /// No description provided for @updateRequiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update required'**
+  String get updateRequiredTitle;
+
+  /// No description provided for @updateRequiredMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'An important update is available. Please update to the latest version to keep using the app.'**
+  String get updateRequiredMessage;
+
+  /// No description provided for @updateRequiredButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get updateRequiredButton;
 }
 
 class _AppLocalizationsDelegate

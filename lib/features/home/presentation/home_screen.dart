@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/breakpoints.dart';
+
 import '../../../core/theme/app_theme.dart';
 
 import '../../../core/widgets/count_badge.dart';
@@ -99,35 +101,60 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     final menu = shellMenuButton(context);
     final date = toBeginningOfSentenceCase(DateFormat.MMMMEEEEd().format(now));
+    final narrow = !Breakpoints.isWide(context);
+    // Telefonon a hosszú köszönés nem fér ki: ott mindig „Szia, Név!”.
+    final greetingWord = narrow ? l10n.homeGreetingDay : _greeting(now, l10n);
+    final greeting = Text(
+      name == null || name.isEmpty
+          ? l10n.homeGreeting(greetingWord)
+          : l10n.homeGreetingNamed(greetingWord, name),
+      overflow: TextOverflow.ellipsis,
+    );
+    final dateText = Text(
+      date,
+      overflow: TextOverflow.ellipsis,
+      style: theme.textTheme.bodyMedium?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
+    );
     return Scaffold(
       // A köszöntés és alatta a dátum a fejlécben (nem gördül el), egy
-      // sorban a napi cél jelzővel.
-      appBar: AppBar(
-        leading: menu,
-        automaticallyImplyLeading: false,
-        toolbarHeight: 76,
-        titleSpacing: menu == null ? 20 : 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              name == null || name.isEmpty
-                  ? l10n.homeGreeting(_greeting(now, l10n))
-                  : l10n.homeGreetingNamed(_greeting(now, l10n), name),
-              overflow: TextOverflow.ellipsis,
-            ),
-            Text(
-              date,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+      // sorban a napi cél jelzővel. Telefonon a menü, a köszönés és a
+      // számláló egy sorban, felül; a dátum alattuk.
+      appBar: narrow
+          ? AppBar(
+              leading: menu,
+              automaticallyImplyLeading: false,
+              titleSpacing: menu == null ? 20 : 0,
+              title: greeting,
+              actions: appBarActions(),
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(28),
+                child: Padding(
+                  padding: EdgeInsetsDirectional.only(
+                    start: menu == null ? 20 : kToolbarHeight,
+                    end: 16,
+                    bottom: 8,
+                  ),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: dateText,
+                  ),
+                ),
               ),
+            )
+          : AppBar(
+              leading: menu,
+              automaticallyImplyLeading: false,
+              toolbarHeight: 76,
+              titleSpacing: menu == null ? 20 : 0,
+              title: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [greeting, dateText],
+              ),
+              actions: appBarActions(),
             ),
-          ],
-        ),
-        actions: appBarActions(),
-      ),
       floatingActionButton: FloatingActionButton(
         tooltip: l10n.taskNew,
         onPressed: _newTask,

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
+import 'blob_decoration.dart';
 import 'breakpoints.dart';
 
 /// Egy rejtett művelet, ami balra húzáskor előjön.
@@ -145,6 +146,8 @@ class _SwipeToDeleteState extends State<SwipeToDelete>
       onTap: () => unawaited(_delete()),
     );
     final all = [...widget.actions, delete];
+    const radius = AppTheme.cardRadius;
+    final cardColor = Theme.of(context).cardTheme.color ?? scheme.surface;
     return LayoutBuilder(
       builder: (context, c) {
         _width = c.maxWidth;
@@ -158,30 +161,57 @@ class _SwipeToDeleteState extends State<SwipeToDelete>
               final shown = -_offset;
               return Stack(
                 children: [
+                  // A gombsáv és a kártya érintkező sarkai szögletesek: a sáv
+                  // csak a külső (jobb) oldalon kerekített, és a kártya alá
+                  // is benyúlik egy sarokrádiusznyit.
                   if (shown > 0)
-                    Positioned.fill(
-                      child: Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(
-                            AppTheme.cardRadius,
-                          ),
-                          child: SizedBox(
-                            width: shown,
-                            child: Row(
-                              children: [
-                                for (final a in all)
-                                  // Hosszú húzásnál csak a törlés látszik,
-                                  // teljes szélességben.
-                                  if (!_pastDelete || identical(a, delete))
-                                    Expanded(child: _ActionButton(a, _run)),
-                              ],
+                    Positioned(
+                      top: 0,
+                      bottom: 0,
+                      right: 0,
+                      width: shown + radius,
+                      child: ClipRRect(
+                        borderRadius: const BorderRadius.horizontal(
+                          right: Radius.circular(AppTheme.cardRadius),
+                        ),
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: radius,
+                              child: ColoredBox(
+                                color: (_pastDelete ? delete : all.first).color,
+                              ),
                             ),
-                          ),
+                            for (final a in all)
+                              // Hosszú húzásnál csak a törlés látszik,
+                              // teljes szélességben.
+                              if (!_pastDelete || identical(a, delete))
+                                Expanded(child: _ActionButton(a, _run)),
+                          ],
                         ),
                       ),
                     ),
-                  Transform.translate(offset: Offset(_offset, 0), child: child),
+                  Transform.translate(
+                    // Kulccsal a tartalom állapota megmarad nyitáskor is.
+                    key: const ValueKey('swipeContent'),
+                    offset: Offset(_offset, 0),
+                    child: Stack(
+                      children: [
+                        // Nyitott állapotban a kártya jobb oldali sarkai mögé
+                        // kártyaszínű folt kerül, így ott szögletesnek látszik.
+                        Positioned(
+                          top: 0,
+                          bottom: 0,
+                          right: 0,
+                          width: radius,
+                          child: ColoredBox(
+                            color: shown > 0 ? cardColor : Colors.transparent,
+                          ),
+                        ),
+                        child!,
+                      ],
+                    ),
+                  ),
                   // Nyitott állapotban az elemre koppintva bezárul.
                   if (shown > 0)
                     Positioned(
@@ -213,6 +243,8 @@ class _ActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Világos gombon (pl. sötét témában a piros törlés) sötét felirat.
+    final fg = onColor(action.color);
     return Material(
       key: action.key,
       color: action.color,
@@ -224,13 +256,13 @@ class _ActionButton extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(action.icon, color: Colors.white),
+                Icon(action.icon, color: fg),
                 const SizedBox(height: 4),
                 Text(
                   action.label,
                   maxLines: 1,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: fg,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),

@@ -24,11 +24,20 @@ import '../domain/app_notification.dart';
 
 /// Az elküldött értesítések listája (minden eszközön ugyanaz). Egy
 /// értesítésre koppintva olvasott lesz, és megnyílik a feladata.
-class NotificationsScreen extends ConsumerWidget {
+class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<NotificationsScreen> createState() =>
+      _NotificationsScreenState();
+}
+
+class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
+  /// Típus szerinti szűrés (null: mind).
+  NotificationKind? _filter;
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
     final repo = ref.read(notificationsRepositoryProvider);
     final items = ref.watch(notificationsProvider);
@@ -39,6 +48,8 @@ class NotificationsScreen extends ConsumerWidget {
       final messenger = ScaffoldMessenger.of(context);
       final notFound = l10n.notificationsTaskMissing;
       final taskId = n.taskId;
+      // A rendszerüzenethez nem tartozik feladat.
+      if (taskId == null && n.kind == NotificationKind.system) return;
       // A feladatot közvetlenül a tárolóból olvassuk: a keresés listája
       // ezen az oldalon még nincs betöltve, így abból nem találnánk meg.
       final task = taskId == null
@@ -99,9 +110,18 @@ class NotificationsScreen extends ConsumerWidget {
       body: Column(
         children: [
           const _PushStatusBanner(),
+          if ((items.value ?? const []).isNotEmpty)
+            _KindFilter(
+              value: _filter,
+              onChanged: (k) => setState(() => _filter = k),
+            ),
           Expanded(
             child: AsyncValueView(
-              value: items,
+              value: items.whenData(
+                (all) => _filter == null
+                    ? all
+                    : all.where((n) => n.kind == _filter).toList(),
+              ),
               data: (list) => list.isEmpty
                   ? EmptyState(
                       icon: Icons.notifications_none_rounded,
@@ -232,10 +252,9 @@ class _NotificationTile extends StatelessWidget {
       child: ListTile(
         onTap: onTap,
         leading: Icon(
-          n.read
-              ? Icons.notifications_none_rounded
-              : Icons.notifications_active_rounded,
-          color: n.read ? scheme.onSurfaceVariant : scheme.primary,
+          kindIcon(n.kind),
+          key: Key('notificationKind-${n.id}-${n.kind.name}'),
+          color: n.read ? scheme.onSurfaceVariant : kindColor(n.kind, scheme),
         ),
         title: Text(
           n.title,
@@ -243,8 +262,15 @@ class _NotificationTile extends StatelessWidget {
             fontWeight: n.read ? FontWeight.w400 : FontWeight.w600,
           ),
         ),
-        subtitle: Text([n.body, when].where((s) => s.isNotEmpty).join('\n')),
-        isThreeLine: n.body.isNotEmpty && when.isNotEmpty,
+        subtitle: Text(
+          [
+            n.body,
+            [kindLabel(n.kind, context.l10n), when]
+                .where((s) => s.isNotEmpty)
+                .join(' · '),
+          ].where((s) => s.isNotEmpty).join('\n'),
+        ),
+        isThreeLine: n.body.isNotEmpty,
         // A törlés és az olvasott/olvasatlan váltás a „…” menüben.
         trailing: ActionsMenuButton(
           key: Key('notificationMenu-${n.id}'),
@@ -268,6 +294,71 @@ class _NotificationTile extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+IconData kindIcon(NotificationKind k) => switch (k) {
+  NotificationKind.scheduled => Icons.alarm_rounded,
+  NotificationKind.recurring => Icons.repeat_rounded,
+  NotificationKind.system => Icons.campaign_rounded,
+};
+
+Color kindColor(NotificationKind k, ColorScheme scheme) => switch (k) {
+  NotificationKind.scheduled => scheme.primary,
+  NotificationKind.recurring => AppColors.sky,
+  NotificationKind.system => AppColors.accent,
+};
+
+String kindLabel(NotificationKind k, AppLocalizations l10n) => switch (k) {
+  NotificationKind.scheduled => l10n.notifKindScheduled,
+  NotificationKind.recurring => l10n.notifKindRecurring,
+  NotificationKind.system => l10n.notifKindSystem,
+};
+
+/// Szűrés típus szerint: mind / ütemezett / visszatérő / rendszer.
+class _KindFilter extends StatelessWidget {
+  const _KindFilter({required this.value, required this.onChanged});
+
+  final NotificationKind? value;
+  final ValueChanged<NotificationKind?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    Widget chip(NotificationKind? k, String label) {
+      final selected = value == k;
+      return ChoiceChip(
+        key: Key('notifFilter-${k?.name ?? 'all'}'),
+        avatar: k == null
+            ? null
+            : Icon(
+                kindIcon(k),
+                size: 16,
+                color: AppTheme.chipForeground(context, selected),
+              ),
+        label: Text(label),
+        labelStyle: TextStyle(
+          color: AppTheme.chipForeground(context, selected),
+        ),
+        showCheckmark: false,
+        selected: selected,
+        onSelected: (_) => onChanged(k),
+      );
+    }
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Row(
+        spacing: 8,
+        children: [
+          chip(null, l10n.notifFilterAll),
+          chip(NotificationKind.scheduled, l10n.notifFilterScheduled),
+          chip(NotificationKind.recurring, l10n.notifFilterRecurring),
+          chip(NotificationKind.system, l10n.notifFilterSystem),
+        ],
       ),
     );
   }

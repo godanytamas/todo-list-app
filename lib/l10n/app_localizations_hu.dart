@@ -860,4 +860,35 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get notificationsUnreadShort => 'Olvasatlan';
+
+  @override
+  String get notifKindScheduled => 'Ütemezett emlékeztető';
+
+  @override
+  String get notifKindRecurring => 'Visszatérő emlékeztető';
+
+  @override
+  String get notifKindSystem => 'Rendszerüzenet';
+
+  @override
+  String get notifFilterAll => 'Mind';
+
+  @override
+  String get notifFilterScheduled => 'Ütemezett';
+
+  @override
+  String get notifFilterRecurring => 'Visszatérő';
+
+  @override
+  String get notifFilterSystem => 'Rendszer';
+
+  @override
+  String get updateRequiredTitle => 'Frissítés szükséges';
+
+  @override
+  String get updateRequiredMessage =>
+      'Az app egy fontos frissítést kapott. A további használathoz frissítsd a legújabb verzióra.';
+
+  @override
+  String get updateRequiredButton => 'Frissítés';
 }

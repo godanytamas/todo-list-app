@@ -232,7 +232,13 @@
   "commonRetry": "Újra",
   "commonOpen": "Megnyitás",
   "taskCompletedAt": "Lezárva: {when}",
-  "@taskCompletedAt": {"placeholders": {"when": {"type": "String"}}},
+  "@taskCompletedAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
   "notificationsMarkUnread": "Olvasatlannak jelölés",
   "notificationsMarkRead": "Olvasottnak jelölés",
   "settingsNotifications": "Értesítések",
@@ -249,5 +255,15 @@
   "taskArchive": "Archiválás",
   "taskReopen": "Visszanyitás",
   "notificationsReadShort": "Olvasott",
-  "notificationsUnreadShort": "Olvasatlan"
+  "notificationsUnreadShort": "Olvasatlan",
+  "notifKindScheduled": "Ütemezett emlékeztető",
+  "notifKindRecurring": "Visszatérő emlékeztető",
+  "notifKindSystem": "Rendszerüzenet",
+  "notifFilterAll": "Mind",
+  "notifFilterScheduled": "Ütemezett",
+  "notifFilterRecurring": "Visszatérő",
+  "notifFilterSystem": "Rendszer",
+  "updateRequiredTitle": "Frissítés szükséges",
+  "updateRequiredMessage": "Az app egy fontos frissítést kapott. A további használathoz frissítsd a legújabb verzióra.",
+  "updateRequiredButton": "Frissítés"
 }

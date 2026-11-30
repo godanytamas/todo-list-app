@@ -58,6 +58,10 @@ class NotificationsRepository {
         taskId: d['taskId'] as String?,
         createdAt: FirestoreConverters.toDateTime(d['createdAt']),
         read: d['read'] as bool? ?? false,
+        kind: NotificationKind.parse(
+          d['kind'],
+          taskId: d['taskId'] as String?,
+        ),
       );
 
   static Map<String, dynamic> _to(AppNotification n) => {
@@ -66,5 +70,6 @@ class NotificationsRepository {
     'taskId': n.taskId,
     'createdAt': FirestoreConverters.serverTimestamp,
     'read': n.read,
+    'kind': n.kind.name,
   };
 }
