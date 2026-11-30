@@ -194,8 +194,8 @@ class ProfileView extends ConsumerWidget {
 
   Future<void> _changeEmail(BuildContext context, AuthService auth) {
     final l10n = context.l10n;
-    return showDialog<void>(
-      context: context,
+    return showAdaptiveForm<void>(
+      context,
       builder: (_) => _CredentialDialog(
         title: l10n.profileChangeEmail,
         description: l10n.profileChangeEmailDescription,
@@ -214,8 +214,8 @@ class ProfileView extends ConsumerWidget {
 
   Future<void> _changePassword(BuildContext context, AuthService auth) {
     final l10n = context.l10n;
-    return showDialog<void>(
-      context: context,
+    return showAdaptiveForm<void>(
+      context,
       builder: (_) => _CredentialDialog(
         title: l10n.profileChangePassword,
         fields: [
@@ -330,7 +330,7 @@ class _CredentialDialogState extends State<_CredentialDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return AdaptiveForm(
       title: Text(widget.title),
       content: SizedBox(
         width: 400,

@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_utils.dart';
 import '../../../core/widgets/async_value_view.dart';
@@ -18,6 +20,7 @@ import '../../goals/presentation/daily_goal_chip.dart';
 import '../../navigation/presentation/app_shell.dart';
 import '../../tasks/application/tasks_providers.dart';
 import '../../tasks/presentation/widgets/task_editor_sheet.dart';
+import '../../projects/application/folder_lock_providers.dart';
 import '../application/notifications_providers.dart';
 import '../application/push_service.dart';
 import '../domain/app_notification.dart';
@@ -56,6 +59,12 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           ? null
           : await ref.read(tasksRepositoryProvider).get(taskId);
       if (!context.mounted) return;
+      // Zárolt mappa feladata: a mappa nyílik meg (a feloldó képernyővel).
+      if (task != null &&
+          ref.read(lockedListIdsProvider).contains(task.listId)) {
+        context.go(AppRoutes.list(task.projectId, task.listId));
+        return;
+      }
       if (task == null) {
         messenger
           ..hideCurrentSnackBar()
@@ -111,9 +120,12 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         children: [
           const _PushStatusBanner(),
           if ((items.value ?? const []).isNotEmpty)
-            _KindFilter(
-              value: _filter,
-              onChanged: (k) => setState(() => _filter = k),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: _KindFilter(
+                value: _filter,
+                onChanged: (k) => setState(() => _filter = k),
+              ),
             ),
           Expanded(
             child: AsyncValueView(
@@ -265,9 +277,10 @@ class _NotificationTile extends StatelessWidget {
         subtitle: Text(
           [
             n.body,
-            [kindLabel(n.kind, context.l10n), when]
-                .where((s) => s.isNotEmpty)
-                .join(' · '),
+            [
+              kindLabel(n.kind, context.l10n),
+              when,
+            ].where((s) => s.isNotEmpty).join(' · '),
           ].where((s) => s.isNotEmpty).join('\n'),
         ),
         isThreeLine: n.body.isNotEmpty,
@@ -348,7 +361,9 @@ class _KindFilter extends StatelessWidget {
       );
     }
 
+    // Balra zárva (széles képernyőn sem középen).
     return SingleChildScrollView(
+      key: const Key('notifFilters'),
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Row(

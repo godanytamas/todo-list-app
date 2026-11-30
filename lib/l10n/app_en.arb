@@ -466,5 +466,62 @@
   "notifFilterSystem": "System",
   "updateRequiredTitle": "Update required",
   "updateRequiredMessage": "An important update is available. Please update to the latest version to keep using the app.",
-  "updateRequiredButton": "Update"
+  "updateRequiredButton": "Update",
+  "folderLocked": "Locked folder",
+  "folderLockedHint": "Enter the password to see what's in this folder.",
+  "folderPassword": "Password",
+  "folderPasswordConfirm": "Confirm password",
+  "folderUnlock": "Unlock",
+  "folderWrongPassword": "Wrong password.",
+  "folderRememberPassword": "Save password to this device's keychain",
+  "folderForgotPassword": "Forgot password?",
+  "folderSetPassword": "Set password",
+  "folderChangePassword": "Change password",
+  "folderRemovePassword": "Turn off password",
+  "folderLockNow": "Lock now",
+  "folderPasswordMismatch": "The passwords don't match.",
+  "folderPasswordTooShort": "Use at least 4 characters.",
+  "folderResetTitle": "Reset password",
+  "folderResetMessage": "We'll send a 6-digit code to your account's email address. Use it to set a new password for the folder.",
+  "folderResetSend": "Send code",
+  "folderResetSent": "Code sent to {email}",
+  "@folderResetSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "folderResetCode": "Code from the email",
+  "folderResetNewPassword": "New password",
+  "folderResetDone": "New password set.",
+  "folderResetFailed": "Didn't work: {error}",
+  "@folderResetFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "folderLockedCount": "Locked",
+  "folderPasswordSaved": "Password protection on.",
+  "folderResetWrongCode": "Wrong code.",
+  "folderResetExpired": "The code has expired. Request a new one.",
+  "folderResetTooMany": "Too many wrong attempts. Request a new code.",
+  "folderResetNoEmail": "Your account has no email address.",
+  "folderResetMailFailed": "Couldn't send the email. Try again later.",
+  "folderUnlockBiometric": "Unlock with Face ID / Touch ID",
+  "folderBiometricOption": "Unlock with Face ID / Touch ID on this device",
+  "folderBiometricReason": "Unlock the \"{name}\" folder",
+  "@folderBiometricReason": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "folderEscrowFailed": "Password protection is on, but the recovery key couldn't be stored on the server, so a forgotten password can't be reset right now.",
+  "folderLockedTaskSnack": "This task is in a locked folder. Unlock the folder first.",
+  "folderSyncOption": "Sync with iCloud Keychain",
+  "folderSyncHint": "Unlock it on your iPhone, iPad and Mac signed in with the same Apple ID."
 }

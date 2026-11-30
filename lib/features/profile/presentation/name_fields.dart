@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/widgets/dialogs.dart';
 import '../application/user_profile.dart';
 
 /// Vezetéknév és keresztnév mező, a nyelv szokásos sorrendjében
@@ -72,8 +73,8 @@ class NameFields extends StatelessWidget {
 Future<UserProfile?> showNameDialog(
   BuildContext context, {
   required UserProfile initial,
-}) => showDialog<UserProfile>(
-  context: context,
+}) => showAdaptiveForm<UserProfile>(
+  context,
   builder: (_) => _NameDialog(initial: initial),
 );
 
@@ -107,7 +108,7 @@ class _NameDialogState extends State<_NameDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => AdaptiveForm(
     title: Text(context.l10n.profileChangeName),
     // Ugyanolyan felépítés, mint az email-cím módosításánál.
     content: SizedBox(

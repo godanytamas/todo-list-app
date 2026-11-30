@@ -55,12 +55,20 @@ class SwipeToDelete extends StatefulWidget {
 }
 
 class _SwipeToDeleteState extends State<SwipeToDelete>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   /// Az éppen nyitott (vagy húzott) elem: egyszerre csak egy lehet nyitva,
   /// egy másik elem húzásakor az előző magától bezárul.
   static final _active = ValueNotifier<_SwipeToDeleteState?>(null);
 
-  late final _anim = AnimationController.unbounded(vsync: this);
+  late final _anim = AnimationController.unbounded(vsync: this)
+    ..addListener(_syncTakeover);
+
+  /// Hosszú húzásnál a Törlés gomb animálva tölti ki a teljes sávot
+  /// (0: minden gomb látszik, 1: csak a Törlés).
+  late final _takeover = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 180),
+  );
   bool _gone = false;
   double _width = 0;
 
@@ -72,6 +80,17 @@ class _SwipeToDeleteState extends State<SwipeToDelete>
   void initState() {
     super.initState();
     _active.addListener(_onActiveChanged);
+  }
+
+  void _syncTakeover() {
+    final forward =
+        _takeover.status == AnimationStatus.forward ||
+        _takeover.status == AnimationStatus.completed;
+    if (_pastDelete && !forward) {
+      unawaited(_takeover.forward());
+    } else if (!_pastDelete && forward) {
+      unawaited(_takeover.reverse());
+    }
   }
 
   void _onActiveChanged() {
@@ -86,6 +105,7 @@ class _SwipeToDeleteState extends State<SwipeToDelete>
     if (old.itemKey != widget.itemKey) {
       _gone = false;
       _anim.value = 0;
+      _takeover.value = 0;
     }
   }
 
@@ -94,6 +114,7 @@ class _SwipeToDeleteState extends State<SwipeToDelete>
     _active.removeListener(_onActiveChanged);
     if (_active.value == this) _active.value = null;
     _anim.dispose();
+    _takeover.dispose();
     super.dispose();
   }
 
@@ -156,9 +177,13 @@ class _SwipeToDeleteState extends State<SwipeToDelete>
           onHorizontalDragUpdate: _onDragUpdate,
           onHorizontalDragEnd: _onDragEnd,
           child: AnimatedBuilder(
-            animation: _anim,
+            animation: Listenable.merge([_anim, _takeover]),
             builder: (context, child) {
               final shown = -_offset;
+              final t = Curves.easeOutCubic.transform(_takeover.value);
+              // A többi gomb t arányban összezsugorodik, a helyét a Törlés
+              // tölti ki.
+              final each = shown / all.length;
               return Stack(
                 children: [
                   // A gombsáv és a kártya érintkező sarkai szögletesek: a sáv
@@ -179,14 +204,21 @@ class _SwipeToDeleteState extends State<SwipeToDelete>
                             SizedBox(
                               width: radius,
                               child: ColoredBox(
-                                color: (_pastDelete ? delete : all.first).color,
+                                color: Color.lerp(
+                                  all.first.color,
+                                  delete.color,
+                                  t,
+                                )!,
                               ),
                             ),
                             for (final a in all)
-                              // Hosszú húzásnál csak a törlés látszik,
-                              // teljes szélességben.
-                              if (!_pastDelete || identical(a, delete))
-                                Expanded(child: _ActionButton(a, _run)),
+                              if (identical(a, delete))
+                                Expanded(child: _ActionButton(a, _run))
+                              else if (t < 1)
+                                SizedBox(
+                                  width: each * (1 - t),
+                                  child: _ActionButton(a, _run),
+                                ),
                           ],
                         ),
                       ),

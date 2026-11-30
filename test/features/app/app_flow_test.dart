@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:alpha_todo/app.dart';
 import 'package:alpha_todo/core/l10n/l10n.dart';
 import 'package:alpha_todo/core/providers/firebase_providers.dart';
@@ -25,6 +26,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:alpha_todo/features/update/application/required_update.dart';
+import 'package:alpha_todo/features/projects/application/folder_lock_providers.dart';
+import 'package:alpha_todo/features/projects/domain/folder_lock.dart';
+import 'package:alpha_todo/core/crypto/folder_crypto.dart';
+
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:crypto/crypto.dart';
+import 'package:alpha_todo/features/tasks/application/tasks_providers.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -100,7 +110,13 @@ Future<ProviderContainer> _pumpApp(
   Locale locale = const Locale('hu'),
   Size size = const Size(1280, 800),
   List overrides = const [],
+  _FakeKeyStore? keyStore,
+  _FakeResetService? resetService,
+  _FakeBiometrics? biometrics,
 }) async {
+  final keys = keyStore ?? _FakeKeyStore();
+  final resets = resetService ?? _FakeResetService();
+  final bio = biometrics ?? _FakeBiometrics();
   await initializeDateFormatting();
   tester.platformDispatcher.localesTestValue = [locale];
   tester.view.physicalSize = size;
@@ -128,6 +144,9 @@ Future<ProviderContainer> _pumpApp(
         userStoreProvider.overrideWithValue(
           UserScopedStore(uid: 'u1', firestore: db),
         ),
+        folderKeyStoreProvider.overrideWithValue(keys),
+        biometricGateProvider.overrideWithValue(bio),
+        folderResetServiceProvider.overrideWithValue(resets),
         ...overrides,
       ],
       child: const TodoApp(),
@@ -138,6 +157,9 @@ Future<ProviderContainer> _pumpApp(
 }
 
 void main() {
+  // Tesztben kevés PBKDF2 kör, hogy gyors legyen.
+  setUpAll(() => FolderCrypto.iterations = 1000);
+
   testWidgets('oldalmenü: Főoldal, Projektek + projektek, Beállítások', (
     tester,
   ) async {
@@ -1498,6 +1520,381 @@ void main() {
     final menu = tester.getCenter(find.byTooltip('Menü').first);
     expect((tester.getCenter(title).dy - menu.dy).abs(), lessThan(2));
   });
+
+  testWidgets('hosszú húzásnál a Törlés animálva tölti ki a sávot', (
+    tester,
+  ) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db, size: const Size(390, 844));
+    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    await tester.pumpAndSettle();
+    final g = await tester.startGesture(tester.getCenter(find.text('Tej')));
+    await g.moveBy(const Offset(-20, 0));
+    await g.moveBy(const Offset(-120, 0));
+    await tester.pump();
+    final archive = find.byKey(const Key('swipeArchive-t1'));
+    final start = tester.getSize(archive).width;
+    await g.moveBy(const Offset(-200, 0));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    // Félúton: a többi gomb még látszik, de már keskenyebb.
+    final mid = tester.getSize(archive).width;
+    expect(mid, greaterThan(0));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(archive, findsNothing);
+    expect(find.byKey(const Key('swipeDelete-t1')), findsOneWidget);
+    expect(start, greaterThan(0));
+    await g.up();
+    await tester.pumpAndSettle();
+    expect((await db.doc('users/u1/tasks/t1').get()).exists, isFalse);
+  });
+
+  testWidgets('asztalin az értesítés szűrők balra zárnak', (tester) async {
+    final db = await _seed();
+    await db.collection('users/u1/notifications').doc('n1').set({
+      'title': 'Emlékeztető',
+      'body': 'Tej',
+      'taskId': 't1',
+      'createdAt': DateTime.now(),
+      'read': false,
+    });
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go('/notifications');
+    await tester.pumpAndSettle();
+    final chip = tester.getTopLeft(find.byKey(const Key('notifFilter-all')));
+    final card = tester.getTopLeft(find.byType(Card).first);
+    expect((chip.dx - card.dx).abs(), lessThan(2));
+  });
+
+  testWidgets('mappa jelszóval zárolható és titkosítva tárolódik', (
+    tester,
+  ) async {
+    final db = await _seed();
+    final store = _FakeKeyStore();
+    final resets = _FakeResetService();
+    final container = await _pumpApp(
+      tester,
+      db,
+      keyStore: store,
+      resetService: resets,
+    );
+    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tej'), findsOneWidget);
+
+    // Jelszó beállítása a mappa menüjéből.
+    await tester.tap(find.byKey(const Key('folderMenu-l1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('folderChangePassword')), findsNothing);
+    await tester.tap(find.byKey(const Key('folderSetPassword')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('folderNewPassword')), 'titok');
+    await tester.enterText(
+      find.byKey(const Key('folderConfirmPassword')),
+      'titok',
+    );
+    await tester.tap(find.byKey(const Key('folderPasswordSave')));
+    await tester.pumpAndSettle();
+    final saved = (await db.doc('users/u1/lists/l1').get()).data()!;
+    final lock = FolderLock.fromMap(saved['lock'])!;
+    expect(lock.encrypted, isTrue);
+    final key = await lock.unwrap('titok');
+    expect(key, hasLength(32));
+    expect(await lock.unwrap('rossz'), isNull);
+    // A mappakulcs letétbe került.
+    expect(resets.escrowed['l1'], key);
+    // A szerveren a feladat szövege titkosítva van.
+    final raw = (await db.doc('users/u1/tasks/t1').get()).data()!;
+    expect(raw['title'], '');
+    expect(raw['tags'], isEmpty);
+    expect(raw['enc'], isA<Map>());
+    expect(raw.toString().contains('Tej'), isFalse);
+    expect(find.byKey(const Key('folderLockIcon-l1')), findsOneWidget);
+    // Beállítás után feloldva marad, a feladat olvasható.
+    expect(find.text('Tej'), findsOneWidget);
+
+    // Zárolás: a tartalom eltűnik, a főoldalon sem látszik.
+    await tester.tap(find.byKey(const Key('folderMenu-l1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('folderLockNow')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('lockedFolder')), findsOneWidget);
+    expect(find.text('Tej'), findsNothing);
+    // Zárolva nem módosítható a jelszó, és nem törölhető a mappa.
+    await tester.tap(find.byKey(const Key('folderMenu-l1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('folderChangePassword')), findsNothing);
+    expect(find.byKey(const Key('folderRemovePassword')), findsNothing);
+    expect(find.text('Törlés'), findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    final home = container.read(openTasksProvider).value!;
+    expect(home.where((t) => t.listId == 'l1'), isEmpty);
+
+    // Hibás, majd helyes jelszó, Face ID / Touch ID engedélyezéssel.
+    await tester.enterText(find.byKey(const Key('folderPassword')), 'rossz');
+    await tester.tap(find.byKey(const Key('folderUnlock')));
+    await tester.pumpAndSettle();
+    expect(find.text('Hibás jelszó.'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('folderPassword')), 'titok');
+    expect(find.byKey(const Key('folderSync')), findsNothing);
+    await tester.tap(find.byKey(const Key('folderRemember')));
+    await tester.pump();
+    // iCloud-kulcskarikás szinkronizálás csak a biometriával együtt.
+    await tester.tap(find.byKey(const Key('folderSync')));
+    await tester.pumpAndSettle();
+    await Scrollable.ensureVisible(
+      tester.element(find.byKey(const Key('folderUnlock'))),
+      alignment: 0.5,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('folderUnlock')));
+    await tester.pumpAndSettle();
+    expect(find.text('Tej'), findsOneWidget);
+    expect(store.values['l1'], key);
+    expect(store.synced, contains('l1'));
+
+    // Újra zárolva: biometriával nyitható, jelszó nélkül.
+    container.read(folderKeysProvider.notifier).lock('l1');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('folderUnlockBiometric')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('folderUnlockBiometric')));
+    await tester.pumpAndSettle();
+    expect(find.text('Tej'), findsOneWidget);
+
+    // Feloldva a jelszó módosítható; a zár kikapcsolása visszafejti.
+    await tester.tap(find.byKey(const Key('folderMenu-l1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('folderChangePassword')), findsOneWidget);
+    // A jelszó módosításánál a mentés és a szinkronizálás be van pipálva.
+    await tester.tap(find.byKey(const Key('folderChangePassword')));
+    await tester.pumpAndSettle();
+    final sync = tester.widget<CheckboxListTile>(
+      find.descendant(
+        of: find.byKey(const Key('folderNewSync')),
+        matching: find.byType(CheckboxListTile),
+      ),
+    );
+    expect(sync.value, isTrue);
+    await tester.tap(find.text('Mégse'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('folderMenu-l1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('folderRemovePassword')));
+    await tester.pumpAndSettle();
+    final plain = (await db.doc('users/u1/tasks/t1').get()).data()!;
+    expect(plain['title'], 'Tej');
+    expect(plain['enc'], isNull);
+    expect((await db.doc('users/u1/lists/l1').get()).data()!['lock'], isNull);
+    expect(store.values.containsKey('l1'), isFalse);
+    expect(find.text('Tej'), findsOneWidget);
+  });
+
+  testWidgets('régi (titkosítás nélküli) zár feloldáskor titkosítottra áll', (
+    tester,
+  ) async {
+    final db = await _seed();
+    await db.doc('users/u1/lists/l1').update({
+      'lock': _legacyLock('regi').toMap(),
+    });
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('folderPassword')), 'regi');
+    await tester.tap(find.byKey(const Key('folderUnlock')));
+    await tester.pumpAndSettle();
+    expect(find.text('Tej'), findsOneWidget);
+    final lock = FolderLock.fromMap(
+      (await db.doc('users/u1/lists/l1').get()).data()!['lock'],
+    )!;
+    expect(lock.encrypted, isTrue);
+    expect((await db.doc('users/u1/tasks/t1').get()).data()!['title'], '');
+  });
+
+  testWidgets('elfelejtett mappa jelszó: kód e-mailben, kulcs a letétből', (
+    tester,
+  ) async {
+    final db = await _seed();
+    final key = FolderCrypto.newKey();
+    await db.doc('users/u1/lists/l1').update({
+      'lock': (await FolderLock.wrap('regi', key)).toMap(),
+    });
+    final resets = _FakeResetService()..escrowed['l1'] = key;
+    final container = await _pumpApp(tester, db, resetService: resets);
+    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('lockedFolder')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('folderForgot')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kód küldése'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('go**@example.com'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('folderResetCode')), '123456');
+    await tester.enterText(find.byKey(const Key('folderNewPassword')), 'uj12');
+    await tester.enterText(
+      find.byKey(const Key('folderConfirmPassword')),
+      'uj12',
+    );
+    await tester.tap(find.byKey(const Key('folderPasswordSave')));
+    await tester.pumpAndSettle();
+    expect(resets.confirmedCode, '123456');
+    final lock = FolderLock.fromMap(
+      (await db.doc('users/u1/lists/l1').get()).data()!['lock'],
+    )!;
+    // Ugyanaz a mappakulcs, új jelszóval.
+    expect(await lock.unwrap('uj12'), key);
+    expect(find.text('Tej'), findsOneWidget);
+  });
+
+  testWidgets('telefonon a mappa hozzáadása alulról felúszó lapon', (
+    tester,
+  ) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db, size: const Size(390, 844));
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Új mappa'),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('folderCarousel')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(find.text('Új mappa'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(BottomSheet), findsOneWidget);
+  });
+
+  testWidgets('telefonon a mappa „…” menüje alulról felúszó lapon', (
+    tester,
+  ) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db, size: const Size(390, 844));
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('folderMenu-l1')));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byKey(const Key('folderSetPassword')),
+      ),
+      findsOneWidget,
+    );
+    // A törlés megerősítése is alsó lapon jelenik meg.
+    await tester.tap(find.byKey(const Key('folderDelete')));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.text('Mégse'), findsOneWidget);
+  });
+
+  testWidgets('a feloldott mappa visszazár: elnavigáláskor és 5 perc után', (
+    tester,
+  ) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db);
+    final keys = container.read(folderKeysProvider.notifier);
+    final router = container.read(appRouterProvider);
+    router.go(AppRoutes.list('p1', 'l1'));
+    await tester.pumpAndSettle();
+
+    // Másik menüpontra lépve zárol.
+    keys.unlock('l1', FolderCrypto.newKey());
+    router.go(AppRoutes.home);
+    await tester.pumpAndSettle();
+    expect(container.read(folderKeysProvider), isEmpty);
+
+    // A mappán maradva aktivitás nélkül 5 perc után zárol; az aktivitás
+    // újraindítja az időt.
+    router.go(AppRoutes.list('p1', 'l1'));
+    await tester.pumpAndSettle();
+    keys.unlock('l1', FolderCrypto.newKey());
+    await tester.pump(const Duration(minutes: 4));
+    await tester.tapAt(const Offset(640, 400));
+    await tester.pump(const Duration(minutes: 4));
+    expect(container.read(folderKeysProvider), contains('l1'));
+    await tester.pump(const Duration(minutes: 1, seconds: 1));
+    expect(container.read(folderKeysProvider), isEmpty);
+    await tester.pumpAndSettle();
+  });
+}
+
+FolderLock _legacyLock(String password) {
+  // Az 1. verziós (csak lenyomatos) zár, ahogy régen készült.
+  const salt = 'c2FsdHNhbHRzYWx0c2FsdA==';
+  const iterations = 20000;
+  List<int> bytes = utf8.encode('$salt:$password');
+  for (var i = 0; i < iterations; i++) {
+    bytes = sha256.convert(bytes).bytes;
+  }
+  return FolderLock(
+    salt: salt,
+    iterations: iterations,
+    hash: base64Url.encode(bytes),
+  );
+}
+
+class _FakeKeyStore implements FolderKeyStore {
+  final values = <String, Uint8List>{};
+  final synced = <String>{};
+
+  @override
+  bool get canSync => true;
+
+  @override
+  Future<Uint8List?> read(String listId) async => values[listId];
+
+  @override
+  Future<bool> isSynced(String listId) async => synced.contains(listId);
+
+  @override
+  Future<void> save(String listId, Uint8List key, {bool sync = false}) async {
+    values[listId] = key;
+    sync ? synced.add(listId) : synced.remove(listId);
+  }
+
+  @override
+  Future<void> delete(String listId) async {
+    values.remove(listId);
+    synced.remove(listId);
+  }
+}
+
+class _FakeBiometrics implements BiometricGate {
+  @override
+  Future<bool> available() async => true;
+
+  @override
+  Future<bool> authenticate(String reason) async => true;
+}
+
+class _FakeResetService implements FolderResetService {
+  String? confirmedCode;
+  final escrowed = <String, Uint8List>{};
+
+  @override
+  Future<void> escrow(String listId, Uint8List? key) async {
+    if (key == null) {
+      escrowed.remove(listId);
+    } else {
+      escrowed[listId] = key;
+    }
+  }
+
+  @override
+  Future<String> requestCode(String listId) async => 'go**@example.com';
+
+  @override
+  Future<Uint8List?> confirm(String listId, String code) async {
+    confirmedCode = code;
+    return escrowed[listId];
+  }
 }
 
 Finder _editorScrollable() => find

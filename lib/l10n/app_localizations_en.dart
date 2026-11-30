@@ -922,4 +922,127 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateRequiredButton => 'Update';
+
+  @override
+  String get folderLocked => 'Locked folder';
+
+  @override
+  String get folderLockedHint =>
+      'Enter the password to see what\'s in this folder.';
+
+  @override
+  String get folderPassword => 'Password';
+
+  @override
+  String get folderPasswordConfirm => 'Confirm password';
+
+  @override
+  String get folderUnlock => 'Unlock';
+
+  @override
+  String get folderWrongPassword => 'Wrong password.';
+
+  @override
+  String get folderRememberPassword =>
+      'Save password to this device\'s keychain';
+
+  @override
+  String get folderForgotPassword => 'Forgot password?';
+
+  @override
+  String get folderSetPassword => 'Set password';
+
+  @override
+  String get folderChangePassword => 'Change password';
+
+  @override
+  String get folderRemovePassword => 'Turn off password';
+
+  @override
+  String get folderLockNow => 'Lock now';
+
+  @override
+  String get folderPasswordMismatch => 'The passwords don\'t match.';
+
+  @override
+  String get folderPasswordTooShort => 'Use at least 4 characters.';
+
+  @override
+  String get folderResetTitle => 'Reset password';
+
+  @override
+  String get folderResetMessage =>
+      'We\'ll send a 6-digit code to your account\'s email address. Use it to set a new password for the folder.';
+
+  @override
+  String get folderResetSend => 'Send code';
+
+  @override
+  String folderResetSent(String email) {
+    return 'Code sent to $email';
+  }
+
+  @override
+  String get folderResetCode => 'Code from the email';
+
+  @override
+  String get folderResetNewPassword => 'New password';
+
+  @override
+  String get folderResetDone => 'New password set.';
+
+  @override
+  String folderResetFailed(String error) {
+    return 'Didn\'t work: $error';
+  }
+
+  @override
+  String get folderLockedCount => 'Locked';
+
+  @override
+  String get folderPasswordSaved => 'Password protection on.';
+
+  @override
+  String get folderResetWrongCode => 'Wrong code.';
+
+  @override
+  String get folderResetExpired => 'The code has expired. Request a new one.';
+
+  @override
+  String get folderResetTooMany =>
+      'Too many wrong attempts. Request a new code.';
+
+  @override
+  String get folderResetNoEmail => 'Your account has no email address.';
+
+  @override
+  String get folderResetMailFailed =>
+      'Couldn\'t send the email. Try again later.';
+
+  @override
+  String get folderUnlockBiometric => 'Unlock with Face ID / Touch ID';
+
+  @override
+  String get folderBiometricOption =>
+      'Unlock with Face ID / Touch ID on this device';
+
+  @override
+  String folderBiometricReason(String name) {
+    return 'Unlock the \"$name\" folder';
+  }
+
+  @override
+  String get folderEscrowFailed =>
+      'Password protection is on, but the recovery key couldn\'t be stored on the server, so a forgotten password can\'t be reset right now.';
+
+  @override
+  String get folderLockedTaskSnack =>
+      'This task is in a locked folder. Unlock the folder first.';
+
+  @override
+  String get folderSyncOption => 'Sync with iCloud Keychain';
+
+  @override
+  String get folderSyncHint =>
+      'Unlock it on your iPhone, iPad and Mac signed in with the same Apple ID.';
 }

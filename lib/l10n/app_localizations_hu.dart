@@ -891,4 +891,126 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get updateRequiredButton => 'Frissítés';
+
+  @override
+  String get folderLocked => 'Zárolt mappa';
+
+  @override
+  String get folderLockedHint =>
+      'A mappa tartalmának megtekintéséhez add meg a jelszót.';
+
+  @override
+  String get folderPassword => 'Jelszó';
+
+  @override
+  String get folderPasswordConfirm => 'Jelszó még egyszer';
+
+  @override
+  String get folderUnlock => 'Feloldás';
+
+  @override
+  String get folderWrongPassword => 'Hibás jelszó.';
+
+  @override
+  String get folderRememberPassword =>
+      'Jelszó mentése a kulcskarikára ezen az eszközön';
+
+  @override
+  String get folderForgotPassword => 'Elfelejtett jelszó?';
+
+  @override
+  String get folderSetPassword => 'Jelszóvédelem beállítása';
+
+  @override
+  String get folderChangePassword => 'Jelszó módosítása';
+
+  @override
+  String get folderRemovePassword => 'Jelszóvédelem kikapcsolása';
+
+  @override
+  String get folderLockNow => 'Zárolás most';
+
+  @override
+  String get folderPasswordMismatch => 'A két jelszó nem egyezik.';
+
+  @override
+  String get folderPasswordTooShort => 'Legalább 4 karakter legyen.';
+
+  @override
+  String get folderResetTitle => 'Jelszó visszaállítása';
+
+  @override
+  String get folderResetMessage =>
+      'Küldünk egy 6 jegyű kódot a fiókod e-mail címére. A kóddal új jelszót adhatsz meg a mappának.';
+
+  @override
+  String get folderResetSend => 'Kód küldése';
+
+  @override
+  String folderResetSent(String email) {
+    return 'Elküldtük a kódot ide: $email';
+  }
+
+  @override
+  String get folderResetCode => 'Kód az e-mailből';
+
+  @override
+  String get folderResetNewPassword => 'Új jelszó';
+
+  @override
+  String get folderResetDone => 'Új jelszó beállítva.';
+
+  @override
+  String folderResetFailed(String error) {
+    return 'Nem sikerült: $error';
+  }
+
+  @override
+  String get folderLockedCount => 'Zárolva';
+
+  @override
+  String get folderPasswordSaved => 'Jelszóvédelem bekapcsolva.';
+
+  @override
+  String get folderResetWrongCode => 'Hibás kód.';
+
+  @override
+  String get folderResetExpired => 'A kód lejárt. Kérj újat.';
+
+  @override
+  String get folderResetTooMany => 'Túl sok hibás próbálkozás. Kérj új kódot.';
+
+  @override
+  String get folderResetNoEmail => 'A fiókodhoz nem tartozik e-mail cím.';
+
+  @override
+  String get folderResetMailFailed =>
+      'Nem sikerült elküldeni az e-mailt. Próbáld újra később.';
+
+  @override
+  String get folderUnlockBiometric => 'Feloldás Face ID / Touch ID-val';
+
+  @override
+  String get folderBiometricOption =>
+      'Feloldás Face ID / Touch ID-val ezen az eszközön';
+
+  @override
+  String folderBiometricReason(String name) {
+    return 'A(z) „$name” mappa feloldása';
+  }
+
+  @override
+  String get folderEscrowFailed =>
+      'Jelszóvédelem bekapcsolva, de a visszaállítási kulcsot nem sikerült a szerveren elhelyezni, így az elfelejtett jelszó most nem állítható vissza.';
+
+  @override
+  String get folderLockedTaskSnack =>
+      'Ez a feladat egy zárolt mappában van. Előbb oldd fel a mappát.';
+
+  @override
+  String get folderSyncOption => 'Szinkronizálás iCloud-kulcskarikával';
+
+  @override
+  String get folderSyncHint =>
+      'Az azonos Apple ID-s iPhone-on, iPaden és Macen is feloldható.';
 }

@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../projects/application/folder_lock_providers.dart';
+
 import '../../../core/providers/firebase_providers.dart';
 import '../../projects/application/projects_providers.dart';
 import '../data/tags_repository.dart';
@@ -9,7 +11,11 @@ import '../domain/todo_task.dart';
 import 'task_sorting.dart';
 
 final tasksRepositoryProvider = Provider<TasksRepository>(
-  (ref) => TasksRepository(ref.watch(userStoreProvider)),
+  (ref) => TasksRepository(
+    ref.watch(userStoreProvider),
+    keys: ref.watch(folderKeysProvider),
+    encryptedLists: ref.watch(encryptedListIdsProvider),
+  ),
 );
 
 final tagsRepositoryProvider = Provider<TagsRepository>(
@@ -40,13 +46,16 @@ final quickTasksProvider = StreamProvider<List<TodoTask>>(
       ref.watch(tasksRepositoryProvider).watchQuick().map(TaskSorting.sorted),
 );
 
-/// Minden nyitott feladat, az archivált projektek feladatai nélkül.
+/// Minden nyitott feladat, az archivált projektek és a zárolt mappák
+/// feladatai nélkül.
 final openTasksProvider = Provider<AsyncValue<List<TodoTask>>>((ref) {
   final tasks = ref.watch(_rawOpenTasksProvider);
   final projects = ref.watch(projectsByIdProvider);
+  final locked = ref.watch(lockedListIdsProvider);
   return tasks.whenData(
     (list) => list
         .where((t) => projects[t.projectId]?.archived != true)
+        .where((t) => !locked.contains(t.listId))
         .toList(growable: false),
   );
 });

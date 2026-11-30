@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:firebase_kit/firebase_kit.dart';
 
+import '../../../core/crypto/folder_crypto.dart';
 import '../domain/recurrence.dart';
 import '../domain/reminder.dart';
 import '../domain/subtask.dart';
@@ -9,15 +12,31 @@ import '../domain/todo_task.dart';
 
 /// Feladatok tárolása: `users/{uid}/tasks`. A részfeladatok a feladat
 /// dokumentumában vannak, így egy feladat mindig atomikusan frissül.
+///
+/// Titkosított (zárolt) mappában a feladat érzékeny mezői (cím, jegyzet,
+/// címkék, részfeladatok) a mappakulccsal titkosítva, az `enc` mezőben
+/// vannak; a határidő, emlékeztető és állapot olvasható marad (a szerver
+/// ezek alapján küldi az emlékeztetőt, a feladat címe nélkül).
 class TasksRepository {
-  TasksRepository(UserScopedStore store)
-    : _col = store.collection<TodoTask>(
-        'tasks',
-        fromFirestore: _from,
-        toFirestore: _to,
-      );
+  TasksRepository(
+    UserScopedStore store, {
+    this.keys = const {},
+    this.encryptedLists = const {},
+  }) {
+    _col = store.collection<TodoTask>(
+      'tasks',
+      fromFirestore: _from,
+      toFirestore: _to,
+    );
+  }
 
-  final TypedCollection<TodoTask> _col;
+  /// A feloldott mappák kulcsai.
+  final Map<String, Uint8List> keys;
+
+  /// A titkosított mappák: ide csak titkosítva írunk.
+  final Set<String> encryptedLists;
+
+  late final TypedCollection<TodoTask> _col;
 
   String newId() => _col.newId();
 
@@ -51,7 +70,7 @@ class TasksRepository {
   Future<void> save(TodoTask task, {bool isNew = false}) => isNew
       ? _col.set(task.id, task)
       : _col.update(task.id, {
-          ..._fields(task),
+          ..._sealedFields(task),
           'updatedAt': FirestoreConverters.serverTimestamp,
         });
 
@@ -97,18 +116,24 @@ class TasksRepository {
     });
   }
 
-  Future<void> updateSubtasks(String taskId, List<Subtask> subtasks) =>
-      _col.update(taskId, {
-        'subtasks': subtasks.map(_subtaskTo).toList(),
-        'subtaskDoneAt': FirestoreConverters.fromDateTime(
-          _lastSubtaskDone(subtasks),
-        ),
-        'updatedAt': FirestoreConverters.serverTimestamp,
-      });
+  /// A részfeladatok frissítése (titkosított mappában az egész érzékeny
+  /// rész újra titkosítva).
+  Future<void> updateSubtasks(TodoTask task, List<Subtask> subtasks) {
+    final updated = task.copyWith(subtasks: subtasks);
+    final sealed = _sealedFields(updated);
+    return _col.update(task.id, {
+      'subtasks': sealed['subtasks'],
+      'enc': sealed['enc'],
+      'subtaskDoneAt': FirestoreConverters.fromDateTime(
+        _lastSubtaskDone(subtasks),
+      ),
+      'updatedAt': FirestoreConverters.serverTimestamp,
+    });
+  }
 
   /// Egy részfeladat kipipálása / visszavonása (pl. a listából).
   Future<void> setSubtaskDone(TodoTask task, String subtaskId, bool done) =>
-      updateSubtasks(task.id, [
+      updateSubtasks(task, [
         for (final s in task.subtasks)
           s.id == subtaskId ? s.copyWith(isDone: done) : s,
       ]);
@@ -137,12 +162,76 @@ class TasksRepository {
 
   Future<TodoTask?> get(String id) => _col.get(id);
 
+  /// A mappa feladatainak újraírása: [key] megadásával titkosítva, nélküle
+  /// nyílt szöveggel (a mappa zárolásakor, illetve a zár kikapcsolásakor).
+  Future<void> rewriteList(
+    String listId,
+    List<TodoTask> tasks, {
+    Uint8List? key,
+  }) async {
+    for (final t in tasks.where((t) => t.listId == listId)) {
+      await _col.update(t.id, {
+        ...(key == null ? _plainFields(t) : _sealWith(t, key)),
+        'updatedAt': FirestoreConverters.serverTimestamp,
+      });
+    }
+  }
+
   Future<void> deleteByList(String listId) =>
       _col.deleteWhere((q) => q.where('listId', isEqualTo: listId));
 
   /// Nincs mit küldeni: nincs emlékeztető, vagy az ideje már elmúlt.
   static bool _reminderSettled(DateTime? remindAt) =>
       remindAt == null || !remindAt.isAfter(DateTime.now());
+
+  static String _aad(TodoTask t) => 'task:${t.listId}:${t.id}';
+
+  /// A mezők a mappa szerint: titkosított mappában titkosítva.
+  Map<String, Object?> _sealedFields(TodoTask t) {
+    if (!encryptedLists.contains(t.listId)) return _plainFields(t);
+    final key = keys[t.listId];
+    // Zárolt (nem feloldott) titkosított mappába nem írunk nyílt szöveget.
+    if (key == null) throw StateError('folder-locked');
+    return _sealWith(t, key);
+  }
+
+  static Map<String, Object?> _sealWith(TodoTask t, Uint8List key) {
+    final plain = _plainFields(t);
+    final secret = {
+      'title': t.title,
+      'notes': t.notes,
+      'notesDelta': t.notesDelta,
+      'tags': t.tags,
+      'subtasks': [
+        for (final s in t.subtasks)
+          {
+            'id': s.id,
+            'title': s.title,
+            'isDone': s.isDone,
+            'completedAt': s.completedAt?.millisecondsSinceEpoch,
+          },
+      ],
+    };
+    final sealed = FolderCrypto.seal(
+      key,
+      utf8.encode(jsonEncode(secret)),
+      aad: _aad(t),
+    );
+    return {
+      ...plain,
+      'title': '',
+      'notes': '',
+      'notesDelta': null,
+      'tags': const <String>[],
+      'subtasks': const <Object>[],
+      'enc': sealed.toMap(),
+    };
+  }
+
+  static Map<String, Object?> _plainFields(TodoTask t) => {
+    ..._fields(t),
+    'enc': null,
+  };
 
   static Map<String, Object?> _fields(TodoTask t) => {
     'projectId': t.projectId,
@@ -175,7 +264,39 @@ class TasksRepository {
     'completedAt': FirestoreConverters.fromDateTime(s.completedAt),
   };
 
-  static TodoTask _from(String id, Map<String, dynamic> d) => TodoTask(
+  TodoTask _from(String id, Map<String, dynamic> d) {
+    final task = _decode(id, d);
+    final sealed = Sealed.fromMap(d['enc']);
+    if (sealed == null) return task;
+    final key = keys[task.listId];
+    final plain = key == null
+        ? null
+        : FolderCrypto.open(key, sealed, aad: _aad(task));
+    // Zárolva (vagy hibás kulccsal) üres marad; a zárolt mappák feladatai
+    // úgysem látszanak.
+    if (plain == null) return task;
+    final m = jsonDecode(utf8.decode(plain)) as Map<String, dynamic>;
+    return task.copyWith(
+      title: m['title'] as String? ?? '',
+      notes: m['notes'] as String? ?? '',
+      notesDelta: () => m['notesDelta'] as String?,
+      tags: [for (final t in (m['tags'] as List? ?? const [])) '$t'],
+      subtasks: [
+        for (final s in (m['subtasks'] as List? ?? const []))
+          if (s is Map)
+            Subtask(
+              id: s['id'] as String? ?? '',
+              title: s['title'] as String? ?? '',
+              isDone: s['isDone'] as bool? ?? false,
+              completedAt: s['completedAt'] is int
+                  ? DateTime.fromMillisecondsSinceEpoch(s['completedAt'] as int)
+                  : null,
+            ),
+      ],
+    );
+  }
+
+  static TodoTask _decode(String id, Map<String, dynamic> d) => TodoTask(
     id: id,
     projectId: d['projectId'] as String? ?? '',
     listId: d['listId'] as String? ?? '',
@@ -207,8 +328,8 @@ class TasksRepository {
     completedAt: FirestoreConverters.toDateTime(d['completedAt']),
   );
 
-  static Map<String, dynamic> _to(TodoTask t) => {
-    ..._fields(t),
+  Map<String, dynamic> _to(TodoTask t) => {
+    ..._sealedFields(t),
     'createdAt': FirestoreConverters.serverTimestamp,
     'updatedAt': FirestoreConverters.serverTimestamp,
     'completedAt': null,

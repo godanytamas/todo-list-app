@@ -9,6 +9,8 @@ import '../../../../core/widgets/blob_decoration.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/settings/app_preferences.dart';
 import '../../../../core/widgets/app_logo.dart';
+import '../../../../core/widgets/breakpoints.dart';
+import '../../../../core/widgets/choice_sheet.dart';
 
 /// Középre igazított, keskeny kártya a hitelesítési képernyőkhöz.
 class AuthLayout extends StatelessWidget {
@@ -97,31 +99,53 @@ class AuthLanguageButton extends ConsumerWidget {
     final l10n = context.l10n;
     final current = Localizations.localeOf(context).languageCode;
     final chosen = ref.watch(localeProvider)?.languageCode ?? '';
+    void select(String code) => ref
+        .read(localeProvider.notifier)
+        .set(code.isEmpty ? null : Locale(code));
+    final choices = <Choice<String>>[
+      (value: '', label: l10n.languageSystem, icon: null, key: null),
+      // A nyelvek a saját nevükön szerepelnek.
+      (value: 'en', label: 'English', icon: null, key: null),
+      (value: 'hu', label: 'Magyar', icon: null, key: null),
+    ];
+    final label = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.language, size: 20),
+          const SizedBox(width: 6),
+          Text(current.toUpperCase()),
+          const Icon(Icons.arrow_drop_down),
+        ],
+      ),
+    );
+    if (!Breakpoints.isWide(context)) {
+      return InkWell(
+        key: const Key('authLanguage'),
+        borderRadius: BorderRadius.circular(8),
+        onTap: () async {
+          final code = await showChoiceSheet<String>(
+            context,
+            title: l10n.languageTitle,
+            selected: chosen,
+            choices: choices,
+          );
+          if (code != null) select(code);
+        },
+        child: label,
+      );
+    }
     return PopupMenuButton<String>(
       key: const Key('authLanguage'),
       tooltip: l10n.languageTitle,
       initialValue: chosen,
-      onSelected: (code) => ref
-          .read(localeProvider.notifier)
-          .set(code.isEmpty ? null : Locale(code)),
+      onSelected: select,
       itemBuilder: (_) => [
-        PopupMenuItem(value: '', child: Text(l10n.languageSystem)),
-        // A nyelvek a saját nevükön szerepelnek.
-        const PopupMenuItem(value: 'en', child: Text('English')),
-        const PopupMenuItem(value: 'hu', child: Text('Magyar')),
+        for (final c in choices)
+          PopupMenuItem(value: c.value, child: Text(c.label)),
       ],
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.language, size: 20),
-            const SizedBox(width: 6),
-            Text(current.toUpperCase()),
-            const Icon(Icons.arrow_drop_down),
-          ],
-        ),
-      ),
+      child: label,
     );
   }
 }

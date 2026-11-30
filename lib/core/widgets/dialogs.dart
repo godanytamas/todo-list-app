@@ -12,9 +12,10 @@ Future<bool> showConfirmDialog(
   String? cancelLabel,
   bool destructive = true,
 }) async {
-  final result = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
+  // Telefonon alulról felúszó lap, széles képernyőn párbeszédablak.
+  final result = await showAdaptiveForm<bool>(
+    context,
+    builder: (context) => AdaptiveForm(
       title: Text(title),
       content: Text(message),
       actions: [
@@ -45,8 +46,8 @@ Future<String?> showTextInputDialog(
   String initialValue = '',
   String hint = '',
   String? confirmLabel,
-}) => showDialog<String>(
-  context: context,
+}) => showAdaptiveForm<String>(
+  context,
   builder: (_) => _TextInputDialog(
     title: title,
     initialValue: initialValue,
@@ -89,7 +90,7 @@ class _TextInputDialogState extends State<_TextInputDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => AdaptiveForm(
     title: Text(widget.title),
     content: TextField(
       controller: _controller,
@@ -109,6 +110,74 @@ class _TextInputDialogState extends State<_TextInputDialog> {
       ),
     ],
   );
+}
+
+/// Űrlap megnyitása: széles képernyőn párbeszédablak, telefonon alulról
+/// felúszó lap. A [builder] egy [AdaptiveForm]-ot adjon vissza.
+Future<T?> showAdaptiveForm<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+}) {
+  if (Breakpoints.isWide(context)) {
+    return showDialog<T>(context: context, builder: builder);
+  }
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: builder,
+  );
+}
+
+/// Űrlap tartalma: széles képernyőn [AlertDialog], telefonon (alsó lapon)
+/// cím, tartalom és alul a gombok.
+class AdaptiveForm extends StatelessWidget {
+  const AdaptiveForm({
+    super.key,
+    required this.title,
+    required this.content,
+    required this.actions,
+  });
+
+  final Widget title;
+  final Widget content;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    if (Breakpoints.isWide(context)) {
+      return AlertDialog(title: title, content: content, actions: actions);
+    }
+    final theme = Theme.of(context);
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DefaultTextStyle(
+                style: theme.textTheme.titleLarge!,
+                child: title,
+              ),
+              const SizedBox(height: 16),
+              Flexible(child: content),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                spacing: 8,
+                children: actions,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Telefonon alsó lap, széles képernyőn párbeszédablak.

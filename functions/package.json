@@ -3,12 +3,16 @@
   "description": "Alpha Plus: emlékeztető push értesítések (Cloud Functions)",
   "private": true,
   "main": "index.js",
-  "engines": { "node": "22" },
+  "engines": {
+    "node": "22"
+  },
   "scripts": {
     "deploy": "firebase deploy --only functions,firestore"
   },
   "dependencies": {
+    "@google-cloud/kms": "^4.5.0",
     "firebase-admin": "^12.7.0",
-    "firebase-functions": "^6.1.1"
+    "firebase-functions": "^6.1.1",
+    "nodemailer": "^7.0.13"
   }
 }

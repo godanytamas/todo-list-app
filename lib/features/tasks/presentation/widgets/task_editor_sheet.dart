@@ -442,15 +442,20 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                       // a gyors gombok.
                       if (_due == null) ...[
                         ActionChip(
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
                           label: Text(l10n.taskToday),
                           onPressed: () => _setQuickDate(0),
                         ),
                         ActionChip(
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
                           label: Text(l10n.taskTomorrow),
                           onPressed: () => _setQuickDate(1),
                         ),
                       ],
                       InputChip(
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         key: const Key('dueDateChip'),
                         avatar: Icon(
                           Icons.event_outlined,
@@ -480,6 +485,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                               }),
                       ),
                       InputChip(
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         avatar: Icon(
                           Icons.schedule,
                           size: 18,

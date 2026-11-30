@@ -101,6 +101,7 @@ class _TagInputState extends State<TagInput> {
       children: [
         for (final t in widget.selected)
           InputChip(
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
             key: ValueKey('selectedTag-$t'),
             label: Text(t),
             avatar: const Icon(Icons.sell_outlined, size: 16),
@@ -115,6 +116,7 @@ class _TagInputState extends State<TagInput> {
           )
         else
           ActionChip(
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
             key: const Key('tagAddChip'),
             avatar: const Icon(Icons.add, size: 16),
             label: Text(context.l10n.taskTagAdd),
@@ -359,6 +361,7 @@ class _TagPickerSheetState extends State<_TagPickerSheet> {
                   children: [
                     for (final t in _current)
                       InputChip(
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         label: Text(t),
                         avatar: const Icon(Icons.sell_outlined, size: 16),
                         onDeleted: () =>

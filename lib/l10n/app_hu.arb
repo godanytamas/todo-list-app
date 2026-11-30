@@ -265,5 +265,62 @@
   "notifFilterSystem": "Rendszer",
   "updateRequiredTitle": "Frissítés szükséges",
   "updateRequiredMessage": "Az app egy fontos frissítést kapott. A további használathoz frissítsd a legújabb verzióra.",
-  "updateRequiredButton": "Frissítés"
+  "updateRequiredButton": "Frissítés",
+  "folderLocked": "Zárolt mappa",
+  "folderLockedHint": "A mappa tartalmának megtekintéséhez add meg a jelszót.",
+  "folderPassword": "Jelszó",
+  "folderPasswordConfirm": "Jelszó még egyszer",
+  "folderUnlock": "Feloldás",
+  "folderWrongPassword": "Hibás jelszó.",
+  "folderRememberPassword": "Jelszó mentése a kulcskarikára ezen az eszközön",
+  "folderForgotPassword": "Elfelejtett jelszó?",
+  "folderSetPassword": "Jelszóvédelem beállítása",
+  "folderChangePassword": "Jelszó módosítása",
+  "folderRemovePassword": "Jelszóvédelem kikapcsolása",
+  "folderLockNow": "Zárolás most",
+  "folderPasswordMismatch": "A két jelszó nem egyezik.",
+  "folderPasswordTooShort": "Legalább 4 karakter legyen.",
+  "folderResetTitle": "Jelszó visszaállítása",
+  "folderResetMessage": "Küldünk egy 6 jegyű kódot a fiókod e-mail címére. A kóddal új jelszót adhatsz meg a mappának.",
+  "folderResetSend": "Kód küldése",
+  "folderResetSent": "Elküldtük a kódot ide: {email}",
+  "@folderResetSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "folderResetCode": "Kód az e-mailből",
+  "folderResetNewPassword": "Új jelszó",
+  "folderResetDone": "Új jelszó beállítva.",
+  "folderResetFailed": "Nem sikerült: {error}",
+  "@folderResetFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "folderLockedCount": "Zárolva",
+  "folderPasswordSaved": "Jelszóvédelem bekapcsolva.",
+  "folderResetWrongCode": "Hibás kód.",
+  "folderResetExpired": "A kód lejárt. Kérj újat.",
+  "folderResetTooMany": "Túl sok hibás próbálkozás. Kérj új kódot.",
+  "folderResetNoEmail": "A fiókodhoz nem tartozik e-mail cím.",
+  "folderResetMailFailed": "Nem sikerült elküldeni az e-mailt. Próbáld újra később.",
+  "folderUnlockBiometric": "Feloldás Face ID / Touch ID-val",
+  "folderBiometricOption": "Feloldás Face ID / Touch ID-val ezen az eszközön",
+  "folderBiometricReason": "A(z) „{name}” mappa feloldása",
+  "@folderBiometricReason": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "folderEscrowFailed": "Jelszóvédelem bekapcsolva, de a visszaállítási kulcsot nem sikerült a szerveren elhelyezni, így az elfelejtett jelszó most nem állítható vissza.",
+  "folderLockedTaskSnack": "Ez a feladat egy zárolt mappában van. Előbb oldd fel a mappát.",
+  "folderSyncOption": "Szinkronizálás iCloud-kulcskarikával",
+  "folderSyncHint": "Az azonos Apple ID-s iPhone-on, iPaden és Macen is feloldható."
 }

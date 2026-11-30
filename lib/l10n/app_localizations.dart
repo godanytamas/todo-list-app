@@ -1651,6 +1651,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Update'**
   String get updateRequiredButton;
+
+  /// No description provided for @folderLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked folder'**
+  String get folderLocked;
+
+  /// No description provided for @folderLockedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the password to see what\'s in this folder.'**
+  String get folderLockedHint;
+
+  /// No description provided for @folderPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get folderPassword;
+
+  /// No description provided for @folderPasswordConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm password'**
+  String get folderPasswordConfirm;
+
+  /// No description provided for @folderUnlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get folderUnlock;
+
+  /// No description provided for @folderWrongPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong password.'**
+  String get folderWrongPassword;
+
+  /// No description provided for @folderRememberPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Save password to this device\'s keychain'**
+  String get folderRememberPassword;
+
+  /// No description provided for @folderForgotPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get folderForgotPassword;
+
+  /// No description provided for @folderSetPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Set password'**
+  String get folderSetPassword;
+
+  /// No description provided for @folderChangePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Change password'**
+  String get folderChangePassword;
+
+  /// No description provided for @folderRemovePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off password'**
+  String get folderRemovePassword;
+
+  /// No description provided for @folderLockNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock now'**
+  String get folderLockNow;
+
+  /// No description provided for @folderPasswordMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The passwords don\'t match.'**
+  String get folderPasswordMismatch;
+
+  /// No description provided for @folderPasswordTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least 4 characters.'**
+  String get folderPasswordTooShort;
+
+  /// No description provided for @folderResetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset password'**
+  String get folderResetTitle;
+
+  /// No description provided for @folderResetMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll send a 6-digit code to your account\'s email address. Use it to set a new password for the folder.'**
+  String get folderResetMessage;
+
+  /// No description provided for @folderResetSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send code'**
+  String get folderResetSend;
+
+  /// No description provided for @folderResetSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Code sent to {email}'**
+  String folderResetSent(String email);
+
+  /// No description provided for @folderResetCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code from the email'**
+  String get folderResetCode;
+
+  /// No description provided for @folderResetNewPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get folderResetNewPassword;
+
+  /// No description provided for @folderResetDone.
+  ///
+  /// In en, this message translates to:
+  /// **'New password set.'**
+  String get folderResetDone;
+
+  /// No description provided for @folderResetFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Didn\'t work: {error}'**
+  String folderResetFailed(String error);
+
+  /// No description provided for @folderLockedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked'**
+  String get folderLockedCount;
+
+  /// No description provided for @folderPasswordSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Password protection on.'**
+  String get folderPasswordSaved;
+
+  /// No description provided for @folderResetWrongCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong code.'**
+  String get folderResetWrongCode;
+
+  /// No description provided for @folderResetExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The code has expired. Request a new one.'**
+  String get folderResetExpired;
+
+  /// No description provided for @folderResetTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many wrong attempts. Request a new code.'**
+  String get folderResetTooMany;
+
+  /// No description provided for @folderResetNoEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account has no email address.'**
+  String get folderResetNoEmail;
+
+  /// No description provided for @folderResetMailFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t send the email. Try again later.'**
+  String get folderResetMailFailed;
+
+  /// No description provided for @folderUnlockBiometric.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock with Face ID / Touch ID'**
+  String get folderUnlockBiometric;
+
+  /// No description provided for @folderBiometricOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock with Face ID / Touch ID on this device'**
+  String get folderBiometricOption;
+
+  /// No description provided for @folderBiometricReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock the \"{name}\" folder'**
+  String folderBiometricReason(String name);
+
+  /// No description provided for @folderEscrowFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Password protection is on, but the recovery key couldn\'t be stored on the server, so a forgotten password can\'t be reset right now.'**
+  String get folderEscrowFailed;
+
+  /// No description provided for @folderLockedTaskSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'This task is in a locked folder. Unlock the folder first.'**
+  String get folderLockedTaskSnack;
+
+  /// No description provided for @folderSyncOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync with iCloud Keychain'**
+  String get folderSyncOption;
+
+  /// No description provided for @folderSyncHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock it on your iPhone, iPad and Mac signed in with the same Apple ID.'**
+  String get folderSyncHint;
 }
 
 class _AppLocalizationsDelegate

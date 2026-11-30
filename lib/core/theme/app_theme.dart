@@ -235,7 +235,14 @@ abstract final class AppTheme {
       // Kiválasztott chip: teli brand háttér; a rajta lévő szöveg és ikonok
       // színét a [chipForeground] adja.
       chipTheme: ChipThemeData(
-        backgroundColor: fieldFill,
+        // Sötét témában telt háttér, hogy a lapokon (kártyaszínű háttéren)
+        // is elüssön.
+        backgroundColor: light
+            ? fieldFill
+            : Color.alphaBlend(
+                Colors.white.withValues(alpha: 0.10),
+                AppColors.cardDark,
+              ),
         selectedColor: scheme.primary,
         secondarySelectedColor: scheme.primary,
         checkmarkColor: scheme.onPrimary,

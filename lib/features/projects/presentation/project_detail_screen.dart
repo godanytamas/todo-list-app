@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/actions_menu.dart';
 import '../../../core/theme/app_theme.dart';
 
 import '../../../core/widgets/blob_decoration.dart';
@@ -17,9 +18,11 @@ import '../../navigation/presentation/app_shell.dart';
 import '../../tasks/application/tasks_providers.dart';
 import '../../tasks/presentation/widgets/task_editor_sheet.dart';
 import '../../tasks/presentation/widgets/task_list_view.dart';
+import '../application/folder_lock_providers.dart';
 import '../application/projects_providers.dart';
 import '../domain/project.dart';
 import '../domain/project_list.dart';
+import 'widgets/folder_lock_ui.dart';
 import 'widgets/project_appearance.dart';
 import 'widgets/project_editor_dialog.dart';
 import '../../goals/presentation/daily_goal_chip.dart';
@@ -87,6 +90,10 @@ class ProjectDetailScreen extends ConsumerWidget {
     final color = Color(project.colorValue);
     final folder = lists.where((l) => l.id == listId).firstOrNull;
     final folderId = folder?.id ?? '';
+    final unlocked = ref.watch(unlockedFoldersProvider);
+    // A megnyitott mappa zárolva van, és még nincs feloldva.
+    final folderLocked =
+        folder != null && folder.isLocked && !unlocked.contains(folder.id);
 
     Widget heading(String text, {IconData? icon}) => Padding(
       padding: const EdgeInsets.only(top: 12, bottom: 12),
@@ -106,6 +113,27 @@ class ProjectDetailScreen extends ConsumerWidget {
         ],
       ),
     );
+
+    final header = <Widget>[
+      heading(l10n.projectFolders),
+      _Folders(
+        children: [
+          for (final list in lists)
+            _FolderCard(
+              list: list,
+              color: color,
+              openCount: counts[list.id] ?? 0,
+              selected: list.id == folderId,
+            ),
+          if (!project.archived) _NewFolderCard(projectId: projectId),
+        ],
+      ),
+      const SizedBox(height: 20),
+      if (folder == null)
+        heading(l10n.projectTasks)
+      else
+        heading(folder.name, icon: Icons.folder_open_rounded),
+    ];
 
     return Scaffold(
       appBar: AppBar(
@@ -137,25 +165,31 @@ class ProjectDetailScreen extends ConsumerWidget {
               onPressed: () => _toggleArchive(context, ref, project),
             ),
           ] else
-            PopupMenuButton<String>(
-              onSelected: (v) => v == 'edit'
-                  ? _edit(context, ref, project)
-                  : _toggleArchive(context, ref, project),
-              itemBuilder: (_) => [
-                PopupMenuItem(value: 'edit', child: Text(l10n.commonEdit)),
-                PopupMenuItem(
-                  value: 'archive',
-                  child: Text(
-                    project.archived
-                        ? l10n.projectUnarchive
-                        : l10n.projectArchive,
-                  ),
+            ActionsMenuButton(
+              key: const Key('projectMenu'),
+              icon: Icons.more_vert,
+              actions: [
+                MenuAction(
+                  key: const Key('projectEdit'),
+                  icon: Icons.edit_outlined,
+                  label: l10n.commonEdit,
+                  onSelected: () => _edit(context, ref, project),
+                ),
+                MenuAction(
+                  key: const Key('projectArchiveToggle'),
+                  icon: project.archived
+                      ? Icons.unarchive_outlined
+                      : Icons.archive_outlined,
+                  label: project.archived
+                      ? l10n.projectUnarchive
+                      : l10n.projectArchive,
+                  onSelected: () => _toggleArchive(context, ref, project),
                 ),
               ],
             ),
         ]),
       ),
-      floatingActionButton: project.archived
+      floatingActionButton: project.archived || folderLocked
           ? null
           : FloatingActionButton(
               tooltip: l10n.taskNew,
@@ -179,38 +213,29 @@ class ProjectDetailScreen extends ConsumerWidget {
               ],
             ),
           Expanded(
-            child: TaskListView(
-              // Mappaváltáskor új lista (a kipipált feladatok is újraindulnak).
-              key: ValueKey('tasks-$folderId'),
-              tasks: folder == null
-                  ? ref.watch(projectDirectTasksProvider(projectId))
-                  : ref.watch(listTasksProvider(folderId)),
-              projectId: projectId,
-              listId: folderId,
-              emptyText: folder == null
-                  ? l10n.projectTasksEmpty
-                  : l10n.listEmptyMessage,
-              header: [
-                heading(l10n.projectFolders),
-                _Folders(
-                  children: [
-                    for (final list in lists)
-                      _FolderCard(
-                        list: list,
-                        color: color,
-                        openCount: counts[list.id] ?? 0,
-                        selected: list.id == folderId,
-                      ),
-                    if (!project.archived) _NewFolderCard(projectId: projectId),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                if (folder == null)
-                  heading(l10n.projectTasks)
-                else
-                  heading(folder.name, icon: Icons.folder_open_rounded),
-              ],
-            ),
+            child: folderLocked
+                ? ListView(
+                    key: ValueKey('locked-$folderId'),
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                    children: [
+                      ...header,
+                      LockedFolderView(list: folder),
+                    ],
+                  )
+                : TaskListView(
+                    // Mappaváltáskor új lista (a kipipált feladatok is
+                    // újraindulnak).
+                    key: ValueKey('tasks-$folderId'),
+                    tasks: folder == null
+                        ? ref.watch(projectDirectTasksProvider(projectId))
+                        : ref.watch(listTasksProvider(folderId)),
+                    projectId: projectId,
+                    listId: folderId,
+                    emptyText: folder == null
+                        ? l10n.projectTasksEmpty
+                        : l10n.listEmptyMessage,
+                    header: header,
+                  ),
           ),
         ],
       ),
@@ -283,11 +308,25 @@ class _FolderCard extends ConsumerWidget {
     if (!ok) return;
     unawaited(ref.read(tasksRepositoryProvider).deleteByList(list.id));
     unawaited(ref.read(listsRepositoryProvider).delete(list.id));
+    if (list.isLocked) {
+      // A mappakulcs se maradjon meg (eszközön, letétben).
+      unawaited(ref.read(folderKeyStoreProvider).delete(list.id));
+      unawaited(
+        ref
+            .read(folderResetServiceProvider)
+            .escrow(list.id, null)
+            .catchError((Object _) {}),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final base = Theme.of(context);
+    final unlocked = ref.watch(unlockedFoldersProvider).contains(list.id);
+    // Zárolt, és ebben a munkamenetben még nincs feloldva.
+    final closed = list.isLocked && !unlocked;
+    final l10n = context.l10n;
     // A megnyitott mappa teli, a projekt színével, díszítő folttal.
     final fg = selected ? onColor(color) : null;
     final theme = fg == null
@@ -351,25 +390,90 @@ class _FolderCard extends ConsumerWidget {
                             color: fg ?? color,
                             size: 28,
                           ),
+                          if (list.isLocked) ...[
+                            const SizedBox(width: 4),
+                            Icon(
+                              closed
+                                  ? Icons.lock_rounded
+                                  : Icons.lock_open_rounded,
+                              key: Key('folderLockIcon-${list.id}'),
+                              size: 18,
+                              color: fg ?? color,
+                            ),
+                          ],
                           const Spacer(),
                           Theme(
                             // A menü a normál témát kapja (a kártya fehér szövege nélkül).
                             data: base,
-                            child: PopupMenuButton<String>(
+                            child: ActionsMenuButton(
+                              key: Key('folderMenu-${list.id}'),
+                              icon: Icons.more_vert,
                               iconColor: fg,
                               iconSize: 20,
-                              onSelected: (v) => v == 'rename'
-                                  ? _rename(context, ref)
-                                  : _delete(context, ref),
-                              itemBuilder: (_) => [
-                                PopupMenuItem(
-                                  value: 'rename',
-                                  child: Text(context.l10n.commonRename),
-                                ),
-                                PopupMenuItem(
-                                  value: 'delete',
-                                  child: Text(context.l10n.commonDelete),
-                                ),
+                              // Zárolt mappán csak feloldás után lehet
+                              // átnevezni, törölni és a jelszót módosítani.
+                              actions: [
+                                if (!closed) ...[
+                                  MenuAction(
+                                    key: const Key('folderRename'),
+                                    icon: Icons.edit_outlined,
+                                    label: l10n.commonRename,
+                                    onSelected: () =>
+                                        unawaited(_rename(context, ref)),
+                                  ),
+                                  MenuAction(
+                                    key: const Key('folderDelete'),
+                                    icon: Icons.delete_outline,
+                                    label: l10n.commonDelete,
+                                    destructive: true,
+                                    onSelected: () =>
+                                        unawaited(_delete(context, ref)),
+                                  ),
+                                ],
+                                if (!list.isLocked)
+                                  MenuAction(
+                                    key: const Key('folderSetPassword'),
+                                    icon: Icons.lock_outline_rounded,
+                                    label: l10n.folderSetPassword,
+                                    onSelected: () => unawaited(
+                                      setFolderPassword(context, ref, list),
+                                    ),
+                                  )
+                                else if (closed)
+                                  MenuAction(
+                                    key: const Key('folderOpen'),
+                                    icon: Icons.lock_open_rounded,
+                                    label: l10n.folderUnlock,
+                                    onSelected: () => context.go(
+                                      AppRoutes.list(list.projectId, list.id),
+                                    ),
+                                  )
+                                else ...[
+                                  MenuAction(
+                                    key: const Key('folderChangePassword'),
+                                    icon: Icons.password_rounded,
+                                    label: l10n.folderChangePassword,
+                                    onSelected: () => unawaited(
+                                      setFolderPassword(context, ref, list),
+                                    ),
+                                  ),
+                                  MenuAction(
+                                    key: const Key('folderRemovePassword'),
+                                    icon: Icons.no_encryption_outlined,
+                                    label: l10n.folderRemovePassword,
+                                    onSelected: () => unawaited(
+                                      removeFolderPassword(ref, list),
+                                    ),
+                                  ),
+                                  MenuAction(
+                                    key: const Key('folderLockNow'),
+                                    icon: Icons.lock_rounded,
+                                    label: l10n.folderLockNow,
+                                    onSelected: () => ref
+                                        .read(folderKeysProvider.notifier)
+                                        .lock(list.id),
+                                  ),
+                                ],
                               ],
                             ),
                           ),
@@ -383,7 +487,9 @@ class _FolderCard extends ConsumerWidget {
                         style: theme.textTheme.titleSmall,
                       ),
                       Text(
-                        context.l10n.projectOpenTasks(openCount),
+                        closed
+                            ? l10n.folderLockedCount
+                            : l10n.projectOpenTasks(openCount),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(

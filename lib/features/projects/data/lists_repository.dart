@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:firebase_kit/firebase_kit.dart';
 
+import '../domain/folder_lock.dart';
 import '../domain/project_list.dart';
 
 /// Listák tárolása: `users/{uid}/lists` (a `projectId` mező köti a
@@ -37,6 +38,12 @@ class ListsRepository {
 
   Future<void> delete(String id) => _col.delete(id);
 
+  /// Jelszavas zár beállítása, cseréje vagy (null) eltávolítása.
+  Future<void> setLock(String id, FolderLock? lock) => _col.update(id, {
+    'lock': lock?.toMap(),
+    'updatedAt': FirestoreConverters.serverTimestamp,
+  });
+
   static List<ProjectList> _sorted(List<ProjectList> lists) {
     final copy = [...lists];
     copy.sort((a, b) {
@@ -52,6 +59,7 @@ class ListsRepository {
     projectId: d['projectId'] as String? ?? '',
     name: d['name'] as String? ?? '',
     createdAt: FirestoreConverters.toDateTime(d['createdAt']),
+    lock: FolderLock.fromMap(d['lock']),
   );
 
   static Map<String, dynamic> _to(ProjectList l) => {

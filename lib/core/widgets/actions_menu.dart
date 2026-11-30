@@ -27,9 +27,18 @@ class MenuAction {
 /// „…” gomb, ami a műveleteket mutatja: széles képernyőn lenyíló menüben,
 /// telefonon alulról felúszó lapon.
 class ActionsMenuButton extends StatelessWidget {
-  const ActionsMenuButton({super.key, required this.actions});
+  const ActionsMenuButton({
+    super.key,
+    required this.actions,
+    this.icon = Icons.more_horiz,
+    this.iconColor,
+    this.iconSize,
+  });
 
   final List<MenuAction> actions;
+  final IconData icon;
+  final Color? iconColor;
+  final double? iconSize;
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +47,9 @@ class ActionsMenuButton extends StatelessWidget {
     if (Breakpoints.isWide(context)) {
       return PopupMenuButton<int>(
         tooltip: tooltip,
-        icon: const Icon(Icons.more_horiz),
+        icon: Icon(icon),
+        iconColor: iconColor,
+        iconSize: iconSize,
         onSelected: (i) => actions[i].onSelected(),
         itemBuilder: (_) => [
           for (final (i, a) in actions.indexed)
@@ -65,11 +76,14 @@ class ActionsMenuButton extends StatelessWidget {
     }
     return IconButton(
       tooltip: tooltip,
-      icon: const Icon(Icons.more_horiz),
+      icon: Icon(icon),
+      color: iconColor,
+      iconSize: iconSize,
       onPressed: () => unawaited(
         showModalBottomSheet<void>(
           context: context,
           useSafeArea: true,
+          showDragHandle: true,
           builder: (sheet) => SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),

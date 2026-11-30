@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/widgets/adaptive_dropdown.dart';
 import '../../../../core/widgets/dialogs.dart';
+import '../../../projects/application/folder_lock_providers.dart';
 import '../../../projects/application/projects_providers.dart';
 
 /// Egy feladat helye: projekt nélkül (gyors lista), közvetlenül egy
@@ -68,6 +69,7 @@ class _TaskLocationPickerState extends ConsumerState<TaskLocationPicker> {
         .toList();
     final lists = (ref.watch(allListsByIdProvider).value ?? const {}).values
         .toList();
+    final locked = ref.watch(lockedListIdsProvider);
 
     final items = <DropdownMenuItem<String>>[
       DropdownMenuItem(
@@ -91,7 +93,12 @@ class _TaskLocationPickerState extends ConsumerState<TaskLocationPicker> {
             ],
           ),
         ),
-        for (final l in lists.where((l) => l.projectId == p.id))
+        // Zárolt (nem feloldott) mappába nem lehet áthelyezni.
+        for (final l in lists.where(
+          (l) =>
+              l.projectId == p.id &&
+              (!locked.contains(l.id) || l.id == value.listId),
+        ))
           _folderItem('${p.id}/${l.id}', l.name, Color(p.colorValue)),
         if (value.newFolder != null && value.projectId == p.id)
           _folderItem(

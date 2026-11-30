@@ -2,6 +2,10 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/adaptive_dropdown.dart';
+import '../../../../core/widgets/breakpoints.dart';
+import '../../../../core/widgets/dialogs.dart';
+import '../../../../core/widgets/choice_sheet.dart';
 
 import '../../../../core/l10n/l10n.dart';
 import '../../domain/reminder.dart';
@@ -38,8 +42,8 @@ class ReminderPicker extends StatelessWidget {
   Future<void> _pick(BuildContext context, int choice) async {
     if (choice == _none) return onChanged(null);
     if (choice != _custom) return onChanged(Reminder(choice));
-    final custom = await showDialog<Reminder>(
-      context: context,
+    final custom = await showAdaptiveForm<Reminder>(
+      context,
       builder: (_) => _CustomReminderDialog(initial: value),
     );
     if (custom != null) onChanged(custom);
@@ -48,42 +52,76 @@ class ReminderPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final chip = _chip(context);
+    if (!Breakpoints.isWide(context)) {
+      // Telefonon alulról felúszó lap.
+      return Tooltip(
+        message: enabled ? l10n.reminderTitle : l10n.reminderNeedsDue,
+        child: GestureDetector(
+          key: const Key('reminderPicker'),
+          behavior: HitTestBehavior.opaque,
+          onTap: !enabled
+              ? null
+              : () async {
+                  final choice = await showChoiceSheet<int>(
+                    context,
+                    title: l10n.reminderTitle,
+                    selected: value?.minutesBefore ?? _none,
+                    choices: [
+                      for (final c in _choices(l10n))
+                        (value: c.$1, label: c.$2, icon: null, key: null),
+                    ],
+                  );
+                  if (choice != null && context.mounted) {
+                    await _pick(context, choice);
+                  }
+                },
+          child: chip,
+        ),
+      );
+    }
     return PopupMenuButton<int>(
       key: const Key('reminderPicker'),
       enabled: enabled,
       tooltip: enabled ? l10n.reminderTitle : l10n.reminderNeedsDue,
       onSelected: (c) => _pick(context, c),
       itemBuilder: (_) => [
-        PopupMenuItem(value: _none, child: Text(l10n.reminderNone)),
-        for (final m in Reminder.presets)
-          PopupMenuItem(
-            value: m,
-            child: Text(ReminderText.describe(Reminder(m), l10n)),
-          ),
-        PopupMenuItem(value: _custom, child: Text(l10n.reminderCustom)),
+        for (final c in _choices(l10n))
+          PopupMenuItem(value: c.$1, child: Text(c.$2)),
       ],
-      child: IgnorePointer(
-        child: InputChip(
-          avatar: Icon(
-            value == null
-                ? Icons.notifications_off_outlined
-                : Icons.notifications_active_outlined,
-            size: 18,
-            color: AppTheme.chipForeground(context, enabled && value != null),
-          ),
-          labelStyle: TextStyle(
-            color: AppTheme.chipForeground(context, enabled && value != null),
-          ),
-          label: Text(
-            enabled
-                ? ReminderText.describe(value, l10n)
-                : l10n.reminderNeedsDue,
-          ),
-          selected: enabled && value != null,
-          showCheckmark: false,
-          isEnabled: enabled,
-          onPressed: () {},
+      child: chip,
+    );
+  }
+
+  List<(int, String)> _choices(AppLocalizations l10n) => [
+    (_none, l10n.reminderNone),
+    for (final m in Reminder.presets)
+      (m, ReminderText.describe(Reminder(m), l10n)),
+    (_custom, l10n.reminderCustom),
+  ];
+
+  Widget _chip(BuildContext context) {
+    final l10n = context.l10n;
+    return IgnorePointer(
+      child: InputChip(
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        avatar: Icon(
+          value == null
+              ? Icons.notifications_off_outlined
+              : Icons.notifications_active_outlined,
+          size: 18,
+          color: AppTheme.chipForeground(context, enabled && value != null),
         ),
+        labelStyle: TextStyle(
+          color: AppTheme.chipForeground(context, enabled && value != null),
+        ),
+        label: Text(
+          enabled ? ReminderText.describe(value, l10n) : l10n.reminderNeedsDue,
+        ),
+        selected: enabled && value != null,
+        showCheckmark: false,
+        isEnabled: enabled,
+        onPressed: () {},
       ),
     );
   }
@@ -140,7 +178,7 @@ class _CustomReminderDialogState extends State<_CustomReminderDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return AlertDialog(
+    return AdaptiveForm(
       title: Text(l10n.reminderCustom),
       content: SizedBox(
         width: 360,
@@ -162,10 +200,10 @@ class _CustomReminderDialogState extends State<_CustomReminderDialog> {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: DropdownButtonFormField<_Unit>(
-                key: const Key('reminderUnit'),
-                initialValue: _unit,
-                isExpanded: true,
+              child: AdaptiveDropdown<_Unit>(
+                fieldKey: const Key('reminderUnit'),
+                value: _unit,
+                sheetTitle: l10n.reminderCustom,
                 items: [
                   DropdownMenuItem(
                     value: _Unit.minutes,

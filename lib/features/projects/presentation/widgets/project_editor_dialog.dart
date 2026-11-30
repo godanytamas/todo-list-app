@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/l10n/l10n.dart';
+import '../../../../core/widgets/dialogs.dart';
 import '../../application/projects_providers.dart';
 import '../../domain/project.dart';
 import 'project_appearance.dart';
@@ -13,8 +14,8 @@ typedef ProjectDraft = ({String name, int colorValue, String iconKey});
 Future<ProjectDraft?> showProjectEditor(
   BuildContext context, {
   Project? initial,
-}) => showDialog<ProjectDraft>(
-  context: context,
+}) => showAdaptiveForm<ProjectDraft>(
+  context,
   builder: (_) => _ProjectEditorDialog(initial: initial),
 );
 
@@ -67,13 +68,14 @@ class _ProjectEditorDialogState extends State<_ProjectEditorDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = context.l10n;
-    return AlertDialog(
+    return AdaptiveForm(
       title: Text(
         widget.initial == null ? l10n.projectEditorNew : l10n.projectEditorEdit,
       ),
       content: SizedBox(
         width: 420,
         child: SingleChildScrollView(
+          key: const Key('projectEditorForm'),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
