@@ -823,4 +823,26 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String get pushToggleHint =>
       'Kikapcsolva ez az eszköz nem kap push üzenetet. Az emlékeztetők az Értesítések listában ekkor is megjelennek.';
+
+  @override
+  String get homeReminders => 'Emlékeztetők';
+
+  @override
+  String get commonUndo => 'Visszavonás';
+
+  @override
+  String get taskDeletedSnack => 'Feladat törölve';
+
+  @override
+  String get notificationsDelete => 'Törlés';
+
+  @override
+  String get notificationsDeleteAll => 'Összes törlése';
+
+  @override
+  String get notificationsDeleteAllTitle => 'Törlöd az összes értesítést?';
+
+  @override
+  String get notificationsDeleteAllMessage =>
+      'Az értesítések listája minden eszközön kiürül. Ez nem vonható vissza.';
 }

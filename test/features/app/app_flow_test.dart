@@ -495,8 +495,12 @@ void main() {
       matching: find.textContaining('!'),
     );
     expect(greeting, findsOneWidget);
+    // A köszöntés + dátum blokk egy sorban van a napi cél jelzővel.
+    final titleBlock = find
+        .ancestor(of: greeting, matching: find.byType(Column))
+        .first;
     expect(
-      tester.getCenter(greeting).dy,
+      tester.getCenter(titleBlock).dy,
       closeTo(tester.getCenter(find.byKey(const Key('dailyGoal'))).dy, 1),
     );
   });
@@ -1135,5 +1139,51 @@ void main() {
     expect(container.read(pushOnDeviceProvider), isFalse);
     final prefs = container.read(sharedPreferencesProvider);
     expect(prefs.getBool('pushOnDevice'), isFalse);
+  });
+
+  testWidgets('értesítések törlése egyenként és mind', (tester) async {
+    final db = await _seed();
+    for (final id in ['n1', 'n2', 'n3']) {
+      await db.collection('users/u1/notifications').doc(id).set({
+        'title': 'Emlékeztető $id',
+        'body': '',
+        'taskId': 't1',
+        'createdAt': DateTime.now(),
+        'read': true,
+      });
+    }
+    await _pumpApp(tester, db);
+    await tester.tap(find.text('Értesítések'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('deleteNotification-n1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Emlékeztető n1'), findsNothing);
+    expect(
+      (await db.collection('users/u1/notifications').get()).docs,
+      hasLength(2),
+    );
+    await tester.tap(find.byKey(const Key('deleteAllNotifications')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Összes törlése').last);
+    await tester.pumpAndSettle();
+    expect((await db.collection('users/u1/notifications').get()).docs, isEmpty);
+    expect(find.text('Még nincs értesítés.'), findsOneWidget);
+  });
+
+  testWidgets('telefonon balra húzva törölhető a feladat, visszavonható', (
+    tester,
+  ) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db, size: const Size(390, 844));
+    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.text('Tej'), const Offset(-500, 0));
+    await tester.pumpAndSettle();
+    expect((await db.doc('users/u1/tasks/t1').get()).exists, isFalse);
+    expect(find.text('Feladat törölve'), findsOneWidget);
+    await tester.tap(find.text('Visszavonás'));
+    await tester.pumpAndSettle();
+    final restored = await db.doc('users/u1/tasks/t1').get();
+    expect(restored.data()?['title'], 'Tej');
   });
 }

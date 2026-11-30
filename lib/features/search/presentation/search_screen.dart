@@ -173,6 +173,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       FilterOption(DueFilter.any, l10n.searchDueAny),
                       FilterOption(DueFilter.today, l10n.searchDueToday),
                       FilterOption(DueFilter.upcoming, l10n.searchDueUpcoming),
+                      FilterOption(DueFilter.reminded, l10n.homeReminders),
                     ],
                     selected: {_filter.due},
                     onChanged: (s) => _update(_filter.copyWith(due: s.first)),

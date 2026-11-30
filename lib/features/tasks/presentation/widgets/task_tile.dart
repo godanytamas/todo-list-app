@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/blob_decoration.dart';
+import '../../../../core/widgets/swipe_to_delete.dart';
 
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/utils/date_utils.dart';
@@ -58,6 +59,25 @@ class _TaskTileState extends ConsumerState<TaskTile> {
   String? get contextLabel => widget.contextLabel;
   void Function(TodoTask task, bool done)? get onDoneChanged =>
       widget.onDoneChanged;
+
+  void _deleteWithUndo(BuildContext context) {
+    final repo = ref.read(tasksRepositoryProvider);
+    final deleted = task;
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    unawaited(repo.delete(deleted.id));
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(l10n.taskDeletedSnack),
+          action: SnackBarAction(
+            label: l10n.commonUndo,
+            onPressed: () => unawaited(repo.save(deleted, isNew: true)),
+          ),
+        ),
+      );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -241,7 +261,14 @@ class _TaskTileState extends ConsumerState<TaskTile> {
         ),
       ),
     );
-    if (featured == null) return card;
+    if (featured == null) {
+      // Telefonon balra húzva törölhető, visszavonással.
+      return SwipeToDelete(
+        itemKey: task.id,
+        onDelete: () => _deleteWithUndo(context),
+        child: card,
+      );
+    }
     return Theme(
       data: theme,
       child: Stack(

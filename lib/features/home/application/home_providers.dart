@@ -12,6 +12,7 @@ class HomeSections {
     required this.upcoming,
     required this.urgent,
     required this.quick,
+    this.reminders = const [],
   });
 
   /// Mai és lejárt feladatok (a sürgősök nélkül, azok a sürgősben vannak).
@@ -22,6 +23,10 @@ class HomeSections {
 
   /// Sürgős nyitott feladatok, határidőtől függetlenül.
   final List<TodoTask> urgent;
+
+  /// Emlékeztetők: aminek az emlékeztető ideje elérkezett vagy elmúlt (a
+  /// sürgősök nélkül; ezek nem jelennek meg a mai feladatok között).
+  final List<TodoTask> reminders;
 
   /// Projekt nélküli feladatok (gyors lista).
   final List<TodoTask> quick;
@@ -38,11 +43,17 @@ class HomeSections {
     final upcoming = <TodoTask>[];
     final urgent = <TodoTask>[];
     final quick = <TodoTask>[];
+    final reminders = <TodoTask>[];
     for (final t in open) {
       if (t.isQuick) quick.add(t);
+      final remindAt = t.remindAt;
+      final reminded = remindAt != null && !remindAt.isAfter(now);
+      if (reminded && !t.isUrgent) reminders.add(t);
       final due = t.dueDate;
       if (due != null) {
-        if (!due.isAfter(endToday)) {
+        if (reminded) {
+          // Az emlékeztetők szekcióban (vagy a sürgősben) látszik.
+        } else if (!due.isAfter(endToday)) {
           // A sürgős mai feladat csak a sürgősök között látszik.
           if (!t.isUrgent) today.add(t);
         } else if (!due.isAfter(endUpcoming)) {
@@ -55,11 +66,13 @@ class HomeSections {
     upcoming.sort(TaskSorting.byDue);
     urgent.sort(TaskSorting.byDue);
     quick.sort(TaskSorting.compareIgnoringDone);
+    reminders.sort(TaskSorting.byDue);
     return HomeSections(
       today: today,
       upcoming: upcoming,
       urgent: urgent,
       quick: quick,
+      reminders: reminders,
     );
   }
 }

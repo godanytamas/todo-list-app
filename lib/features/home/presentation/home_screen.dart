@@ -141,7 +141,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 s.quick.isEmpty &&
                 s.today.isEmpty &&
                 s.upcoming.isEmpty &&
-                s.urgent.isEmpty;
+                s.urgent.isEmpty &&
+                s.reminders.isEmpty;
             return CustomScrollView(
               slivers: [
                 const SliverPadding(
@@ -172,19 +173,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
                 ..._section(
                   context,
-                  icon: Icons.bolt_rounded,
-                  title: l10n.quickList,
-                  segment: 'quick',
-                  tasks: s.quick,
-                  contextOf: (_) => '',
-                ),
-                ..._section(
-                  context,
                   icon: Icons.today_rounded,
                   title: l10n.homeToday,
                   segment: 'today',
                   tasks: s.today,
                   contextOf: contextOf,
+                ),
+                // Emlékeztetők: elérkezett vagy lejárt.
+                ..._section(
+                  context,
+                  icon: Icons.notifications_active_rounded,
+                  title: l10n.homeReminders,
+                  segment: 'reminders',
+                  tasks: s.reminders,
+                  contextOf: contextOf,
+                  color: AppColors.accent,
+                ),
+                ..._section(
+                  context,
+                  icon: Icons.bolt_rounded,
+                  title: l10n.quickList,
+                  segment: 'quick',
+                  tasks: s.quick,
+                  contextOf: (_) => '',
                 ),
                 ..._section(
                   context,
@@ -228,14 +239,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final hidden = tasks.length - shown.length;
     return [
       SliverPadding(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
         sliver: SliverToBoxAdapter(
           child: Row(
             children: [
               // Színes, lekerekített ikon a szekció címe előtt.
               Container(
-                width: 40,
-                height: 40,
+                width: 32,
+                height: 32,
                 decoration: BoxDecoration(
                   color: (color ?? theme.colorScheme.primary).withValues(
                     alpha: 0.12,
@@ -244,18 +255,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
                 child: Icon(
                   icon,
-                  size: 22,
+                  size: 18,
                   color: color ?? theme.colorScheme.primary,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       title,
-                      style: theme.textTheme.titleLarge?.copyWith(fontSize: 21),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                      ),
                       overflow: TextOverflow.ellipsis,
                     ),
                     if (subtitle != null)

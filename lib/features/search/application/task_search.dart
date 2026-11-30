@@ -5,7 +5,14 @@ import '../../tasks/domain/todo_task.dart';
 enum TaskStatusFilter { open, done, all }
 
 /// Határidő szerinti szűrés (az összesítő szegmenseivel egyezően).
-enum DueFilter { any, today, upcoming }
+enum DueFilter {
+  any,
+  today,
+  upcoming,
+
+  /// Az emlékeztető ideje elérkezett vagy már elmúlt.
+  reminded,
+}
 
 /// Keresési feltételek: szabad szöveg (cím, címke, leírás), címkék,
 /// projektek, sürgősség és állapot.
@@ -25,6 +32,7 @@ class TaskSearchFilter {
     'urgent' => const TaskSearchFilter(urgentOnly: true),
     'today' => const TaskSearchFilter(due: DueFilter.today),
     'upcoming' => const TaskSearchFilter(due: DueFilter.upcoming),
+    'reminders' => const TaskSearchFilter(due: DueFilter.reminded),
     'quick' => const TaskSearchFilter(projectIds: {''}),
     _ => null,
   };
@@ -118,6 +126,9 @@ abstract final class TaskSearch {
             when dueAt == null ||
                 !dueAt.isAfter(endToday) ||
                 dueAt.isAfter(endUpcoming):
+          return false;
+        case DueFilter.reminded
+            when t.remindAt == null || t.remindAt!.isAfter(n):
           return false;
         default:
       }

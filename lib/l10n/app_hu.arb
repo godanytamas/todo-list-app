@@ -237,5 +237,12 @@
   "notificationsMarkRead": "Olvasottnak jelölés",
   "settingsNotifications": "Értesítések",
   "pushToggleTitle": "Push értesítések ezen az eszközön",
-  "pushToggleHint": "Kikapcsolva ez az eszköz nem kap push üzenetet. Az emlékeztetők az Értesítések listában ekkor is megjelennek."
+  "pushToggleHint": "Kikapcsolva ez az eszköz nem kap push üzenetet. Az emlékeztetők az Értesítések listában ekkor is megjelennek.",
+  "homeReminders": "Emlékeztetők",
+  "commonUndo": "Visszavonás",
+  "taskDeletedSnack": "Feladat törölve",
+  "notificationsDelete": "Törlés",
+  "notificationsDeleteAll": "Összes törlése",
+  "notificationsDeleteAllTitle": "Törlöd az összes értesítést?",
+  "notificationsDeleteAllMessage": "Az értesítések listája minden eszközön kiürül. Ez nem vonható vissza."
 }

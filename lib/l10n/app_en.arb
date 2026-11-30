@@ -438,5 +438,12 @@
   "notificationsMarkRead": "Mark as read",
   "settingsNotifications": "Notifications",
   "pushToggleTitle": "Push notifications on this device",
-  "pushToggleHint": "When off, this device gets no push messages. Reminders still appear in the Notifications list."
+  "pushToggleHint": "When off, this device gets no push messages. Reminders still appear in the Notifications list.",
+  "homeReminders": "Reminders",
+  "commonUndo": "Undo",
+  "taskDeletedSnack": "Task deleted",
+  "notificationsDelete": "Delete",
+  "notificationsDeleteAll": "Delete all",
+  "notificationsDeleteAllTitle": "Delete all notifications?",
+  "notificationsDeleteAllMessage": "The notification list will be cleared on every device. This can't be undone."
 }

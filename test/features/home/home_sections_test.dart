@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:alpha_todo/features/home/application/home_providers.dart';
+import 'package:alpha_todo/features/tasks/domain/reminder.dart';
 import 'package:alpha_todo/features/tasks/domain/todo_task.dart';
 
 TodoTask _t(String id, {DateTime? due, bool urgent = false}) => TodoTask(
@@ -36,5 +37,27 @@ void main() {
     ], now);
     expect(s.today, isEmpty);
     expect(s.urgent, hasLength(1));
+  });
+
+  test('elérkezett és lejárt emlékeztetők külön szekcióban', () {
+    TodoTask r(String id, DateTime due, {bool urgent = false}) => TodoTask(
+      id: id,
+      projectId: 'p',
+      listId: 'l',
+      title: id,
+      dueDate: due,
+      hasDueTime: true,
+      isUrgent: urgent,
+      reminder: const Reminder(30),
+    );
+    final s = HomeSections.build([
+      r('fired', DateTime(2026, 11, 27, 12, 15)),
+      r('past', DateTime(2026, 11, 25, 9)),
+      r('later', DateTime(2026, 11, 27, 18)),
+      r('urgent', DateTime(2026, 11, 27, 12, 10), urgent: true),
+    ], now);
+    expect(s.reminders.map((t) => t.id), ['past', 'fired']);
+    expect(s.today.map((t) => t.id), ['later']);
+    expect(s.urgent.map((t) => t.id), ['urgent']);
   });
 }

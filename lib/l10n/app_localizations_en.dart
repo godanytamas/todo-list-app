@@ -854,4 +854,26 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pushToggleHint =>
       'When off, this device gets no push messages. Reminders still appear in the Notifications list.';
+
+  @override
+  String get homeReminders => 'Reminders';
+
+  @override
+  String get commonUndo => 'Undo';
+
+  @override
+  String get taskDeletedSnack => 'Task deleted';
+
+  @override
+  String get notificationsDelete => 'Delete';
+
+  @override
+  String get notificationsDeleteAll => 'Delete all';
+
+  @override
+  String get notificationsDeleteAllTitle => 'Delete all notifications?';
+
+  @override
+  String get notificationsDeleteAllMessage =>
+      'The notification list will be cleared on every device. This can\'t be undone.';
 }

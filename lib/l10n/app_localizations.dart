@@ -1519,6 +1519,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'When off, this device gets no push messages. Reminders still appear in the Notifications list.'**
   String get pushToggleHint;
+
+  /// No description provided for @homeReminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders'**
+  String get homeReminders;
+
+  /// No description provided for @commonUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get commonUndo;
+
+  /// No description provided for @taskDeletedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Task deleted'**
+  String get taskDeletedSnack;
+
+  /// No description provided for @notificationsDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get notificationsDelete;
+
+  /// No description provided for @notificationsDeleteAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all'**
+  String get notificationsDeleteAll;
+
+  /// No description provided for @notificationsDeleteAllTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all notifications?'**
+  String get notificationsDeleteAllTitle;
+
+  /// No description provided for @notificationsDeleteAllMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The notification list will be cleared on every device. This can\'t be undone.'**
+  String get notificationsDeleteAllMessage;
 }
 
 class _AppLocalizationsDelegate

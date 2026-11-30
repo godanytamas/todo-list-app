@@ -36,6 +36,11 @@ class NotificationsRepository {
     }
   }
 
+  Future<void> delete(String id) => _col.delete(id);
+
+  /// Az összes értesítés törlése (minden eszközön eltűnik).
+  Future<void> deleteAll() => _col.deleteWhere((q) => q);
+
   /// Az eszköz push tokenjének regisztrálása (ide küld a szerver).
   Future<void> registerDevice(String token, {required String platform}) =>
       _devices.set(token, {

@@ -99,6 +99,12 @@ exports.sendDueReminders = onSchedule(
       logger.info(`Emlékeztető kiküldve: ${userRef.id}/${doc.id}`, {
         sent: res.successCount,
         failed: res.failureCount,
+        // Eszközönként: platform és hibakód (pl. APNs beállítási hiba).
+        results: res.responses.map((r, i) => ({
+          platform: devices.docs[i].get("platform") || "?",
+          ok: r.success,
+          error: r.error ? `${r.error.code}: ${r.error.message}` : null,
+        })),
       });
     }
   },

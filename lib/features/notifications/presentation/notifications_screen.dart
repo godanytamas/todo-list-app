@@ -9,7 +9,9 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/utils/date_utils.dart';
 import '../../../core/widgets/async_value_view.dart';
+import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/swipe_to_delete.dart';
 import '../../goals/presentation/daily_goal_chip.dart';
 import '../../navigation/presentation/app_shell.dart';
 import '../../tasks/application/tasks_providers.dart';
@@ -60,6 +62,22 @@ class NotificationsScreen extends ConsumerWidget {
         leading: shellMenuButton(context),
         title: Text(l10n.navNotifications),
         actions: appBarActions([
+          if ((items.value ?? const []).isNotEmpty)
+            IconButton(
+              key: const Key('deleteAllNotifications'),
+              tooltip: l10n.notificationsDeleteAll,
+              icon: const Icon(Icons.delete_sweep_outlined),
+              onPressed: () async {
+                final ok = await showConfirmDialog(
+                  context,
+                  title: l10n.notificationsDeleteAllTitle,
+                  message: l10n.notificationsDeleteAllMessage,
+                  confirmLabel: l10n.notificationsDeleteAll,
+                  cancelLabel: l10n.commonCancel,
+                );
+                if (ok) unawaited(repo.deleteAll());
+              },
+            ),
           if (unread > 0)
             IconButton(
               key: const Key('markAllRead'),
@@ -85,12 +103,18 @@ class NotificationsScreen extends ConsumerWidget {
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
                       itemCount: list.length,
                       separatorBuilder: (_, _) => const SizedBox(height: 8),
-                      itemBuilder: (context, i) => _NotificationTile(
+                      itemBuilder: (context, i) => SwipeToDelete(
                         key: ValueKey(list[i].id),
-                        notification: list[i],
-                        onTap: () => unawaited(open(list[i])),
-                        onToggleRead: () =>
-                            unawaited(repo.setRead(list[i].id, !list[i].read)),
+                        itemKey: list[i].id,
+                        onDelete: () => unawaited(repo.delete(list[i].id)),
+                        child: _NotificationTile(
+                          notification: list[i],
+                          onTap: () => unawaited(open(list[i])),
+                          onToggleRead: () => unawaited(
+                            repo.setRead(list[i].id, !list[i].read),
+                          ),
+                          onDelete: () => unawaited(repo.delete(list[i].id)),
+                        ),
                       ),
                     ),
             ),
@@ -157,10 +181,10 @@ class _PushStatusBanner extends ConsumerWidget {
 
 class _NotificationTile extends StatelessWidget {
   const _NotificationTile({
-    super.key,
     required this.notification,
     required this.onTap,
     required this.onToggleRead,
+    required this.onDelete,
   });
 
   final AppNotification notification;
@@ -168,6 +192,8 @@ class _NotificationTile extends StatelessWidget {
 
   /// Olvasott ↔ olvasatlan váltás.
   final VoidCallback onToggleRead;
+
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -196,15 +222,28 @@ class _NotificationTile extends StatelessWidget {
         ),
         subtitle: Text([n.body, when].where((s) => s.isNotEmpty).join('\n')),
         isThreeLine: n.body.isNotEmpty && when.isNotEmpty,
-        trailing: IconButton(
-          key: Key('toggleRead-${n.id}'),
-          tooltip: n.read
-              ? context.l10n.notificationsMarkUnread
-              : context.l10n.notificationsMarkRead,
-          icon: Icon(
-            n.read ? Icons.mark_email_unread_outlined : Icons.drafts_outlined,
-          ),
-          onPressed: onToggleRead,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              key: Key('toggleRead-${n.id}'),
+              tooltip: n.read
+                  ? context.l10n.notificationsMarkUnread
+                  : context.l10n.notificationsMarkRead,
+              icon: Icon(
+                n.read
+                    ? Icons.mark_email_unread_outlined
+                    : Icons.drafts_outlined,
+              ),
+              onPressed: onToggleRead,
+            ),
+            IconButton(
+              key: Key('deleteNotification-${n.id}'),
+              tooltip: context.l10n.notificationsDelete,
+              icon: const Icon(Icons.delete_outline),
+              onPressed: onDelete,
+            ),
+          ],
         ),
       ),
     );
