@@ -322,5 +322,6 @@
   "folderEscrowFailed": "Jelszóvédelem bekapcsolva, de a visszaállítási kulcsot nem sikerült a szerveren elhelyezni, így az elfelejtett jelszó most nem állítható vissza.",
   "folderLockedTaskSnack": "Ez a feladat egy zárolt mappában van. Előbb oldd fel a mappát.",
   "folderSyncOption": "Szinkronizálás iCloud-kulcskarikával",
-  "folderSyncHint": "Az azonos Apple ID-s iPhone-on, iPaden és Macen is feloldható."
+  "folderSyncHint": "Az azonos Apple ID-s iPhone-on, iPaden és Macen is feloldható.",
+  "homeNotifications": "Új értesítések"
 }

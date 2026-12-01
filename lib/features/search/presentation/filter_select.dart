@@ -56,7 +56,11 @@ class FilterSelect<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final active = multiple && selected.isNotEmpty;
+    // Kiemelt, ha eltér az alapértéktől (egyes választásnál az első
+    // lehetőség az alap).
+    final active = multiple
+        ? selected.isNotEmpty
+        : options.isNotEmpty && !selected.contains(options.first.value);
     if (Breakpoints.isWide(context)) {
       return MenuAnchor(
         menuChildren: [
@@ -239,23 +243,10 @@ class _SelectButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return OutlinedButton.icon(
-      style: OutlinedButton.styleFrom(
-        backgroundColor: active ? scheme.secondaryContainer : null,
-        foregroundColor: active
-            ? scheme.onSecondaryContainer
-            : scheme.onSurface,
-        side: BorderSide(
-          color: active ? scheme.secondaryContainer : scheme.outlineVariant,
-        ),
-        padding: const EdgeInsets.only(left: 12, right: 8),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppTheme.controlRadius),
-        ),
-      ),
-      onPressed: onPressed,
-      icon: Icon(icon, size: 18),
+    // Ugyanolyan chip, mint az értesítések szűrői.
+    final fg = AppTheme.chipForeground(context, active);
+    return ChoiceChip(
+      avatar: Icon(icon, size: 16, color: fg),
       label: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -263,10 +254,14 @@ class _SelectButton extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 180),
             child: Text(text, overflow: TextOverflow.ellipsis),
           ),
-          const SizedBox(width: 4),
-          const Icon(Icons.arrow_drop_down, size: 20),
+          const SizedBox(width: 2),
+          Icon(Icons.arrow_drop_down, size: 18, color: fg),
         ],
       ),
+      labelStyle: TextStyle(color: fg),
+      showCheckmark: false,
+      selected: active,
+      onSelected: (_) => onPressed(),
     );
   }
 }

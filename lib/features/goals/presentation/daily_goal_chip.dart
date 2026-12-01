@@ -117,6 +117,13 @@ class DailyGoalChip extends ConsumerWidget {
 List<Widget> appBarActions([List<Widget> actions = const []]) => [
   ...actions,
   const SizedBox(width: 8),
-  const Center(child: DailyGoalChip()),
+  // A fejléc jobb felső sarkában (magasabb fejlécben sem középen).
+  const Align(
+    alignment: Alignment.topCenter,
+    child: Padding(
+      padding: EdgeInsets.only(top: (kToolbarHeight - 32) / 2),
+      child: DailyGoalChip(),
+    ),
+  ),
   const SizedBox(width: 16),
 ];

@@ -21,6 +21,16 @@ abstract final class AppTheme {
   /// Szöveg- és ikonszín egy chipen: kiválasztva a teli primary háttérhez
   /// illő világos szín (a chip téma a címke színét nem állapot szerint
   /// adja, ezért a kiválasztható chipek ezt használják).
+  /// Kártya (pl. feladat) hover színe: ugyanaz, mint a kitöltött mező
+  /// hover állapota, így a kártya nem olvad bele a háttérbe.
+  static Color cardHover(BuildContext context) {
+    final theme = Theme.of(context);
+    final fill =
+        theme.inputDecorationTheme.fillColor ??
+        theme.colorScheme.surfaceContainer;
+    return Color.alphaBlend(theme.hoverColor, fill);
+  }
+
   static Color chipForeground(BuildContext context, bool selected) {
     final scheme = Theme.of(context).colorScheme;
     return selected ? scheme.onPrimary : scheme.onSurface;

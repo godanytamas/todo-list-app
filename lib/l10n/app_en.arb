@@ -523,5 +523,6 @@
   "folderEscrowFailed": "Password protection is on, but the recovery key couldn't be stored on the server, so a forgotten password can't be reset right now.",
   "folderLockedTaskSnack": "This task is in a locked folder. Unlock the folder first.",
   "folderSyncOption": "Sync with iCloud Keychain",
-  "folderSyncHint": "Unlock it on your iPhone, iPad and Mac signed in with the same Apple ID."
+  "folderSyncHint": "Unlock it on your iPhone, iPad and Mac signed in with the same Apple ID.",
+  "homeNotifications": "New notifications"
 }

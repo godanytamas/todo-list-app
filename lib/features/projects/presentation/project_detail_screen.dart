@@ -167,7 +167,6 @@ class ProjectDetailScreen extends ConsumerWidget {
           ] else
             ActionsMenuButton(
               key: const Key('projectMenu'),
-              icon: Icons.more_vert,
               actions: [
                 MenuAction(
                   key: const Key('projectEdit'),
@@ -407,7 +406,6 @@ class _FolderCard extends ConsumerWidget {
                             data: base,
                             child: ActionsMenuButton(
                               key: Key('folderMenu-${list.id}'),
-                              icon: Icons.more_vert,
                               iconColor: fg,
                               iconSize: 20,
                               // Zárolt mappán csak feloldás után lehet

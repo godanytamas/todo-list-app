@@ -58,6 +58,7 @@ class _QuickAddFieldState extends ConsumerState<QuickAddField> {
   Widget build(BuildContext context) => TextField(
     controller: _controller,
     focusNode: _focus,
+    style: Theme.of(context).textTheme.bodyMedium,
     textCapitalization: TextCapitalization.sentences,
     textInputAction: TextInputAction.done,
     decoration: InputDecoration(

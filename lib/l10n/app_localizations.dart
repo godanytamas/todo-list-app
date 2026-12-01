@@ -1867,6 +1867,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unlock it on your iPhone, iPad and Mac signed in with the same Apple ID.'**
   String get folderSyncHint;
+
+  /// No description provided for @homeNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'New notifications'**
+  String get homeNotifications;
 }
 
 class _AppLocalizationsDelegate

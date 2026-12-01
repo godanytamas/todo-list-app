@@ -154,6 +154,8 @@ class _TaskTileState extends ConsumerState<TaskTile> {
       color: featured == null ? null : Colors.transparent,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
+        // A színes kiemelt kártyán marad az alap hover.
+        hoverColor: featured == null ? AppTheme.cardHover(context) : null,
         onTap: () => showTaskEditor(
           context,
           projectId: task.projectId,
@@ -193,7 +195,7 @@ class _TaskTileState extends ConsumerState<TaskTile> {
                         task.title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyLarge?.copyWith(
+                        style: theme.textTheme.bodyMedium?.copyWith(
                           decoration: task.isDone
                               ? TextDecoration.lineThrough
                               : null,

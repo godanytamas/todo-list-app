@@ -118,110 +118,123 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               ),
               const SizedBox(height: 12),
               // Szűrők: állapot (egy), prioritás, címke, projekt (több).
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  FilterSelect<TaskStatusFilter>(
-                    key: const Key('filterStatus'),
-                    label: l10n.searchStatus,
-                    icon: Icons.check_circle_outline,
-                    multiple: false,
-                    options: [
-                      FilterOption(
-                        TaskStatusFilter.open,
-                        l10n.searchStatusOpen,
-                      ),
-                      FilterOption(
-                        TaskStatusFilter.done,
-                        l10n.searchStatusDone,
-                      ),
-                      FilterOption(TaskStatusFilter.all, l10n.searchStatusAll),
-                    ],
-                    selected: {_filter.status},
-                    onChanged: (s) =>
-                        _update(_filter.copyWith(status: s.first)),
-                  ),
-                  FilterSelect<bool>(
-                    key: const Key('filterUrgent'),
-                    label: l10n.searchUrgency,
-                    icon: Icons.outlined_flag_rounded,
-                    multiple: false,
-                    options: [
-                      FilterOption(false, l10n.searchUrgencyAll),
-                      FilterOption(
-                        true,
-                        l10n.taskUrgent,
-                        leading: const Icon(
-                          Icons.flag_rounded,
-                          size: 18,
-                          color: AppColors.urgent,
-                        ),
-                      ),
-                    ],
-                    selected: {_filter.urgentOnly},
-                    onChanged: (s) =>
-                        _update(_filter.copyWith(urgentOnly: s.first)),
-                  ),
-                  FilterSelect<DueFilter>(
-                    key: const Key('filterDue'),
-                    label: l10n.searchDue,
-                    icon: Icons.event_outlined,
-                    multiple: false,
-                    options: [
-                      FilterOption(DueFilter.any, l10n.searchDueAny),
-                      FilterOption(DueFilter.today, l10n.searchDueToday),
-                      FilterOption(DueFilter.upcoming, l10n.searchDueUpcoming),
-                      FilterOption(DueFilter.reminded, l10n.homeReminders),
-                    ],
-                    selected: {_filter.due},
-                    onChanged: (s) => _update(_filter.copyWith(due: s.first)),
-                  ),
-                  FilterSelect<String>(
-                    key: const Key('filterTags'),
-                    label: l10n.searchTags,
-                    icon: Icons.sell_outlined,
-                    options: [
-                      for (final u in usage)
-                        FilterOption(u.tag, u.tag, trailing: '${u.count}'),
-                    ],
-                    selected: _filter.tags,
-                    onChanged: (s) => _update(_filter.copyWith(tags: s)),
-                  ),
-                  FilterSelect<String>(
-                    key: const Key('filterProjects'),
-                    label: l10n.searchProjects,
-                    icon: Icons.folder_outlined,
-                    options: [
-                      FilterOption(
-                        '',
-                        l10n.quickList,
-                        leading: const Icon(Icons.bolt_rounded, size: 18),
-                      ),
-                      for (final p in projects.values.where((p) => !p.archived))
+              // Egy sorban, vízszintesen görgethető (mint az értesítések
+              // szűrői), telefonon sem tör több sorba.
+              SingleChildScrollView(
+                key: const Key('searchFilters'),
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  spacing: 8,
+                  children: [
+                    FilterSelect<TaskStatusFilter>(
+                      key: const Key('filterStatus'),
+                      label: l10n.searchStatus,
+                      icon: Icons.check_circle_outline,
+                      multiple: false,
+                      options: [
                         FilterOption(
-                          p.id,
-                          p.name,
-                          leading: Icon(
-                            Icons.circle,
-                            size: 12,
-                            color: Color(p.colorValue),
+                          TaskStatusFilter.open,
+                          l10n.searchStatusOpen,
+                        ),
+                        FilterOption(
+                          TaskStatusFilter.done,
+                          l10n.searchStatusDone,
+                        ),
+                        FilterOption(
+                          TaskStatusFilter.all,
+                          l10n.searchStatusAll,
+                        ),
+                      ],
+                      selected: {_filter.status},
+                      onChanged: (s) =>
+                          _update(_filter.copyWith(status: s.first)),
+                    ),
+                    FilterSelect<bool>(
+                      key: const Key('filterUrgent'),
+                      label: l10n.searchUrgency,
+                      icon: Icons.outlined_flag_rounded,
+                      multiple: false,
+                      options: [
+                        FilterOption(false, l10n.searchUrgencyAll),
+                        FilterOption(
+                          true,
+                          l10n.taskUrgent,
+                          leading: const Icon(
+                            Icons.flag_rounded,
+                            size: 18,
+                            color: AppColors.urgent,
                           ),
                         ),
-                    ],
-                    selected: _filter.projectIds,
-                    onChanged: (s) => _update(_filter.copyWith(projectIds: s)),
-                  ),
-                  if (!_filter.isEmpty)
-                    TextButton(
-                      onPressed: () {
-                        _query.clear();
-                        _update(TaskSearchFilter(status: _filter.status));
-                      },
-                      child: Text(l10n.searchClear),
+                      ],
+                      selected: {_filter.urgentOnly},
+                      onChanged: (s) =>
+                          _update(_filter.copyWith(urgentOnly: s.first)),
                     ),
-                ],
+                    FilterSelect<DueFilter>(
+                      key: const Key('filterDue'),
+                      label: l10n.searchDue,
+                      icon: Icons.event_outlined,
+                      multiple: false,
+                      options: [
+                        FilterOption(DueFilter.any, l10n.searchDueAny),
+                        FilterOption(DueFilter.today, l10n.searchDueToday),
+                        FilterOption(
+                          DueFilter.upcoming,
+                          l10n.searchDueUpcoming,
+                        ),
+                        FilterOption(DueFilter.reminded, l10n.homeReminders),
+                      ],
+                      selected: {_filter.due},
+                      onChanged: (s) => _update(_filter.copyWith(due: s.first)),
+                    ),
+                    FilterSelect<String>(
+                      key: const Key('filterTags'),
+                      label: l10n.searchTags,
+                      icon: Icons.sell_outlined,
+                      options: [
+                        for (final u in usage)
+                          FilterOption(u.tag, u.tag, trailing: '${u.count}'),
+                      ],
+                      selected: _filter.tags,
+                      onChanged: (s) => _update(_filter.copyWith(tags: s)),
+                    ),
+                    FilterSelect<String>(
+                      key: const Key('filterProjects'),
+                      label: l10n.searchProjects,
+                      icon: Icons.folder_outlined,
+                      options: [
+                        FilterOption(
+                          '',
+                          l10n.quickList,
+                          leading: const Icon(Icons.bolt_rounded, size: 18),
+                        ),
+                        for (final p in projects.values.where(
+                          (p) => !p.archived,
+                        ))
+                          FilterOption(
+                            p.id,
+                            p.name,
+                            leading: Icon(
+                              Icons.circle,
+                              size: 12,
+                              color: Color(p.colorValue),
+                            ),
+                          ),
+                      ],
+                      selected: _filter.projectIds,
+                      onChanged: (s) =>
+                          _update(_filter.copyWith(projectIds: s)),
+                    ),
+                    if (!_filter.isEmpty)
+                      TextButton(
+                        onPressed: () {
+                          _query.clear();
+                          _update(TaskSearchFilter(status: _filter.status));
+                        },
+                        child: Text(l10n.searchClear),
+                      ),
+                  ],
+                ),
               ),
               const SizedBox(height: 16),
               if (_filter.isEmpty)

@@ -30,7 +30,7 @@ class ActionsMenuButton extends StatelessWidget {
   const ActionsMenuButton({
     super.key,
     required this.actions,
-    this.icon = Icons.more_horiz,
+    this.icon = Icons.more_vert,
     this.iconColor,
     this.iconSize,
   });
@@ -42,13 +42,16 @@ class ActionsMenuButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final error = Theme.of(context).colorScheme.error;
+    final scheme = Theme.of(context).colorScheme;
+    final error = scheme.error;
+    // Mindenhol egyforma: függőleges „…”, alapból a szöveg színével.
+    final color = iconColor ?? scheme.onSurface;
     final tooltip = context.l10n.commonMore;
     if (Breakpoints.isWide(context)) {
       return PopupMenuButton<int>(
         tooltip: tooltip,
         icon: Icon(icon),
-        iconColor: iconColor,
+        iconColor: color,
         iconSize: iconSize,
         onSelected: (i) => actions[i].onSelected(),
         itemBuilder: (_) => [
@@ -77,7 +80,7 @@ class ActionsMenuButton extends StatelessWidget {
     return IconButton(
       tooltip: tooltip,
       icon: Icon(icon),
-      color: iconColor,
+      color: color,
       iconSize: iconSize,
       onPressed: () => unawaited(
         showModalBottomSheet<void>(

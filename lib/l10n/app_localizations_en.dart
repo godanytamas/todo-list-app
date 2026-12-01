@@ -1045,4 +1045,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get folderSyncHint =>
       'Unlock it on your iPhone, iPad and Mac signed in with the same Apple ID.';
+
+  @override
+  String get homeNotifications => 'New notifications';
 }

@@ -46,44 +46,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final items = ref.watch(notificationsProvider);
     final unread = ref.watch(unreadNotificationsProvider);
 
-    Future<void> open(AppNotification n) async {
-      if (!n.read) unawaited(repo.markRead(n.id));
-      final messenger = ScaffoldMessenger.of(context);
-      final notFound = l10n.notificationsTaskMissing;
-      final taskId = n.taskId;
-      // A rendszerüzenethez nem tartozik feladat.
-      if (taskId == null && n.kind == NotificationKind.system) return;
-      // A feladatot közvetlenül a tárolóból olvassuk: a keresés listája
-      // ezen az oldalon még nincs betöltve, így abból nem találnánk meg.
-      final task = taskId == null
-          ? null
-          : await ref.read(tasksRepositoryProvider).get(taskId);
-      if (!context.mounted) return;
-      // Zárolt mappa feladata: a mappa nyílik meg (a feloldó képernyővel).
-      if (task != null &&
-          ref.read(lockedListIdsProvider).contains(task.listId)) {
-        context.go(AppRoutes.list(task.projectId, task.listId));
-        return;
-      }
-      if (task == null) {
-        messenger
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              duration: const Duration(seconds: 10),
-              persist: false,
-              content: Text(notFound),
-            ),
-          );
-        return;
-      }
-      await showTaskEditor(
-        context,
-        projectId: task.projectId,
-        listId: task.listId,
-        initial: task,
-      );
-    }
+    Future<void> open(AppNotification n) => openNotification(context, ref, n);
 
     return Scaffold(
       appBar: AppBar(
@@ -162,7 +125,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                             ),
                           ),
                         ],
-                        child: _NotificationTile(
+                        child: NotificationTile(
                           notification: list[i],
                           onTap: () => unawaited(open(list[i])),
                           onToggleRead: () => unawaited(
@@ -178,6 +141,52 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       ),
     );
   }
+}
+
+/// Értesítés megnyitása: olvasottá teszi, és megnyitja a feladatát (zárolt
+/// mappánál a mappát). A főképernyőről is ezt használjuk.
+Future<void> openNotification(
+  BuildContext context,
+  WidgetRef ref,
+  AppNotification n,
+) async {
+  final l10n = context.l10n;
+  final repo = ref.read(notificationsRepositoryProvider);
+  if (!n.read) unawaited(repo.markRead(n.id));
+  final messenger = ScaffoldMessenger.of(context);
+  final notFound = l10n.notificationsTaskMissing;
+  final taskId = n.taskId;
+  // A rendszerüzenethez nem tartozik feladat.
+  if (taskId == null && n.kind == NotificationKind.system) return;
+  // A feladatot közvetlenül a tárolóból olvassuk: a keresés listája
+  // ezen az oldalon még nincs betöltve, így abból nem találnánk meg.
+  final task = taskId == null
+      ? null
+      : await ref.read(tasksRepositoryProvider).get(taskId);
+  if (!context.mounted) return;
+  // Zárolt mappa feladata: a mappa nyílik meg (a feloldó képernyővel).
+  if (task != null && ref.read(lockedListIdsProvider).contains(task.listId)) {
+    context.go(AppRoutes.list(task.projectId, task.listId));
+    return;
+  }
+  if (task == null) {
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 10),
+          persist: false,
+          content: Text(notFound),
+        ),
+      );
+    return;
+  }
+  await showTaskEditor(
+    context,
+    projectId: task.projectId,
+    listId: task.listId,
+    initial: task,
+  );
 }
 
 /// Ha ezen az eszközön nem sikerült a push regisztráció, itt látszik az
@@ -234,8 +243,9 @@ class _PushStatusBanner extends ConsumerWidget {
   }
 }
 
-class _NotificationTile extends StatelessWidget {
-  const _NotificationTile({
+class NotificationTile extends StatelessWidget {
+  const NotificationTile({
+    super.key,
     required this.notification,
     required this.onTap,
     required this.onToggleRead,
@@ -262,9 +272,11 @@ class _NotificationTile extends StatelessWidget {
     return Card(
       clipBehavior: Clip.antiAlias,
       child: ListTile(
+        hoverColor: AppTheme.cardHover(context),
         onTap: onTap,
+        // Olvasott: más ikon (pipás / áthúzott), nem csak más szín.
         leading: Icon(
-          kindIcon(n.kind),
+          kindIcon(n.kind, read: n.read),
           key: Key('notificationKind-${n.id}-${n.kind.name}'),
           color: n.read ? scheme.onSurfaceVariant : kindColor(n.kind, scheme),
         ),
@@ -312,10 +324,13 @@ class _NotificationTile extends StatelessWidget {
   }
 }
 
-IconData kindIcon(NotificationKind k) => switch (k) {
-  NotificationKind.scheduled => Icons.alarm_rounded,
-  NotificationKind.recurring => Icons.repeat_rounded,
-  NotificationKind.system => Icons.campaign_rounded,
+IconData kindIcon(NotificationKind k, {bool read = false}) => switch (k) {
+  NotificationKind.scheduled =>
+    read ? Icons.alarm_on_rounded : Icons.alarm_rounded,
+  NotificationKind.recurring =>
+    read ? Icons.published_with_changes_rounded : Icons.repeat_rounded,
+  NotificationKind.system =>
+    read ? Icons.mark_chat_read_outlined : Icons.campaign_rounded,
 };
 
 Color kindColor(NotificationKind k, ColorScheme scheme) => switch (k) {

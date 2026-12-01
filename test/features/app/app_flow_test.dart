@@ -431,6 +431,13 @@ void main() {
     final container = await _pumpApp(tester, db, size: const Size(400, 800));
     container.read(appRouterProvider).go(AppRoutes.searchPath);
     await tester.pumpAndSettle();
+    // A szűrők egy sorban vannak, vízszintesen görgethetők.
+    final filters = tester.widget<SingleChildScrollView>(
+      find.byKey(const Key('searchFilters')),
+    );
+    expect(filters.scrollDirection, Axis.horizontal);
+    await tester.ensureVisible(find.byKey(const Key('filterTags')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('filterTags')));
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsOneWidget);
@@ -445,6 +452,8 @@ void main() {
     expect(find.text('Kenyér'), findsNothing);
 
     // Sürgősség: egyszerre egy, a panel választáskor bezárul.
+    await tester.ensureVisible(find.byKey(const Key('filterUrgent')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('filterUrgent')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sürgős').last);
@@ -520,14 +529,12 @@ void main() {
       matching: find.textContaining('!'),
     );
     expect(greeting, findsOneWidget);
-    // A köszöntés + dátum blokk egy sorban van a napi cél jelzővel.
-    final titleBlock = find
-        .ancestor(of: greeting, matching: find.byType(Column))
-        .first;
+    // A napi cél jelző a jobb felső sarokban, a köszönés sorában.
     expect(
-      tester.getCenter(titleBlock).dy,
-      closeTo(tester.getCenter(find.byKey(const Key('dailyGoal'))).dy, 1),
+      tester.getCenter(greeting).dy,
+      closeTo(tester.getCenter(find.byKey(const Key('dailyGoal'))).dy, 4),
     );
+    expect(tester.getTopLeft(find.byKey(const Key('dailyGoal'))).dy, 12);
   });
 
   testWidgets('nyelvválasztás a beállításokban', (tester) async {
@@ -1035,6 +1042,56 @@ void main() {
     final n = await db.collection('users/u1/notifications').doc('n1').get();
     expect(n.data()?['read'], isTrue);
     expect(badge, findsNothing);
+  });
+
+  testWidgets('az olvasatlan értesítés a főképernyőn marad', (tester) async {
+    final db = await _seed();
+    final col = db.collection('users/u1/notifications');
+    await col.doc('n1').set({
+      'title': 'Tej emlékeztető',
+      'body': '',
+      'taskId': 't1',
+      'kind': 'scheduled',
+      'createdAt': DateTime.now(),
+      'read': false,
+    });
+    await col.doc('n2').set({
+      'title': 'Rendszerüzenet',
+      'body': '',
+      'kind': 'system',
+      'createdAt': DateTime.now(),
+      'read': false,
+    });
+    await _pumpApp(tester, db);
+    await tester.pumpAndSettle();
+    expect(find.text('Új értesítések'), findsOneWidget);
+    expect(find.byKey(const ValueKey('homeNotification-n1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('homeNotification-n2')), findsOneWidget);
+
+    // A feladat elkészült: eltűnik.
+    await db.doc('users/u1/tasks/t1').update({'isDone': true});
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('homeNotification-n1')), findsNothing);
+
+    // Olvasottnak jelölve: eltűnik.
+    await tester.tap(find.byKey(const Key('notificationMenu-n2')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('toggleRead-n2')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('homeNotification-n2')), findsNothing);
+    expect(find.text('Új értesítések'), findsNothing);
+
+    // Az értesítések oldalán az olvasott más ikont kap.
+    await tester.tap(find.text('Értesítések'));
+    await tester.pumpAndSettle();
+    final icon = tester.widget<Icon>(
+      find.byKey(const Key('notificationKind-n2-system')),
+    );
+    expect(icon.icon, Icons.mark_chat_read_outlined);
+    final unread = tester.widget<Icon>(
+      find.byKey(const Key('notificationKind-n1-scheduled')),
+    );
+    expect(unread.icon, Icons.alarm_rounded);
   });
 
   testWidgets('a törölt feladat értesítése üzenetet mutat', (tester) async {

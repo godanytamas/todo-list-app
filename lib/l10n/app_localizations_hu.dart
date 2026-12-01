@@ -1013,4 +1013,7 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String get folderSyncHint =>
       'Az azonos Apple ID-s iPhone-on, iPaden és Macen is feloldható.';
+
+  @override
+  String get homeNotifications => 'Új értesítések';
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -22,6 +24,8 @@ import '../../tasks/presentation/widgets/quick_add_field.dart';
 import '../../tasks/presentation/widgets/task_editor_sheet.dart';
 import '../../tasks/presentation/widgets/task_tile.dart';
 import '../application/home_providers.dart';
+import '../../notifications/application/notifications_providers.dart';
+import '../../notifications/presentation/notifications_screen.dart';
 import 'widgets/coffee_illustration.dart';
 import '../../goals/presentation/daily_goal_chip.dart';
 
@@ -84,6 +88,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ..._justCompleted.values.where((t) => !openIds.contains(t.id)),
       ], now);
     });
+    // Push értesítések: a főképernyőn maradnak, amíg el nem olvasod, vagy
+    // a feladatuk el nem készül.
+    final pending = ref.watch(pendingNotificationsProvider);
+    final notifiedTasks = {for (final n in pending) n.taskId};
     final projects = ref.watch(projectsByIdProvider);
     final lists = ref.watch(allListsByIdProvider).value ?? const {};
     final name = (ref.watch(userProfileProvider).value ?? const UserProfile())
@@ -169,7 +177,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 s.today.isEmpty &&
                 s.upcoming.isEmpty &&
                 s.urgent.isEmpty &&
-                s.reminders.isEmpty;
+                s.reminders.isEmpty &&
+                pending.isEmpty;
             return CustomScrollView(
               slivers: [
                 const SliverPadding(
@@ -186,6 +195,35 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       message: l10n.homeAllClearMessage,
                     ),
                   ),
+                // Az olvasatlan értesítések legfelül.
+                if (pending.isNotEmpty) ...[
+                  _header(
+                    context,
+                    icon: Icons.notifications_active_rounded,
+                    title: l10n.homeNotifications,
+                    count: pending.length,
+                    color: AppColors.accent,
+                  ),
+                  SliverPadding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    sliver: SliverList.separated(
+                      itemCount: pending.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
+                      itemBuilder: (context, i) {
+                        final n = pending[i];
+                        final repo = ref.read(notificationsRepositoryProvider);
+                        return NotificationTile(
+                          key: ValueKey('homeNotification-${n.id}'),
+                          notification: n,
+                          onTap: () =>
+                              unawaited(openNotification(context, ref, n)),
+                          onToggleRead: () => unawaited(repo.markRead(n.id)),
+                          onDelete: () => unawaited(repo.delete(n.id)),
+                        );
+                      },
+                    ),
+                  ),
+                ],
                 // A sürgős feladatok elöl, külön szegmensben.
                 ..._section(
                   context,
@@ -212,7 +250,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   icon: Icons.notifications_active_rounded,
                   title: l10n.homeReminders,
                   segment: 'reminders',
-                  tasks: s.reminders,
+                  // Ami fent értesítésként látszik, itt nem ismétlődik.
+                  tasks: s.reminders
+                      .where((t) => !notifiedTasks.contains(t.id))
+                      .toList(),
                   contextOf: contextOf,
                   color: AppColors.accent,
                 ),
@@ -247,6 +288,68 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
+  Widget _header(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    String? subtitle,
+    required int count,
+    Color? color,
+  }) {
+    final theme = Theme.of(context);
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
+      sliver: SliverToBoxAdapter(
+        child: Row(
+          children: [
+            // Színes, lekerekített ikon a szekció címe előtt.
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: (color ?? theme.colorScheme.primary).withValues(
+                  alpha: 0.12,
+                ),
+                borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+              ),
+              child: Icon(
+                icon,
+                size: 18,
+                color: color ?? theme.colorScheme.primary,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (subtitle != null)
+                    Text(
+                      subtitle,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            if (count > 0) CountBadge(count: count, color: color),
+          ],
+        ),
+      ),
+    );
+  }
+
   List<Widget> _section(
     BuildContext context, {
     required IconData icon,
@@ -258,64 +361,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     Color? color,
     bool showUrgent = true,
   }) {
-    final theme = Theme.of(context);
     // Az üres szekció meg sem jelenik.
     if (tasks.isEmpty) return const [];
     // Legfeljebb 5 elem; a többi a keresésben, a szegmensre szűrve.
     final shown = tasks.take(HomeScreen.maxPerSection).toList();
     final hidden = tasks.length - shown.length;
     return [
-      SliverPadding(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
-        sliver: SliverToBoxAdapter(
-          child: Row(
-            children: [
-              // Színes, lekerekített ikon a szekció címe előtt.
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: (color ?? theme.colorScheme.primary).withValues(
-                    alpha: 0.12,
-                  ),
-                  borderRadius: BorderRadius.circular(AppTheme.controlRadius),
-                ),
-                child: Icon(
-                  icon,
-                  size: 18,
-                  color: color ?? theme.colorScheme.primary,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    if (subtitle != null)
-                      Text(
-                        subtitle,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              if (tasks.isNotEmpty)
-                CountBadge(count: tasks.length, color: color),
-            ],
-          ),
-        ),
+      _header(
+        context,
+        icon: icon,
+        title: title,
+        subtitle: subtitle,
+        count: tasks.length,
+        color: color,
       ),
       SliverPadding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
