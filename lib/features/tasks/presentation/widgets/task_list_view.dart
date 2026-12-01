@@ -23,7 +23,15 @@ class TaskListView extends ConsumerStatefulWidget {
     required this.listId,
     required this.emptyText,
     this.header = const [],
+    this.showQuickAdd = true,
+    this.showState = false,
   });
+
+  /// Gyors hozzáadás mező a lista tetején (projektben nincs, ott a „+”).
+  final bool showQuickAdd;
+
+  /// A feladatok munkafolyamat-állapota a soron (projekt listanézet).
+  final bool showState;
 
   final AsyncValue<List<TodoTask>> tasks;
 
@@ -58,6 +66,7 @@ class _TaskListViewState extends ConsumerState<TaskListView> {
       key: ValueKey(t.id),
       task: t,
       onDoneChanged: _onDoneChanged,
+      showState: widget.showState,
     ),
   );
 
@@ -78,8 +87,10 @@ class _TaskListViewState extends ConsumerState<TaskListView> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
           children: [
             ...widget.header,
-            QuickAddField(projectId: widget.projectId, listId: widget.listId),
-            const SizedBox(height: 8),
+            if (widget.showQuickAdd) ...[
+              QuickAddField(projectId: widget.projectId, listId: widget.listId),
+              const SizedBox(height: 8),
+            ],
             if (all.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 24),

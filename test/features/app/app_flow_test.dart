@@ -12,6 +12,7 @@ import 'package:alpha_todo/features/settings/presentation/settings_screen.dart';
 import 'package:alpha_todo/features/tasks/presentation/widgets/quick_add_field.dart';
 import 'package:alpha_todo/features/tasks/presentation/widgets/task_editor_sheet.dart';
 import 'package:alpha_todo/features/tasks/presentation/widgets/task_location_picker.dart';
+import 'package:alpha_todo/features/projects/presentation/widgets/task_board.dart';
 import 'package:alpha_todo/features/auth/presentation/widgets/auth_layout.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
@@ -1826,6 +1827,170 @@ void main() {
     expect(find.byType(BottomSheet), findsOneWidget);
   });
 
+  testWidgets('mappa archiválása figyelmeztetéssel és visszaállítása', (
+    tester,
+  ) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('folderMenu-l1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('folderArchive')));
+    await tester.pumpAndSettle();
+    // Két nyitott feladat van benne: külön figyelmeztetés.
+    expect(find.textContaining('még 2 nyitott feladat'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Archiválás'));
+    await tester.pumpAndSettle();
+    final raw = (await db.doc('users/u1/lists/l1').get()).data()!;
+    expect(raw['archived'], isTrue);
+    // Vissza a projekthez; a mappa rejtve, a feladatai a főoldalról is.
+    expect(find.byKey(const Key('folderMenu-l1')), findsNothing);
+    final open = container.read(openTasksProvider).value!;
+    expect(open.where((t) => t.listId == 'l1'), isEmpty);
+
+    // Az archiváltak lenyitva látszik, megnyitva a feladatai is.
+    await tester.tap(find.byKey(const Key('archivedFoldersToggle')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('folderArchivedIcon-l1')), findsOneWidget);
+    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('folderArchivedBanner')), findsOneWidget);
+    expect(find.text('Tej'), findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsNothing);
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('folderArchivedBanner')),
+        matching: find.text('Visszaállítás'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('folderArchivedBanner')), findsNothing);
+    expect(
+      (await db.doc('users/u1/lists/l1').get()).data()!['archived'],
+      isFalse,
+    );
+  });
+
+  testWidgets('projekt állapotai: szerkesztés, board nézet, áthúzás', (
+    tester,
+  ) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db, size: const Size(1400, 900));
+    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    await tester.pumpAndSettle();
+
+    // Új állapot a kettő közé.
+    await tester.tap(find.byKey(const Key('projectStates')));
+    await tester.pumpAndSettle();
+    expect(find.text('Teendő'), findsWidgets);
+    await tester.tap(find.byKey(const Key('stateAdd')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('stateName-1')), 'Folyamatban');
+    await tester.tap(find.byKey(const Key('statesSave')));
+    await tester.pumpAndSettle();
+    final states =
+        (await db.doc('users/u1/projects/p1').get()).data()!['states'] as List;
+    expect(
+      [for (final s in states) s['name']],
+      ['Teendő', 'Folyamatban', 'Kész'],
+    );
+    final doing = states[1]['id'] as String;
+
+    // Board nézet: oszlopok az állapotok szerint.
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('viewToggle')),
+        matching: find.byIcon(Icons.view_column_outlined),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('taskBoard')), findsOneWidget);
+    expect(find.byKey(const Key('boardColumn-todo')), findsOneWidget);
+    expect(find.byKey(Key('boardColumn-$doing')), findsOneWidget);
+    expect(find.byKey(const Key('boardColumn-done')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('boardColumn-done')),
+        matching: find.text('Alma'),
+      ),
+      findsOneWidget,
+    );
+
+    // Áthúzás a „Folyamatban” oszlopba, majd a „Kész”-be.
+    Future<void> drag(String title, Key column) async {
+      final from = tester.getCenter(find.text(title));
+      final to = tester.getCenter(find.byKey(column));
+      final g = await tester.startGesture(from);
+      await tester.pump(const Duration(milliseconds: 50));
+      await g.moveBy(const Offset(20, 0));
+      await tester.pump();
+      await g.moveTo(to);
+      await tester.pump();
+      await g.up();
+      await tester.pumpAndSettle();
+    }
+
+    await drag('Tej', Key('boardColumn-$doing'));
+    var t1 = (await db.doc('users/u1/tasks/t1').get()).data()!;
+    expect(t1['stateId'], doing);
+    expect(t1['isDone'], isFalse);
+    expect(
+      find.descendant(
+        of: find.byKey(Key('boardColumn-$doing')),
+        matching: find.text('Tej'),
+      ),
+      findsOneWidget,
+    );
+    await drag('Tej', const Key('boardColumn-done'));
+    t1 = (await db.doc('users/u1/tasks/t1').get()).data()!;
+    expect(t1['isDone'], isTrue);
+  });
+
+  testWidgets('telefonon nincs board nézet, a lista mutatja az állapotot', (
+    tester,
+  ) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db, size: const Size(390, 844));
+    // Még ha korábban széles képernyőn be is kapcsolták, telefonon lista.
+    await container.read(boardViewProvider.notifier).set('p1', true);
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('viewToggle')), findsNothing);
+    expect(find.byKey(const Key('taskBoard')), findsNothing);
+    expect(find.byType(QuickAddField), findsNothing);
+  });
+
+  testWidgets('feladat típusa és állapota az adatlapon', (tester) async {
+    final db = await _seed();
+    await db.doc('users/u1/projects/p1').update({
+      'states': [
+        {'id': 'todo', 'name': 'Teendő'},
+        {'id': 'doing', 'name': 'Folyamatban'},
+        {'id': 'done', 'name': 'Kész'},
+      ],
+    });
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tej'));
+    await tester.pumpAndSettle();
+    final bug = find.byKey(const Key('taskType-bug'));
+    await tester.scrollUntilVisible(bug, 200, scrollable: _editorScrollable());
+    await tester.tap(bug);
+    await tester.tap(find.byKey(const Key('taskState-doing')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mentés'));
+    await tester.pumpAndSettle();
+    final t1 = (await db.doc('users/u1/tasks/t1').get()).data()!;
+    expect(t1['type'], 'bug');
+    expect(t1['stateId'], 'doing');
+    // A soron a típus és a köztes állapot is látszik.
+    expect(find.text('Hiba'), findsOneWidget);
+    expect(find.text('Folyamatban'), findsOneWidget);
+  });
+
   testWidgets('telefonon a mappa „…” menüje alulról felúszó lapon', (
     tester,
   ) async {
@@ -1879,6 +2044,101 @@ void main() {
     await tester.pump(const Duration(minutes: 1, seconds: 1));
     expect(container.read(folderKeysProvider), isEmpty);
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('projektlista: mappák, feladatok, utolsó frissítés', (
+    tester,
+  ) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go(AppRoutes.projects);
+    await tester.pumpAndSettle();
+    final row = find.byKey(const Key('projectRow-p1'));
+    expect(row, findsOneWidget);
+    expect(
+      find.descendant(of: row, matching: find.text('1 mappa')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: row, matching: find.text('4 feladat · 3 nyitott')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: row, matching: find.textContaining('Ma')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('projekt archiválása megerősítéssel, visszaállítás alulról', (
+    tester,
+  ) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Archiválás'));
+    await tester.pumpAndSettle();
+    // Megerősítés, figyelmeztetés a nyitott feladatokra.
+    expect(find.textContaining('3 nyitott feladat'), findsOneWidget);
+    await tester.tap(find.text('Mégse'));
+    await tester.pumpAndSettle();
+    expect(
+      (await db.doc('users/u1/projects/p1').get()).data()!['archived'],
+      isFalse,
+    );
+    await tester.tap(find.byTooltip('Archiválás'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Archiválás'));
+    await tester.pumpAndSettle();
+    expect(
+      (await db.doc('users/u1/projects/p1').get()).data()!['archived'],
+      isTrue,
+    );
+    // A projektlista alján, lenyitva látszik és visszaállítható.
+    expect(find.byKey(const Key('projectRow-p1')), findsNothing);
+    await tester.tap(find.byKey(const Key('archivedProjectsToggle')));
+    await tester.pumpAndSettle();
+    final row = find.byKey(const Key('projectRow-p1'));
+    expect(row, findsOneWidget);
+    await tester.tap(
+      find.descendant(of: row, matching: find.byIcon(Icons.more_vert)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('projectRestore-p1')));
+    await tester.pumpAndSettle();
+    expect(
+      (await db.doc('users/u1/projects/p1').get()).data()!['archived'],
+      isFalse,
+    );
+  });
+
+  testWidgets('egyedi URL-ek: projekt, mappa, feladat, régi címek', (
+    tester,
+  ) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db);
+    final router = container.read(appRouterProvider);
+    String path() => router.routerDelegate.currentConfiguration.uri.path;
+    expect(AppRoutes.project('p1'), '/project/p1');
+    expect(AppRoutes.list('p1', 'l1'), '/project/p1/folder/l1');
+    // Régi könyvjelző átirányul.
+    router.go('/projects/p1/lists/l1');
+    await tester.pumpAndSettle();
+    expect(path(), '/project/p1/folder/l1');
+    expect(find.text('Tej'), findsOneWidget);
+    // A feladat címe a helyén nyitja meg az adatlapot.
+    router.go(AppRoutes.task('t2'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TaskEditorSheet), findsOneWidget);
+    expect(find.text('Kenyér'), findsWidgets);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(TaskEditorSheet), findsNothing);
+    expect(path(), '/project/p1/folder/l1');
+    // Nem létező feladat.
+    router.go(AppRoutes.task('nincs'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ez a feladat már nem létezik.'), findsOneWidget);
   });
 }
 

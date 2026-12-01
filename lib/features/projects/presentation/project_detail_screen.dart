@@ -23,7 +23,10 @@ import '../application/projects_providers.dart';
 import '../domain/project.dart';
 import '../domain/project_list.dart';
 import 'widgets/folder_lock_ui.dart';
+import 'widgets/project_states_editor.dart';
+import 'widgets/task_board.dart';
 import 'widgets/project_appearance.dart';
+import 'widgets/project_archive.dart';
 import 'widgets/project_editor_dialog.dart';
 import '../../goals/presentation/daily_goal_chip.dart';
 
@@ -54,17 +57,20 @@ class ProjectDetailScreen extends ConsumerWidget {
     );
   }
 
-  void _toggleArchive(BuildContext context, WidgetRef ref, Project p) {
-    unawaited(
-      ref.read(projectsRepositoryProvider).setArchived(p.id, !p.archived),
-    );
-    showSnack(
+  Future<void> _toggleArchive(
+    BuildContext context,
+    WidgetRef ref,
+    Project p,
+  ) async {
+    final done = await setProjectArchived(
       context,
-      p.archived
-          ? context.l10n.projectRestoredSnack
-          : context.l10n.projectArchivedSnack,
+      ref,
+      p,
+      archived: !p.archived,
     );
-    if (!p.archived) context.go(AppRoutes.projects);
+    if (done && !p.archived && context.mounted) {
+      context.go(AppRoutes.projects);
+    }
   }
 
   @override
@@ -86,6 +92,8 @@ class ProjectDetailScreen extends ConsumerWidget {
     }
 
     final lists = ref.watch(projectListsProvider(projectId)).value ?? const [];
+    final active = lists.where((l) => !l.archived).toList();
+    final archived = lists.where((l) => l.archived).toList();
     final counts = ref.watch(openCountsProvider).byList;
     final color = Color(project.colorValue);
     final folder = lists.where((l) => l.id == listId).firstOrNull;
@@ -94,8 +102,13 @@ class ProjectDetailScreen extends ConsumerWidget {
     // A megnyitott mappa zárolva van, és még nincs feloldva.
     final folderLocked =
         folder != null && folder.isLocked && !unlocked.contains(folder.id);
+    final folderArchived = folder?.archived ?? false;
+    // Az archivált mappák lenyitva (vagy egy archivált mappa van megnyitva).
+    final showArchived =
+        folderArchived ||
+        ref.watch(_expandedArchiveProvider).contains(projectId);
 
-    Widget heading(String text, {IconData? icon}) => Padding(
+    Widget heading(String text, {IconData? icon, Widget? trailing}) => Padding(
       padding: const EdgeInsets.only(top: 12, bottom: 12),
       child: Row(
         children: [
@@ -103,22 +116,27 @@ class ProjectDetailScreen extends ConsumerWidget {
             Icon(icon, size: 22, color: color),
             const SizedBox(width: 10),
           ],
-          Flexible(
+          Expanded(
             child: Text(
               text,
               style: theme.textTheme.titleLarge?.copyWith(fontSize: 21),
               overflow: TextOverflow.ellipsis,
             ),
           ),
+          ?trailing,
         ],
       ),
     );
 
+    // Board nézet csak széles képernyőn (desktop, web, tablet).
+    final wide = Breakpoints.isWide(context);
+    final board = wide && ref.watch(boardViewProvider).contains(projectId);
+    final toggle = wide ? ViewToggle(projectId: projectId) : null;
     final header = <Widget>[
       heading(l10n.projectFolders),
       _Folders(
         children: [
-          for (final list in lists)
+          for (final list in active)
             _FolderCard(
               list: list,
               color: color,
@@ -126,13 +144,35 @@ class ProjectDetailScreen extends ConsumerWidget {
               selected: list.id == folderId,
             ),
           if (!project.archived) _NewFolderCard(projectId: projectId),
+          if (archived.isNotEmpty)
+            _ArchivedFoldersCard(
+              count: archived.length,
+              expanded: showArchived,
+              onTap: folderArchived
+                  ? null
+                  : () => ref
+                        .read(_expandedArchiveProvider.notifier)
+                        .toggle(projectId),
+            ),
+          if (showArchived)
+            for (final list in archived)
+              _FolderCard(
+                list: list,
+                color: color,
+                openCount: counts[list.id] ?? 0,
+                selected: list.id == folderId,
+              ),
         ],
       ),
       const SizedBox(height: 20),
       if (folder == null)
-        heading(l10n.projectTasks)
+        heading(l10n.projectTasks, trailing: toggle)
       else
-        heading(folder.name, icon: Icons.folder_open_rounded),
+        heading(
+          folder.name,
+          icon: Icons.folder_open_rounded,
+          trailing: folderLocked ? null : toggle,
+        ),
     ];
 
     return Scaffold(
@@ -152,6 +192,12 @@ class ProjectDetailScreen extends ConsumerWidget {
               tooltip: l10n.commonEdit,
               icon: const Icon(Icons.edit_outlined),
               onPressed: () => _edit(context, ref, project),
+            ),
+            IconButton(
+              key: const Key('projectStates'),
+              tooltip: l10n.projectStates,
+              icon: const Icon(Icons.view_column_outlined),
+              onPressed: () => editProjectStates(context, ref, project),
             ),
             IconButton(
               tooltip: project.archived
@@ -175,6 +221,13 @@ class ProjectDetailScreen extends ConsumerWidget {
                   onSelected: () => _edit(context, ref, project),
                 ),
                 MenuAction(
+                  key: const Key('projectStates'),
+                  icon: Icons.view_column_outlined,
+                  label: l10n.projectStates,
+                  onSelected: () =>
+                      unawaited(editProjectStates(context, ref, project)),
+                ),
+                MenuAction(
                   key: const Key('projectArchiveToggle'),
                   icon: project.archived
                       ? Icons.unarchive_outlined
@@ -188,7 +241,7 @@ class ProjectDetailScreen extends ConsumerWidget {
             ),
         ]),
       ),
-      floatingActionButton: project.archived || folderLocked
+      floatingActionButton: project.archived || folderLocked || folderArchived
           ? null
           : FloatingActionButton(
               tooltip: l10n.taskNew,
@@ -210,6 +263,17 @@ class ProjectDetailScreen extends ConsumerWidget {
                   child: Text(l10n.projectUnarchive),
                 ),
               ],
+            )
+          else if (folderArchived)
+            MaterialBanner(
+              key: const Key('folderArchivedBanner'),
+              content: Text(l10n.listArchivedBanner),
+              actions: [
+                TextButton(
+                  onPressed: () => restoreFolder(context, ref, folder!),
+                  child: Text(l10n.listRestore),
+                ),
+              ],
             ),
           Expanded(
             child: folderLocked
@@ -220,6 +284,17 @@ class ProjectDetailScreen extends ConsumerWidget {
                       ...header,
                       LockedFolderView(list: folder),
                     ],
+                  )
+                : board
+                ? TaskBoard(
+                    key: ValueKey('board-$folderId'),
+                    tasks: folder == null
+                        ? ref.watch(projectDirectTasksProvider(projectId))
+                        : ref.watch(listTasksProvider(folderId)),
+                    states: project.states,
+                    projectId: projectId,
+                    listId: folderId,
+                    header: header,
                   )
                 : TaskListView(
                     // Mappaváltáskor új lista (a kipipált feladatok is
@@ -234,9 +309,101 @@ class ProjectDetailScreen extends ConsumerWidget {
                         ? l10n.projectTasksEmpty
                         : l10n.listEmptyMessage,
                     header: header,
+                    showQuickAdd: false,
+                    showState: true,
                   ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Azok a projektek, amelyeknél az archivált mappák le vannak nyitva.
+final _expandedArchiveProvider =
+    NotifierProvider<_ExpandedArchive, Set<String>>(_ExpandedArchive.new);
+
+class _ExpandedArchive extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => const {};
+
+  void toggle(String projectId) => state = state.contains(projectId)
+      ? ({...state}..remove(projectId))
+      : {...state, projectId};
+}
+
+/// Mappa archiválása megerősítés után; ha vannak benne nyitott feladatok,
+/// arra külön figyelmeztet.
+Future<void> archiveFolder(
+  BuildContext context,
+  WidgetRef ref,
+  ProjectList list, {
+  required int openCount,
+}) async {
+  final l10n = context.l10n;
+  final ok = await showConfirmDialog(
+    context,
+    title: l10n.listArchiveTitle,
+    message: [
+      l10n.listArchiveMessage(list.name),
+      if (openCount > 0) l10n.listArchiveOpenTasks(openCount),
+    ].join('\n\n'),
+    confirmLabel: l10n.listArchive,
+    cancelLabel: l10n.commonCancel,
+    destructive: openCount > 0,
+  );
+  if (!ok || !context.mounted) return;
+  unawaited(ref.read(listsRepositoryProvider).setArchived(list.id, true));
+  showSnack(context, l10n.listArchivedSnack);
+  // A megnyitott mappa archiválásakor vissza a projekthez.
+  final router = GoRouter.of(context);
+  final here = router.routerDelegate.currentConfiguration.uri.path;
+  if (here == AppRoutes.list(list.projectId, list.id)) {
+    router.go(AppRoutes.project(list.projectId));
+  }
+}
+
+void restoreFolder(BuildContext context, WidgetRef ref, ProjectList list) {
+  unawaited(ref.read(listsRepositoryProvider).setArchived(list.id, false));
+  showSnack(context, context.l10n.listRestoredSnack);
+}
+
+/// Az archivált mappák lenyitása / becsukása a mappák sorában.
+class _ArchivedFoldersCard extends StatelessWidget {
+  const _ArchivedFoldersCard({
+    required this.count,
+    required this.expanded,
+    required this.onTap,
+  });
+
+  final int count;
+  final bool expanded;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      width: _folderWidth,
+      height: _folderHeight,
+      child: OutlinedButton(
+        key: const Key('archivedFoldersToggle'),
+        style: OutlinedButton.styleFrom(
+          side: BorderSide(color: scheme.outlineVariant),
+          foregroundColor: scheme.onSurfaceVariant,
+          backgroundColor: expanded ? scheme.surfaceContainer : null,
+        ),
+        onPressed: onTap ?? () {},
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              expanded ? Icons.unarchive_outlined : Icons.inventory_2_outlined,
+            ),
+            const SizedBox(height: 6),
+            Text(context.l10n.listArchivedFolders(count)),
+          ],
+        ),
       ),
     );
   }
@@ -389,6 +556,15 @@ class _FolderCard extends ConsumerWidget {
                             color: fg ?? color,
                             size: 28,
                           ),
+                          if (list.archived) ...[
+                            const SizedBox(width: 4),
+                            Icon(
+                              Icons.inventory_2_outlined,
+                              key: Key('folderArchivedIcon-${list.id}'),
+                              size: 18,
+                              color: fg ?? color,
+                            ),
+                          ],
                           if (list.isLocked) ...[
                             const SizedBox(width: 4),
                             Icon(
@@ -419,6 +595,28 @@ class _FolderCard extends ConsumerWidget {
                                     onSelected: () =>
                                         unawaited(_rename(context, ref)),
                                   ),
+                                  if (list.archived)
+                                    MenuAction(
+                                      key: const Key('folderRestore'),
+                                      icon: Icons.unarchive_outlined,
+                                      label: l10n.listRestore,
+                                      onSelected: () =>
+                                          restoreFolder(context, ref, list),
+                                    )
+                                  else
+                                    MenuAction(
+                                      key: const Key('folderArchive'),
+                                      icon: Icons.archive_outlined,
+                                      label: l10n.listArchive,
+                                      onSelected: () => unawaited(
+                                        archiveFolder(
+                                          context,
+                                          ref,
+                                          list,
+                                          openCount: openCount,
+                                        ),
+                                      ),
+                                    ),
                                   MenuAction(
                                     key: const Key('folderDelete'),
                                     icon: Icons.delete_outline,

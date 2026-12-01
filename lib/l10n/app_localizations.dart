@@ -1873,6 +1873,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New notifications'**
   String get homeNotifications;
+
+  /// No description provided for @listArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get listArchive;
+
+  /// No description provided for @listRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get listRestore;
+
+  /// No description provided for @listArchiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive folder'**
+  String get listArchiveTitle;
+
+  /// No description provided for @listArchiveMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The folder “{name}” will be hidden, and its tasks won’t appear on the home page or in search. You can restore it any time.'**
+  String listArchiveMessage(String name);
+
+  /// No description provided for @listArchiveOpenTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Note: this folder still has {count} open tasks!'**
+  String listArchiveOpenTasks(int count);
+
+  /// No description provided for @listArchivedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder archived'**
+  String get listArchivedSnack;
+
+  /// No description provided for @listRestoredSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder restored'**
+  String get listRestoredSnack;
+
+  /// No description provided for @listArchivedFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived ({count})'**
+  String listArchivedFolders(int count);
+
+  /// No description provided for @listArchivedBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder is archived. Its tasks are hidden from the home page and search.'**
+  String get listArchivedBanner;
+
+  /// No description provided for @taskType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get taskType;
+
+  /// No description provided for @taskTypeTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Task'**
+  String get taskTypeTask;
+
+  /// No description provided for @taskTypeBug.
+  ///
+  /// In en, this message translates to:
+  /// **'Bug'**
+  String get taskTypeBug;
+
+  /// No description provided for @taskTypeQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Question'**
+  String get taskTypeQuestion;
+
+  /// No description provided for @taskState.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get taskState;
+
+  /// No description provided for @stateTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'To do'**
+  String get stateTodo;
+
+  /// No description provided for @stateDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get stateDone;
+
+  /// No description provided for @projectStates.
+  ///
+  /// In en, this message translates to:
+  /// **'Statuses'**
+  String get projectStates;
+
+  /// No description provided for @projectStatesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The first status is where tasks start, the last one means done. Drag to reorder the ones in between.'**
+  String get projectStatesHint;
+
+  /// No description provided for @projectStateAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add status'**
+  String get projectStateAdd;
+
+  /// No description provided for @projectStateName.
+  ///
+  /// In en, this message translates to:
+  /// **'Status name'**
+  String get projectStateName;
+
+  /// No description provided for @viewList.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get viewList;
+
+  /// No description provided for @viewBoard.
+  ///
+  /// In en, this message translates to:
+  /// **'Board'**
+  String get viewBoard;
+
+  /// No description provided for @boardEmptyColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'No tasks'**
+  String get boardEmptyColumn;
+
+  /// No description provided for @projectsFolderCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 folder} other{{count} folders}}'**
+  String projectsFolderCount(int count);
+
+  /// No description provided for @projectsTaskCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 task} other{{count} tasks}}'**
+  String projectsTaskCount(int count);
+
+  /// No description provided for @projectsOpenCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} open'**
+  String projectsOpenCount(int count);
+
+  /// No description provided for @projectsUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {date}'**
+  String projectsUpdated(String date);
+
+  /// No description provided for @projectsColName.
+  ///
+  /// In en, this message translates to:
+  /// **'Project'**
+  String get projectsColName;
+
+  /// No description provided for @projectsColFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders'**
+  String get projectsColFolders;
+
+  /// No description provided for @projectsColTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks'**
+  String get projectsColTasks;
+
+  /// No description provided for @projectsColUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Last updated'**
+  String get projectsColUpdated;
+
+  /// No description provided for @projectsArchivedSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived projects ({count})'**
+  String projectsArchivedSection(int count);
+
+  /// No description provided for @projectArchiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive project'**
+  String get projectArchiveTitle;
+
+  /// No description provided for @projectArchiveMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The project “{name}” moves to the bottom of the list, and its tasks won’t appear on the home page or in search. You can restore it any time.'**
+  String projectArchiveMessage(String name);
+
+  /// No description provided for @projectArchiveOpenTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Note: this project still has {count} open tasks!'**
+  String projectArchiveOpenTasks(int count);
 }
 
 class _AppLocalizationsDelegate

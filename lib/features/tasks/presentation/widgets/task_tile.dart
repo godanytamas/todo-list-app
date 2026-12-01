@@ -12,6 +12,9 @@ import '../../../../core/utils/date_utils.dart';
 import '../../application/tasks_providers.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/todo_task.dart';
+import '../../../projects/application/projects_providers.dart';
+import '../../../projects/domain/project_state.dart';
+import 'task_kind.dart';
 import 'recurrence_picker.dart';
 import 'task_editor_sheet.dart';
 
@@ -26,7 +29,12 @@ class TaskTile extends ConsumerStatefulWidget {
     this.showUrgent = true,
     this.showCompletedAt = false,
     this.featuredColor,
+    this.showState = false,
   });
+
+  /// A munkafolyamat-állapot (pl. „Folyamatban”) a soron: a projekt
+  /// listanézetében, ha a projektnek saját állapotai vannak.
+  final bool showState;
 
   final TodoTask task;
 
@@ -105,7 +113,31 @@ class _TaskTileState extends ConsumerState<TaskTile> {
     final l10n = context.l10n;
 
     final completedAt = task.completedAt ?? DateTime.now();
+    final states = task.projectId.isEmpty
+        ? null
+        : ref.watch(projectProvider(task.projectId))?.states;
+    final stateId = states == null
+        ? null
+        : ProjectStates.effectiveId(task, states);
+    // A nyitott feladat állapota (a kész a pipából látszik); csak ha a
+    // projektnek a teendő/kész mellett saját állapotai is vannak.
+    final midState =
+        widget.showState && states != null && states.length > 2 && !task.isDone
+        ? states.firstWhere((s) => s.id == stateId)
+        : null;
     final meta = <Widget>[
+      if (task.type != TaskType.task)
+        _Meta(
+          icon: taskTypeIcon(task.type),
+          text: taskTypeLabel(task.type, l10n),
+          color: featured == null ? taskTypeColor(task.type, scheme) : muted,
+        ),
+      if (midState != null)
+        _Meta(
+          icon: Icons.view_column_outlined,
+          text: stateLabel(midState, l10n),
+          color: scheme.primary,
+        ),
       if (widget.showCompletedAt && task.isDone)
         _Meta(
           icon: Icons.task_alt,

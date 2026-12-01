@@ -1048,4 +1048,143 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeNotifications => 'New notifications';
+
+  @override
+  String get listArchive => 'Archive';
+
+  @override
+  String get listRestore => 'Restore';
+
+  @override
+  String get listArchiveTitle => 'Archive folder';
+
+  @override
+  String listArchiveMessage(String name) {
+    return 'The folder “$name” will be hidden, and its tasks won’t appear on the home page or in search. You can restore it any time.';
+  }
+
+  @override
+  String listArchiveOpenTasks(int count) {
+    return 'Note: this folder still has $count open tasks!';
+  }
+
+  @override
+  String get listArchivedSnack => 'Folder archived';
+
+  @override
+  String get listRestoredSnack => 'Folder restored';
+
+  @override
+  String listArchivedFolders(int count) {
+    return 'Archived ($count)';
+  }
+
+  @override
+  String get listArchivedBanner =>
+      'This folder is archived. Its tasks are hidden from the home page and search.';
+
+  @override
+  String get taskType => 'Type';
+
+  @override
+  String get taskTypeTask => 'Task';
+
+  @override
+  String get taskTypeBug => 'Bug';
+
+  @override
+  String get taskTypeQuestion => 'Question';
+
+  @override
+  String get taskState => 'Status';
+
+  @override
+  String get stateTodo => 'To do';
+
+  @override
+  String get stateDone => 'Done';
+
+  @override
+  String get projectStates => 'Statuses';
+
+  @override
+  String get projectStatesHint =>
+      'The first status is where tasks start, the last one means done. Drag to reorder the ones in between.';
+
+  @override
+  String get projectStateAdd => 'Add status';
+
+  @override
+  String get projectStateName => 'Status name';
+
+  @override
+  String get viewList => 'List';
+
+  @override
+  String get viewBoard => 'Board';
+
+  @override
+  String get boardEmptyColumn => 'No tasks';
+
+  @override
+  String projectsFolderCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count folders',
+      one: '1 folder',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String projectsTaskCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tasks',
+      one: '1 task',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String projectsOpenCount(int count) {
+    return '$count open';
+  }
+
+  @override
+  String projectsUpdated(String date) {
+    return 'Updated $date';
+  }
+
+  @override
+  String get projectsColName => 'Project';
+
+  @override
+  String get projectsColFolders => 'Folders';
+
+  @override
+  String get projectsColTasks => 'Tasks';
+
+  @override
+  String get projectsColUpdated => 'Last updated';
+
+  @override
+  String projectsArchivedSection(int count) {
+    return 'Archived projects ($count)';
+  }
+
+  @override
+  String get projectArchiveTitle => 'Archive project';
+
+  @override
+  String projectArchiveMessage(String name) {
+    return 'The project “$name” moves to the bottom of the list, and its tasks won’t appear on the home page or in search. You can restore it any time.';
+  }
+
+  @override
+  String projectArchiveOpenTasks(int count) {
+    return 'Note: this project still has $count open tasks!';
+  }
 }

@@ -14,6 +14,7 @@ import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/search/presentation/recently_done_screen.dart';
 import '../../features/search/presentation/tags_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
+import '../../features/tasks/presentation/task_link_screen.dart';
 import '../providers/firebase_providers.dart';
 import '../widgets/breakpoints.dart';
 import '../widgets/splash_screen.dart';
@@ -41,9 +42,12 @@ abstract final class AppRoutes {
     },
   ).toString().replaceFirst(RegExp(r'\?$'), '');
 
-  static String project(String id) => '/projects/$id';
+  static String project(String id) => '/project/$id';
   static String list(String projectId, String listId) =>
-      '/projects/$projectId/lists/$listId';
+      '/project/$projectId/folder/$listId';
+
+  /// A feladat adatlapja (a helyén, megnyitott szerkesztővel).
+  static String task(String id) => '/task/$id';
 
   static const _public = {signIn, register, forgotPassword};
 }
@@ -136,12 +140,32 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           // A projekt és a mappái egy oldalon: a mappa kiválasztása csak a
           // lista részt cseréli (azonos oldal kulcs, nincs új oldal).
           GoRoute(
-            path: '/projects/:projectId',
+            path: '/project/:projectId',
             pageBuilder: (_, state) => _projectPage(state),
           ),
           GoRoute(
-            path: '/projects/:projectId/lists/:listId',
+            path: '/project/:projectId/folder/:listId',
             pageBuilder: (_, state) => _projectPage(state),
+          ),
+          // Régi címek (könyvjelzők) átirányítása.
+          GoRoute(
+            path: '/projects/:projectId',
+            redirect: (_, state) =>
+                AppRoutes.project(state.pathParameters['projectId']!),
+          ),
+          GoRoute(
+            path: '/projects/:projectId/lists/:listId',
+            redirect: (_, state) => AppRoutes.list(
+              state.pathParameters['projectId']!,
+              state.pathParameters['listId']!,
+            ),
+          ),
+          GoRoute(
+            path: '/task/:taskId',
+            pageBuilder: (_, state) => NoTransitionPage(
+              key: state.pageKey,
+              child: TaskLinkScreen(taskId: state.pathParameters['taskId']!),
+            ),
           ),
           GoRoute(
             path: AppRoutes.settings,

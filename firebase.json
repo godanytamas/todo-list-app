@@ -1,1 +1,97 @@
-{"firestore":{"rules":"firestore.rules","indexes":"firestore.indexes.json"},"flutter":{"platforms":{"android":{"default":{"projectId":"todo-list-app-93be7","appId":"1:984875307436:android:2f04c1959c432a9055ea09","fileOutput":"android/app/google-services.json"}},"ios":{"default":{"projectId":"todo-list-app-93be7","appId":"1:984875307436:ios:8c70cb8eb6d09eb755ea09","uploadDebugSymbols":false,"fileOutput":"ios/Runner/GoogleService-Info.plist"}},"macos":{"default":{"projectId":"todo-list-app-93be7","appId":"1:984875307436:ios:8c70cb8eb6d09eb755ea09","uploadDebugSymbols":false,"fileOutput":"macos/Runner/GoogleService-Info.plist"}},"dart":{"lib/firebase_options.dart":{"projectId":"todo-list-app-93be7","configurations":{"android":"1:984875307436:android:2f04c1959c432a9055ea09","ios":"1:984875307436:ios:8c70cb8eb6d09eb755ea09","macos":"1:984875307436:ios:8c70cb8eb6d09eb755ea09","web":"1:984875307436:web:2372e019af9070a555ea09"}}}}},"functions":[{"source":"functions","codebase":"default","ignore":["node_modules",".git"]}]}
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "todo-list-app-93be7",
+          "appId": "1:984875307436:android:2f04c1959c432a9055ea09",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "ios": {
+        "default": {
+          "projectId": "todo-list-app-93be7",
+          "appId": "1:984875307436:ios:8c70cb8eb6d09eb755ea09",
+          "uploadDebugSymbols": false,
+          "fileOutput": "ios/Runner/GoogleService-Info.plist"
+        }
+      },
+      "macos": {
+        "default": {
+          "projectId": "todo-list-app-93be7",
+          "appId": "1:984875307436:ios:8c70cb8eb6d09eb755ea09",
+          "uploadDebugSymbols": false,
+          "fileOutput": "macos/Runner/GoogleService-Info.plist"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "todo-list-app-93be7",
+          "configurations": {
+            "android": "1:984875307436:android:2f04c1959c432a9055ea09",
+            "ios": "1:984875307436:ios:8c70cb8eb6d09eb755ea09",
+            "macos": "1:984875307436:ios:8c70cb8eb6d09eb755ea09",
+            "web": "1:984875307436:web:2372e019af9070a555ea09"
+          }
+        }
+      }
+    }
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "ignore": [
+        "node_modules",
+        ".git"
+      ]
+    }
+  ],
+  "hosting": {
+    "public": "build/web",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ],
+    "headers": [
+      {
+        "source": "/index.html",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/flutter_service_worker.js",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/firebase-messaging-sw.js",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      }
+    ]
+  }
+}

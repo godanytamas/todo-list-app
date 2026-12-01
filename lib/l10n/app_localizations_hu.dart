@@ -1016,4 +1016,131 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get homeNotifications => 'Új értesítések';
+
+  @override
+  String get listArchive => 'Archiválás';
+
+  @override
+  String get listRestore => 'Visszaállítás';
+
+  @override
+  String get listArchiveTitle => 'Mappa archiválása';
+
+  @override
+  String listArchiveMessage(String name) {
+    return 'A(z) „$name” mappa elrejtődik, a feladatai nem jelennek meg a főoldalon és a keresésben. Bármikor visszaállíthatod.';
+  }
+
+  @override
+  String listArchiveOpenTasks(int count) {
+    return 'Figyelem: a mappában még $count nyitott feladat van!';
+  }
+
+  @override
+  String get listArchivedSnack => 'Mappa archiválva';
+
+  @override
+  String get listRestoredSnack => 'Mappa visszaállítva';
+
+  @override
+  String listArchivedFolders(int count) {
+    return 'Archivált ($count)';
+  }
+
+  @override
+  String get listArchivedBanner =>
+      'Ez a mappa archivált. A feladatai nem jelennek meg a főoldalon és a keresésben.';
+
+  @override
+  String get taskType => 'Típus';
+
+  @override
+  String get taskTypeTask => 'Feladat';
+
+  @override
+  String get taskTypeBug => 'Hiba';
+
+  @override
+  String get taskTypeQuestion => 'Kérdés';
+
+  @override
+  String get taskState => 'Állapot';
+
+  @override
+  String get stateTodo => 'Teendő';
+
+  @override
+  String get stateDone => 'Kész';
+
+  @override
+  String get projectStates => 'Állapotok';
+
+  @override
+  String get projectStatesHint =>
+      'Az első a kezdő, az utolsó a kész állapot. Húzással rendezheted a köztes állapotokat.';
+
+  @override
+  String get projectStateAdd => 'Új állapot';
+
+  @override
+  String get projectStateName => 'Állapot neve';
+
+  @override
+  String get viewList => 'Lista';
+
+  @override
+  String get viewBoard => 'Board';
+
+  @override
+  String get boardEmptyColumn => 'Nincs feladat';
+
+  @override
+  String projectsFolderCount(int count) {
+    return '$count mappa';
+  }
+
+  @override
+  String projectsTaskCount(int count) {
+    return '$count feladat';
+  }
+
+  @override
+  String projectsOpenCount(int count) {
+    return '$count nyitott';
+  }
+
+  @override
+  String projectsUpdated(String date) {
+    return 'Frissítve: $date';
+  }
+
+  @override
+  String get projectsColName => 'Projekt';
+
+  @override
+  String get projectsColFolders => 'Mappák';
+
+  @override
+  String get projectsColTasks => 'Feladatok';
+
+  @override
+  String get projectsColUpdated => 'Utoljára frissítve';
+
+  @override
+  String projectsArchivedSection(int count) {
+    return 'Archivált projektek ($count)';
+  }
+
+  @override
+  String get projectArchiveTitle => 'Projekt archiválása';
+
+  @override
+  String projectArchiveMessage(String name) {
+    return 'A(z) „$name” projekt a lista aljára kerül, a feladatai nem jelennek meg a főoldalon és a keresésben. Bármikor visszaállíthatod.';
+  }
+
+  @override
+  String projectArchiveOpenTasks(int count) {
+    return 'Figyelem: a projektben még $count nyitott feladat van!';
+  }
 }

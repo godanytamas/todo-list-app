@@ -4,6 +4,7 @@ import 'package:firebase_kit/firebase_kit.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../domain/project.dart';
+import '../domain/project_state.dart';
 
 /// Projektek tárolása: `users/{uid}/projects`.
 class ProjectsRepository {
@@ -46,6 +47,13 @@ class ProjectsRepository {
     'updatedAt': FirestoreConverters.serverTimestamp,
   });
 
+  /// A munkafolyamat állapotainak mentése (sorrendben, az utolsó a kész).
+  Future<void> setStates(String id, List<ProjectState> states) =>
+      _col.update(id, {
+        'states': [for (final s in states) s.toMap()],
+        'updatedAt': FirestoreConverters.serverTimestamp,
+      });
+
   Future<void> setArchived(String id, bool archived) => _col.update(id, {
     'archived': archived,
     'updatedAt': FirestoreConverters.serverTimestamp,
@@ -59,6 +67,8 @@ class ProjectsRepository {
     iconKey: d['iconKey'] as String? ?? 'folder',
     archived: d['archived'] as bool? ?? false,
     createdAt: FirestoreConverters.toDateTime(d['createdAt']),
+    updatedAt: FirestoreConverters.toDateTime(d['updatedAt']),
+    states: ProjectStates.parse(d['states']),
   );
 
   static Map<String, dynamic> _to(Project p) => {

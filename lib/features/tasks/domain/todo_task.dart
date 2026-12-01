@@ -2,6 +2,16 @@ import 'recurrence.dart';
 import 'reminder.dart';
 import 'subtask.dart';
 
+/// A feladat típusa.
+enum TaskType {
+  task,
+  bug,
+  question;
+
+  static TaskType parse(Object? v) =>
+      values.where((t) => t.name == v).firstOrNull ?? task;
+}
+
 /// Feladat vagy emlékeztető.
 ///
 /// Helye: egy projekt mappája (`projectId` + `listId`), közvetlenül egy
@@ -26,7 +36,18 @@ class TodoTask {
     this.subtasks = const [],
     this.createdAt,
     this.completedAt,
+    this.updatedAt,
+    this.type = TaskType.task,
+    this.stateId,
   });
+
+  /// Típus: feladat, hiba vagy kérdés.
+  final TaskType type;
+
+  /// A projekt állapotai közül a feladaté (pl. „folyamatban”). Null vagy
+  /// ismeretlen érték esetén a kész jelzés dönt: kész → utolsó, különben
+  /// az első állapot.
+  final String? stateId;
 
   final String id;
   final String projectId;
@@ -77,6 +98,9 @@ class TodoTask {
   final DateTime? createdAt;
   final DateTime? completedAt;
 
+  /// Utolsó módosítás (a projektek „utoljára frissítve” adatához).
+  final DateTime? updatedAt;
+
   int get completedSubtasks => subtasks.where((s) => s.isDone).length;
 
   /// A részfeladatok alapján számolt készültség (0.0–1.0), vagy null, ha
@@ -112,6 +136,8 @@ class TodoTask {
     List<String>? tags,
     List<Subtask>? subtasks,
     DateTime? Function()? completedAt,
+    TaskType? type,
+    String? Function()? stateId,
   }) => TodoTask(
     id: id,
     projectId: projectId ?? this.projectId,
@@ -129,6 +155,9 @@ class TodoTask {
     tags: tags ?? this.tags,
     subtasks: subtasks ?? this.subtasks,
     createdAt: createdAt,
+    updatedAt: updatedAt,
     completedAt: completedAt != null ? completedAt() : this.completedAt,
+    type: type ?? this.type,
+    stateId: stateId != null ? stateId() : this.stateId,
   );
 }

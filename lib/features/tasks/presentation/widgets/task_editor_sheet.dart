@@ -1,5 +1,9 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart' show SystemNavigator;
+import 'package:go_router/go_router.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -23,6 +27,8 @@ import 'reminder_picker.dart';
 import 'notes_editor.dart';
 import 'tag_input.dart';
 import 'task_location_picker.dart';
+import 'task_kind.dart';
+import '../../../projects/domain/project_state.dart';
 
 /// Feladat létrehozása / szerkesztése.
 Future<void> showTaskEditor(
@@ -32,16 +38,32 @@ Future<void> showTaskEditor(
   TodoTask? initial,
   String initialTitle = '',
   void Function(TodoTask task, bool done)? onDoneChanged,
-}) => showAdaptiveSheet<void>(
-  context,
-  builder: (_) => TaskEditorSheet(
-    projectId: projectId,
-    listId: listId,
-    initial: initial,
-    initialTitle: initialTitle,
-    onDoneChanged: onDoneChanged,
-  ),
-);
+}) async {
+  // Weben a megnyitott feladatnak saját URL-je van (`/task/:id`), amíg a
+  // szerkesztő nyitva van; bezáráskor visszaáll az oldal címe.
+  final back = kIsWeb && initial != null
+      ? GoRouter.maybeOf(context)?.routerDelegate.currentConfiguration.uri
+      : null;
+  if (back != null) {
+    SystemNavigator.routeInformationUpdated(
+      uri: Uri(path: '/task/${initial!.id}'),
+      replace: true,
+    );
+  }
+  await showAdaptiveSheet<void>(
+    context,
+    builder: (_) => TaskEditorSheet(
+      projectId: projectId,
+      listId: listId,
+      initial: initial,
+      initialTitle: initialTitle,
+      onDoneChanged: onDoneChanged,
+    ),
+  );
+  if (back != null && !back.path.startsWith('/task/')) {
+    SystemNavigator.routeInformationUpdated(uri: back, replace: true);
+  }
+}
 
 class TaskEditorSheet extends ConsumerStatefulWidget {
   const TaskEditorSheet({
@@ -86,6 +108,10 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
   late List<String> _tags = [...?widget.initial?.tags];
   late List<Subtask> _subtasks = [...?widget.initial?.subtasks];
   late bool _isDone = widget.initial?.isDone ?? false;
+  late TaskType _type = widget.initial?.type ?? TaskType.task;
+
+  /// A választott köztes állapot (a kész állapotot az [_isDone] jelzi).
+  late String? _stateId = widget.initial?.stateId;
   bool _titleError = false;
 
   bool get _isNew => widget.initial == null;
@@ -208,6 +234,8 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
       notesDelta: () => _notes.deltaJson,
       isDone: _isDone,
       isUrgent: _urgent,
+      type: _type,
+      stateId: () => _stateId,
       recurrence: () => _recurrence,
       reminder: () => _due == null ? null : _reminder,
       dueDate: () => _due,
@@ -275,6 +303,23 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     final savedTags = ref.watch(tagsProvider).value ?? const <Tag>[];
     final done = _subtasks.where((s) => s.isDone).length;
     final l10n = context.l10n;
+    // A projekt munkafolyamat-állapotai (gyors listán nincs).
+    final states = _location.projectId.isEmpty
+        ? null
+        : ref.watch(projectProvider(_location.projectId))?.states;
+    final currentState = states == null
+        ? null
+        : ProjectStates.effectiveId(
+            TodoTask(
+              id: '',
+              projectId: '',
+              listId: '',
+              title: '',
+              isDone: _isDone,
+              stateId: _stateId,
+            ),
+            states,
+          );
     final errorBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(AppTheme.controlRadius),
       borderSide: BorderSide(color: scheme.error, width: 1.5),
@@ -539,6 +584,75 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                     saved: savedTags.map((t) => t.name).toList(),
                     onChanged: (tags) => setState(() => _tags = tags),
                   ),
+                  // Típus csak projekt feladatnál (a gyors listán nincs).
+                  if (_location.projectId.isNotEmpty) ...[
+                    _Section(title: l10n.taskType),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final t in TaskType.values)
+                          ChoiceChip(
+                            key: Key('taskType-${t.name}'),
+                            materialTapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
+                            avatar: Icon(
+                              taskTypeIcon(t),
+                              size: 16,
+                              color: _type == t
+                                  ? AppTheme.chipForeground(context, true)
+                                  : taskTypeColor(t, scheme),
+                            ),
+                            label: Text(taskTypeLabel(t, l10n)),
+                            labelStyle: TextStyle(
+                              color: AppTheme.chipForeground(
+                                context,
+                                _type == t,
+                              ),
+                            ),
+                            showCheckmark: false,
+                            selected: _type == t,
+                            onSelected: (_) => setState(() => _type = t),
+                          ),
+                      ],
+                    ),
+                  ],
+                  if (states != null) ...[
+                    _Section(title: l10n.taskState),
+                    // A munkafolyamat állapotai egy sorban, görgethetően.
+                    SingleChildScrollView(
+                      key: const Key('taskStates'),
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        spacing: 8,
+                        children: [
+                          for (final st in states)
+                            ChoiceChip(
+                              key: Key('taskState-${st.id}'),
+                              materialTapTargetSize:
+                                  MaterialTapTargetSize.shrinkWrap,
+                              label: Text(stateLabel(st, l10n)),
+                              labelStyle: TextStyle(
+                                color: AppTheme.chipForeground(
+                                  context,
+                                  currentState == st.id,
+                                ),
+                              ),
+                              showCheckmark: false,
+                              selected: currentState == st.id,
+                              onSelected: (_) => setState(() {
+                                if (st.id == states.last.id) {
+                                  _isDone = true;
+                                } else {
+                                  _isDone = false;
+                                  _stateId = st.id;
+                                }
+                              }),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                   _Section(title: l10n.taskLocation),
                   TaskLocationPicker(
                     value: _location,

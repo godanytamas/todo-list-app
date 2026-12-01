@@ -153,7 +153,9 @@ class AppSidebar extends ConsumerWidget {
                           count: counts[p.id]!,
                         )
                       : null,
-                  selected: location.startsWith(AppRoutes.project(p.id)),
+                  selected:
+                      location == AppRoutes.project(p.id) ||
+                      location.startsWith('${AppRoutes.project(p.id)}/'),
                   onTap: () => go(AppRoutes.project(p.id)),
                 ),
               // Címkefelhő: a 10 leggyakoribb címke.

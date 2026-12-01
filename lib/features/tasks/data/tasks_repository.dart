@@ -74,6 +74,26 @@ class TasksRepository {
           'updatedAt': FirestoreConverters.serverTimestamp,
         });
 
+  /// Áthelyezés a projekt egy állapotába (board): a kész állapotba téve
+  /// kipipálja, onnan kivéve visszanyitja a feladatot.
+  Future<void> moveToState(
+    TodoTask task,
+    String stateId, {
+    required bool isDoneState,
+  }) async {
+    if (isDoneState) {
+      if (!task.isDone) await setDone(task, true);
+      return;
+    }
+    await _col.update(task.id, {
+      'stateId': stateId,
+      'updatedAt': FirestoreConverters.serverTimestamp,
+    });
+    if (task.isDone) {
+      await setDone(task.copyWith(stateId: () => stateId), false);
+    }
+  }
+
   /// Kész állapot beállítása. Ütemezett feladat teljesítésekor létrejön a
   /// következő előfordulás (új feladat a következő határidővel, kipipálatlan
   /// részfeladatokkal); a pipa visszavonásakor ez törlődik, ha még nincs
@@ -97,6 +117,7 @@ class TasksRepository {
         subtasks: [for (final s in task.subtasks) s.copyWith(isDone: false)],
         recurrence: rule,
         reminder: task.reminder,
+        type: task.type,
       );
       unawaited(_col.set(nextId, next));
     } else if (!done && nextId != null) {
@@ -161,6 +182,8 @@ class TasksRepository {
   Future<void> delete(String id) => _col.delete(id);
 
   Future<TodoTask?> get(String id) => _col.get(id);
+
+  Stream<TodoTask?> watchOne(String id) => _col.watch(id);
 
   /// A mappa feladatainak újraírása: [key] megadásával titkosítva, nélküle
   /// nyílt szöveggel (a mappa zárolásakor, illetve a zár kikapcsolásakor).
@@ -241,6 +264,8 @@ class TasksRepository {
     'notesDelta': t.notesDelta,
     'isDone': t.isDone,
     'isUrgent': t.isUrgent,
+    'type': t.type.name,
+    'stateId': t.stateId,
     'recurrence': t.recurrence?.toMap(),
     'reminder': t.reminder?.toMap(),
     // A szerver (Cloud Function) ez alapján küldi a push értesítést. Csak
@@ -326,6 +351,9 @@ class TasksRepository {
         .toList(),
     createdAt: FirestoreConverters.toDateTime(d['createdAt']),
     completedAt: FirestoreConverters.toDateTime(d['completedAt']),
+    updatedAt: FirestoreConverters.toDateTime(d['updatedAt']),
+    type: TaskType.parse(d['type']),
+    stateId: d['stateId'] as String?,
   );
 
   Map<String, dynamic> _to(TodoTask t) => {

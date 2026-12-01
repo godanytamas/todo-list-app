@@ -38,6 +38,11 @@ class ListsRepository {
 
   Future<void> delete(String id) => _col.delete(id);
 
+  Future<void> setArchived(String id, bool archived) => _col.update(id, {
+    'archived': archived,
+    'updatedAt': FirestoreConverters.serverTimestamp,
+  });
+
   /// Jelszavas zár beállítása, cseréje vagy (null) eltávolítása.
   Future<void> setLock(String id, FolderLock? lock) => _col.update(id, {
     'lock': lock?.toMap(),
@@ -59,12 +64,15 @@ class ListsRepository {
     projectId: d['projectId'] as String? ?? '',
     name: d['name'] as String? ?? '',
     createdAt: FirestoreConverters.toDateTime(d['createdAt']),
+    updatedAt: FirestoreConverters.toDateTime(d['updatedAt']),
     lock: FolderLock.fromMap(d['lock']),
+    archived: d['archived'] as bool? ?? false,
   );
 
   static Map<String, dynamic> _to(ProjectList l) => {
     'projectId': l.projectId,
     'name': l.name,
+    'archived': l.archived,
     'createdAt': FirestoreConverters.serverTimestamp,
     'updatedAt': FirestoreConverters.serverTimestamp,
   };

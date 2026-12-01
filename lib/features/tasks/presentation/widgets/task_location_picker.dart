@@ -97,7 +97,7 @@ class _TaskLocationPickerState extends ConsumerState<TaskLocationPicker> {
         for (final l in lists.where(
           (l) =>
               l.projectId == p.id &&
-              (!locked.contains(l.id) || l.id == value.listId),
+              ((!locked.contains(l.id) && !l.archived) || l.id == value.listId),
         ))
           _folderItem('${p.id}/${l.id}', l.name, Color(p.colorValue)),
         if (value.newFolder != null && value.projectId == p.id)

@@ -54,13 +54,13 @@ class _FolderAutoLockState extends ConsumerState<FolderAutoLock>
     return false;
   }
 
-  /// Az aktuális útvonal mappája (`/projects/:id/lists/:listId`), ha van.
+  /// Az aktuális útvonal mappája (`/project/:id/folder/:listId`), ha van.
   String? _currentListId() {
     final segments =
         widget.router.routerDelegate.currentConfiguration.uri.pathSegments;
     return segments.length == 4 &&
-            segments[0] == 'projects' &&
-            segments[2] == 'lists'
+            segments[0] == 'project' &&
+            segments[2] == 'folder'
         ? segments[3]
         : null;
   }

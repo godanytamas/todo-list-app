@@ -42,3 +42,17 @@ final allListsByIdProvider = StreamProvider<Map<String, ProjectList>>(
       .watchAll()
       .map((lists) => {for (final l in lists) l.id: l}),
 );
+
+/// Az archivált mappák: a feladataik nem látszanak a főoldalon és a
+/// keresésben (a projekt oldalán az archivált mappák között igen).
+final archivedListIdsProvider = Provider<Set<String>>((ref) {
+  final joined = ref.watch(
+    allListsByIdProvider.select(
+      (v) => ([
+        for (final l in (v.value ?? const {}).values)
+          if (l.archived) l.id,
+      ]..sort()).join(','),
+    ),
+  );
+  return joined.isEmpty ? const {} : joined.split(',').toSet();
+});

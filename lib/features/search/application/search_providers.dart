@@ -7,7 +7,8 @@ import '../../tasks/application/tasks_providers.dart';
 import '../../tasks/domain/todo_task.dart';
 import 'task_search.dart';
 
-final _rawAllTasksProvider = StreamProvider<List<TodoTask>>(
+/// Minden feladat szűrés nélkül (archivált és zárolt is).
+final rawAllTasksProvider = StreamProvider<List<TodoTask>>(
   (ref) => ref.watch(tasksRepositoryProvider).watchAll(),
 );
 
@@ -16,13 +17,15 @@ final _rawAllTasksProvider = StreamProvider<List<TodoTask>>(
 final allTasksProvider = Provider<AsyncValue<List<TodoTask>>>((ref) {
   final projects = ref.watch(projectsByIdProvider);
   final locked = ref.watch(lockedListIdsProvider);
+  final archived = ref.watch(archivedListIdsProvider);
   return ref
-      .watch(_rawAllTasksProvider)
+      .watch(rawAllTasksProvider)
       .whenData(
         (list) => TaskSorting.sorted(
           list
               .where((t) => projects[t.projectId]?.archived != true)
               .where((t) => !locked.contains(t.listId))
+              .where((t) => !archived.contains(t.listId))
               .toList(),
         ),
       );

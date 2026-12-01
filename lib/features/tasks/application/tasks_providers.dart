@@ -41,6 +41,11 @@ final projectDirectTasksProvider =
     );
 
 /// A projekt nélküli (gyors listás) feladatok.
+/// Egy feladat azonosító szerint (a `/task/:id` mélylinkhez).
+final taskByIdProvider = StreamProvider.family<TodoTask?, String>(
+  (ref, id) => ref.watch(tasksRepositoryProvider).watchOne(id),
+);
+
 final quickTasksProvider = StreamProvider<List<TodoTask>>(
   (ref) =>
       ref.watch(tasksRepositoryProvider).watchQuick().map(TaskSorting.sorted),
@@ -52,10 +57,12 @@ final openTasksProvider = Provider<AsyncValue<List<TodoTask>>>((ref) {
   final tasks = ref.watch(_rawOpenTasksProvider);
   final projects = ref.watch(projectsByIdProvider);
   final locked = ref.watch(lockedListIdsProvider);
+  final archived = ref.watch(archivedListIdsProvider);
   return tasks.whenData(
     (list) => list
         .where((t) => projects[t.projectId]?.archived != true)
         .where((t) => !locked.contains(t.listId))
+        .where((t) => !archived.contains(t.listId))
         .toList(growable: false),
   );
 });
