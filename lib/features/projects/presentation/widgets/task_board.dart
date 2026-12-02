@@ -85,14 +85,12 @@ class TaskBoard extends ConsumerWidget {
     required this.tasks,
     required this.states,
     required this.projectId,
-    required this.listId,
     this.header = const [],
   });
 
   final AsyncValue<List<TodoTask>> tasks;
   final List<ProjectState> states;
   final String projectId;
-  final String listId;
   final List<Widget> header;
 
   @override

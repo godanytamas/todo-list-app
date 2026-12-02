@@ -32,7 +32,7 @@ class AppSidebar extends ConsumerWidget {
     final projects = (ref.watch(projectsProvider).value ?? const [])
         .where((p) => !p.archived)
         .toList();
-    final counts = ref.watch(openCountsProvider).byProject;
+    final counts = ref.watch(openCountsProvider);
     final tags = ref.watch(tagUsageProvider);
     final unread = ref.watch(unreadNotificationsProvider);
 
@@ -51,7 +51,7 @@ class AppSidebar extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Logó és név: pontosan AppBar magasságú, így egy szintben van a
-        // tartalom fejlécével (projekt, mappa, beállítások címe).
+        // tartalom fejlécével (projekt, jegyzet, beállítások címe).
         Container(
           height: kToolbarHeight,
           padding: const EdgeInsets.symmetric(horizontal: 20),

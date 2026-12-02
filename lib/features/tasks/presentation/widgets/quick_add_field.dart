@@ -10,15 +10,10 @@ import '../../domain/todo_task.dart';
 /// Gyors feladatfelvétel: Enterre a feladat azonnal a listába kerül (a
 /// szerkesztő megnyitása nélkül), a mező fókuszban marad a következőhöz.
 class QuickAddField extends ConsumerStatefulWidget {
-  const QuickAddField({
-    super.key,
-    required this.projectId,
-    required this.listId,
-  });
+  const QuickAddField({super.key, required this.projectId});
 
-  /// Ide kerül az új feladat (üres = projekt nélkül / mappa nélkül).
+  /// Ide kerül az új feladat (üres = projekt nélkül, gyors lista).
   final String projectId;
-  final String listId;
 
   @override
   ConsumerState<QuickAddField> createState() => _QuickAddFieldState();
@@ -41,12 +36,7 @@ class _QuickAddFieldState extends ConsumerState<QuickAddField> {
     final repo = ref.read(tasksRepositoryProvider);
     unawaited(
       repo.save(
-        TodoTask(
-          id: repo.newId(),
-          projectId: widget.projectId,
-          listId: widget.listId,
-          title: title,
-        ),
+        TodoTask(id: repo.newId(), projectId: widget.projectId, title: title),
         isNew: true,
       ),
     );

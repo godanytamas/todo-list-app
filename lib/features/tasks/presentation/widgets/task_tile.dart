@@ -9,6 +9,7 @@ import '../../../../core/widgets/swipe_to_delete.dart';
 
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/utils/date_utils.dart';
+import '../../application/attachments.dart';
 import '../../application/tasks_providers.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/todo_task.dart';
@@ -73,20 +74,28 @@ class _TaskTileState extends ConsumerState<TaskTile> {
     final deleted = task;
     final messenger = ScaffoldMessenger.of(context);
     final l10n = context.l10n;
+    final files = ref.read(attachmentActionsProvider);
     unawaited(repo.delete(deleted.id));
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          duration: const Duration(seconds: 10),
-          persist: false,
-          content: Text(l10n.taskDeletedSnack),
-          action: SnackBarAction(
-            label: l10n.commonUndo,
-            onPressed: () => unawaited(repo.save(deleted, isNew: true)),
-          ),
+    messenger.hideCurrentSnackBar();
+    final bar = messenger.showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 10),
+        persist: false,
+        content: Text(l10n.taskDeletedSnack),
+        action: SnackBarAction(
+          label: l10n.commonUndo,
+          onPressed: () => unawaited(repo.save(deleted, isNew: true)),
         ),
-      );
+      ),
+    );
+    // A csatolt fájlok csak akkor törlődnek, ha nem vonták vissza.
+    unawaited(
+      bar.closed.then((reason) {
+        if (reason != SnackBarClosedReason.action) {
+          files.deleteAll(deleted.attachments);
+        }
+      }),
+    );
   }
 
   @override
@@ -178,6 +187,13 @@ class _TaskTileState extends ConsumerState<TaskTile> {
               '${(progress * 100).round()}%',
           color: muted,
         ),
+      if (task.attachments.isNotEmpty)
+        _Meta(
+          key: Key('attachmentsMeta-${task.id}'),
+          icon: Icons.attach_file_rounded,
+          text: '${task.attachments.length}',
+          color: muted,
+        ),
       for (final tag in task.tags)
         _Meta(icon: Icons.sell_outlined, text: tag, color: scheme.primary),
     ];
@@ -191,7 +207,6 @@ class _TaskTileState extends ConsumerState<TaskTile> {
         onTap: () => showTaskEditor(
           context,
           projectId: task.projectId,
-          listId: task.listId,
           initial: task,
           onDoneChanged: onDoneChanged,
         ),
@@ -394,7 +409,12 @@ class _SubtaskRow extends StatelessWidget {
 }
 
 class _Meta extends StatelessWidget {
-  const _Meta({required this.icon, required this.text, required this.color});
+  const _Meta({
+    super.key,
+    required this.icon,
+    required this.text,
+    required this.color,
+  });
 
   final IconData icon;
   final String text;

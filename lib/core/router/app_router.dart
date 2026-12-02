@@ -7,6 +7,7 @@ import '../../features/auth/presentation/register_screen.dart';
 import '../../features/auth/presentation/sign_in_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/navigation/presentation/app_shell.dart';
+import '../../features/notes/presentation/note_screen.dart';
 import '../../features/projects/presentation/project_detail_screen.dart';
 import '../../features/projects/presentation/projects_screen.dart';
 import '../../features/search/presentation/search_screen.dart';
@@ -43,8 +44,8 @@ abstract final class AppRoutes {
   ).toString().replaceFirst(RegExp(r'\?$'), '');
 
   static String project(String id) => '/project/$id';
-  static String list(String projectId, String listId) =>
-      '/project/$projectId/folder/$listId';
+  static String note(String projectId, String noteId) =>
+      '/project/$projectId/note/$noteId';
 
   /// A feladat adatlapja (a helyén, megnyitott szerkesztővel).
   static String task(String id) => '/task/$id';
@@ -137,28 +138,27 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               child: const ProjectsScreen(),
             ),
           ),
-          // A projekt és a mappái egy oldalon: a mappa kiválasztása csak a
-          // lista részt cseréli (azonos oldal kulcs, nincs új oldal).
+          // A projekt oldala: jegyzetek és feladatok.
           GoRoute(
             path: '/project/:projectId',
             pageBuilder: (_, state) => _projectPage(state),
           ),
+          // A jegyzet teljes képernyőn (a fejléc mutatja a projektet).
           GoRoute(
-            path: '/project/:projectId/folder/:listId',
-            pageBuilder: (_, state) => _projectPage(state),
+            path: '/project/:projectId/note/:noteId',
+            pageBuilder: (_, state) => NoTransitionPage(
+              key: state.pageKey,
+              child: NoteScreen(
+                projectId: state.pathParameters['projectId']!,
+                noteId: state.pathParameters['noteId']!,
+              ),
+            ),
           ),
           // Régi címek (könyvjelzők) átirányítása.
           GoRoute(
             path: '/projects/:projectId',
             redirect: (_, state) =>
                 AppRoutes.project(state.pathParameters['projectId']!),
-          ),
-          GoRoute(
-            path: '/projects/:projectId/lists/:listId',
-            redirect: (_, state) => AppRoutes.list(
-              state.pathParameters['projectId']!,
-              state.pathParameters['listId']!,
-            ),
           ),
           GoRoute(
             path: '/task/:taskId',
@@ -206,9 +206,6 @@ Page<void> _projectPage(GoRouterState state) {
   final projectId = state.pathParameters['projectId']!;
   return NoTransitionPage(
     key: ValueKey('project-$projectId'),
-    child: ProjectDetailScreen(
-      projectId: projectId,
-      listId: state.pathParameters['listId'],
-    ),
+    child: ProjectDetailScreen(projectId: projectId),
   );
 }

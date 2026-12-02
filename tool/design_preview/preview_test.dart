@@ -500,7 +500,7 @@ void main() {
         await shot('01_summary');
 
         // 2. Lista részfeladatokkal, címkékkel
-        router.go(AppRoutes.list('work', 'sprint'));
+        router.go(AppRoutes.project('work'));
         await shot('02_list');
         await tester.tap(find.byType(PopupMenuButton<String>).first);
         await shot('02b_folder_menu');

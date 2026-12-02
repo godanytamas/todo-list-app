@@ -10,8 +10,8 @@ import 'quick_add_field.dart';
 import 'task_tile.dart';
 
 /// Feladatlista gyors hozzáadással, nyitott feladatokkal és alul a
-/// lenyitható „Lezárt feladatok” szekcióval. Mappában, közvetlenül a
-/// projektben és a gyors listán is ezt használjuk.
+/// lenyitható „Lezárt feladatok” szekcióval. A projektben és a gyors
+/// listán is ezt használjuk.
 ///
 /// Az itt kipipált feladatok áthúzva a helyükön maradnak, és csak a
 /// képernyő elhagyása után kerülnek a lezártak közé.
@@ -20,7 +20,6 @@ class TaskListView extends ConsumerStatefulWidget {
     super.key,
     required this.tasks,
     required this.projectId,
-    required this.listId,
     required this.emptyText,
     this.header = const [],
     this.showQuickAdd = true,
@@ -35,12 +34,11 @@ class TaskListView extends ConsumerStatefulWidget {
 
   final AsyncValue<List<TodoTask>> tasks;
 
-  /// Ide kerülnek az új feladatok (üres = projekt nélkül / mappa nélkül).
+  /// Ide kerülnek az új feladatok (üres = projekt nélkül).
   final String projectId;
-  final String listId;
   final String emptyText;
 
-  /// A lista fölé kerülő elemek (pl. mappák).
+  /// A lista fölé kerülő elemek (pl. jegyzetek).
   final List<Widget> header;
 
   @override
@@ -88,7 +86,7 @@ class _TaskListViewState extends ConsumerState<TaskListView> {
           children: [
             ...widget.header,
             if (widget.showQuickAdd) ...[
-              QuickAddField(projectId: widget.projectId, listId: widget.listId),
+              QuickAddField(projectId: widget.projectId),
               const SizedBox(height: 8),
             ],
             if (all.isEmpty)

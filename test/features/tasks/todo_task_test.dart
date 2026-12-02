@@ -6,7 +6,7 @@ import 'package:alpha_todo/features/tasks/domain/todo_task.dart';
 void main() {
   group('részfeladat készültség', () {
     test('nincs részfeladat → null', () {
-      const t = TodoTask(id: '1', projectId: 'p', listId: 'l', title: 'x');
+      const t = TodoTask(id: '1', projectId: 'p', title: 'x');
       expect(t.subtaskProgress, isNull);
     });
 
@@ -14,7 +14,6 @@ void main() {
       const t = TodoTask(
         id: '1',
         projectId: 'p',
-        listId: 'l',
         title: 'x',
         subtasks: [
           Subtask(id: 'a', title: 'a', isDone: true),
@@ -33,7 +32,6 @@ void main() {
     TodoTask t(DateTime d, {bool time = false}) => TodoTask(
       id: '1',
       projectId: 'p',
-      listId: 'l',
       title: 'x',
       dueDate: d,
       hasDueTime: time,
@@ -53,7 +51,6 @@ void main() {
     }) => TodoTask(
       id: id,
       projectId: 'p',
-      listId: 'l',
       title: id,
       isUrgent: urgent,
       isDone: done,

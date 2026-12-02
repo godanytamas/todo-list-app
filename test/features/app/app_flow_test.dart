@@ -9,6 +9,7 @@ import 'package:alpha_todo/core/widgets/app_logo.dart';
 import 'package:alpha_todo/features/notifications/application/notifications_providers.dart';
 import 'package:alpha_todo/features/home/presentation/widgets/coffee_illustration.dart';
 import 'package:alpha_todo/features/settings/presentation/settings_screen.dart';
+import 'package:alpha_todo/features/navigation/presentation/app_sidebar.dart';
 import 'package:alpha_todo/features/tasks/presentation/widgets/quick_add_field.dart';
 import 'package:alpha_todo/features/tasks/presentation/widgets/task_editor_sheet.dart';
 import 'package:alpha_todo/features/tasks/presentation/widgets/task_location_picker.dart';
@@ -25,17 +26,20 @@ import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter_quill/flutter_quill.dart' as quill;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:alpha_todo/features/tasks/application/attachments.dart';
+import 'package:alpha_todo/features/tasks/data/attachment_store.dart';
+import 'package:alpha_todo/features/tasks/domain/task_attachment.dart';
+import 'package:alpha_todo/features/tasks/presentation/widgets/attachments_section.dart';
 import 'package:alpha_todo/features/update/application/required_update.dart';
-import 'package:alpha_todo/features/projects/application/folder_lock_providers.dart';
-import 'package:alpha_todo/features/projects/domain/folder_lock.dart';
-import 'package:alpha_todo/core/crypto/folder_crypto.dart';
+import 'package:alpha_todo/features/notes/application/note_lock_providers.dart';
+import 'package:alpha_todo/features/notes/domain/note_lock.dart';
+import 'package:alpha_todo/core/crypto/note_crypto.dart';
 
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:crypto/crypto.dart';
-import 'package:alpha_todo/features/tasks/application/tasks_providers.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -65,9 +69,11 @@ Future<FakeFirebaseFirestore> _seed() async {
     'archived': false,
     'createdAt': now,
   });
-  await root.collection('lists').doc('l1').set({
+  await root.collection('notes').doc('n1').set({
     'projectId': 'p1',
-    'name': 'Bevásárlás',
+    'title': 'Bevásárlás',
+    'content': '[{"insert":"Tej, kenyér\\n"}]',
+    'preview': 'Tej, kenyér',
     'createdAt': now,
   });
   Future<void> task(
@@ -75,13 +81,11 @@ Future<FakeFirebaseFirestore> _seed() async {
     String title, {
     bool done = false,
     String projectId = 'p1',
-    String listId = 'l1',
     List<String> tags = const [],
     String notes = '',
     bool urgent = false,
   }) => root.collection('tasks').doc(id).set({
     'projectId': projectId,
-    'listId': listId,
     'title': title,
     'isDone': done,
     'completedAt': done ? now : null,
@@ -100,8 +104,8 @@ Future<FakeFirebaseFirestore> _seed() async {
     urgent: true,
   );
   await task('t3', 'Alma', done: true, tags: ['bolt']);
-  await task('t4', 'Fűnyírás', listId: '', tags: ['kert']);
-  await task('t5', 'Postára menni', projectId: '', listId: '');
+  await task('t4', 'Fűnyírás', tags: ['kert']);
+  await task('t5', 'Postára menni', projectId: '');
   return db;
 }
 
@@ -145,9 +149,9 @@ Future<ProviderContainer> _pumpApp(
         userStoreProvider.overrideWithValue(
           UserScopedStore(uid: 'u1', firestore: db),
         ),
-        folderKeyStoreProvider.overrideWithValue(keys),
+        noteKeyStoreProvider.overrideWithValue(keys),
         biometricGateProvider.overrideWithValue(bio),
-        folderResetServiceProvider.overrideWithValue(resets),
+        noteResetServiceProvider.overrideWithValue(resets),
         ...overrides,
       ],
       child: const TodoApp(),
@@ -159,7 +163,7 @@ Future<ProviderContainer> _pumpApp(
 
 void main() {
   // Tesztben kevés PBKDF2 kör, hogy gyors legyen.
-  setUpAll(() => FolderCrypto.iterations = 1000);
+  setUpAll(() => NoteCrypto.iterations = 1000);
 
   testWidgets('oldalmenü: Főoldal, Projektek + projektek, Beállítások', (
     tester,
@@ -169,7 +173,13 @@ void main() {
 
     expect(find.text('Összesítő'), findsOneWidget);
     expect(find.text('PROJEKTEK'), findsOneWidget);
-    expect(find.text('Otthon'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AppSidebar),
+        matching: find.text('Otthon'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Beállítások'), findsOneWidget);
   });
 
@@ -236,18 +246,18 @@ void main() {
     expect(find.text('Postára menni'), findsOneWidget);
   });
 
-  testWidgets('projekt: mappák felül, közvetlen feladatok alatta', (
-    tester,
-  ) async {
+  testWidgets('projekt: jegyzetek felül, feladatok alatta', (tester) async {
     final db = await _seed();
     final container = await _pumpApp(tester, db);
     container.read(appRouterProvider).go(AppRoutes.project('p1'));
     await tester.pumpAndSettle();
-    expect(find.text('Mappák'), findsOneWidget);
+    expect(find.text('Jegyzetek'), findsOneWidget);
     expect(find.text('Bevásárlás'), findsOneWidget);
-    expect(find.byIcon(Icons.folder_rounded), findsWidgets);
+    expect(find.byIcon(Icons.sticky_note_2_rounded), findsOneWidget);
     expect(find.text('Fűnyírás'), findsOneWidget);
-    expect(find.text('Tej'), findsNothing);
+    expect(find.text('Tej'), findsOneWidget);
+    // Nincs gyors hozzáadás a projektben, csak a „+” gomb.
+    expect(find.byType(QuickAddField), findsNothing);
   });
 
   testWidgets('angol nyelv', (tester) async {
@@ -268,7 +278,7 @@ void main() {
       final container = await _pumpApp(tester, db);
       final router = container.read(appRouterProvider);
 
-      router.go(AppRoutes.list('p1', 'l1'));
+      router.go(AppRoutes.project('p1'));
       await tester.pumpAndSettle();
       expect(find.text('Tej'), findsOneWidget);
       expect(find.text('Kenyér'), findsOneWidget);
@@ -292,9 +302,9 @@ void main() {
       expect(find.text('Lezárt feladatok (1)'), findsOneWidget);
 
       // Másik képernyőre megyünk, majd vissza: már a lezártak között van.
-      router.go(AppRoutes.project('p1'));
+      router.go(AppRoutes.home);
       await tester.pumpAndSettle();
-      router.go(AppRoutes.list('p1', 'l1'));
+      router.go(AppRoutes.project('p1'));
       await tester.pumpAndSettle();
       expect(find.text('Tej'), findsNothing);
       expect(find.text('Lezárt feladatok (2)'), findsOneWidget);
@@ -314,7 +324,12 @@ void main() {
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
     expect(find.text('PROJEKTEK'), findsOneWidget);
-    await tester.tap(find.text('Otthon'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AppSidebar),
+        matching: find.text('Otthon'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Bevásárlás'), findsOneWidget);
   });
@@ -334,7 +349,7 @@ void main() {
         find.descendant(of: find.byType(AppBar), matching: find.text(text));
     expect(centerY(inAppBar('Otthon')), closeTo(logo, 1));
 
-    router.go(AppRoutes.list('p1', 'l1'));
+    router.go(AppRoutes.project('p1'));
     await tester.pumpAndSettle();
     expect(centerY(find.byKey(const Key('dailyGoal'))), closeTo(logo, 1));
 
@@ -466,7 +481,7 @@ void main() {
     );
   });
 
-  testWidgets('mappa a projekt oldalán helyben nyílik, morzsamenü fejléc', (
+  testWidgets('jegyzet teljes képernyőn nyílik, morzsamenü fejléc', (
     tester,
   ) async {
     final db = await _seed();
@@ -474,45 +489,66 @@ void main() {
     final router = container.read(appRouterProvider);
     router.go(AppRoutes.project('p1'));
     await tester.pumpAndSettle();
-    expect(find.text('Fűnyírás'), findsOneWidget);
+    expect(find.text('Jegyzetek'), findsOneWidget);
+    // A kártyán csak a cím látszik, a tartalom nem.
+    expect(find.text('Tej, kenyér'), findsNothing);
 
     await tester.tap(find.text('Bevásárlás'));
     await tester.pumpAndSettle();
-    // Ugyanaz az oldal: a mappák felül maradnak, alattuk a mappa feladatai.
-    expect(find.text('Mappák'), findsOneWidget);
-    expect(find.text('Tej'), findsOneWidget);
+    expect(
+      router.routerDelegate.currentConfiguration.uri.path,
+      '/project/p1/note/n1',
+    );
+    expect(find.byKey(const Key('noteEditor')), findsOneWidget);
     expect(find.text('Fűnyírás'), findsNothing);
     Finder inAppBar(String text) =>
         find.descendant(of: find.byType(AppBar), matching: find.text(text));
     expect(inAppBar('Otthon'), findsOneWidget);
     expect(inAppBar('Bevásárlás'), findsOneWidget);
-    final back = find.byKey(const Key('folderBack'));
-    expect(tester.getSize(back).width, greaterThan(0));
-    // A vissza nyíl balra van a projektnévtől, a mappa neve jobbra.
+    final back = find.byKey(const Key('breadcrumbBack'));
     expect(
       tester.getCenter(back).dx,
       lessThan(tester.getCenter(inAppBar('Otthon')).dx),
     );
-    expect(
-      tester.getCenter(inAppBar('Bevásárlás')).dx,
-      greaterThan(tester.getCenter(inAppBar('Otthon')).dx),
+
+    // Írás: automatikusan mentődik.
+    tester
+        .widget<quill.QuillEditor>(find.byKey(const Key('noteEditor')))
+        .controller
+        .document
+        .insert(0, 'Alma ');
+    await tester.pump(const Duration(seconds: 1));
+    final raw = (await db.doc('users/u1/notes/n1').get()).data()!;
+    expect(raw['preview'], contains('Alma'));
+
+    // Jelölőlistában a Shift+Enter új sort kezd, de nem új pontot.
+    final ctrl = tester
+        .widget<quill.QuillEditor>(find.byKey(const Key('noteEditor')))
+        .controller;
+    ctrl.formatText(0, 1, quill.Attribute.unchecked);
+    await tester.tap(find.byKey(const Key('noteEditor')));
+    await tester.pump();
+    ctrl.updateSelection(
+      const TextSelection.collapsed(offset: 4),
+      quill.ChangeSource.local,
     );
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pump();
+    final lines = ctrl.document.root.children.first;
+    expect(lines.toPlainText(), startsWith('Alma\u2028 '));
+    expect(
+      ctrl.document.toDelta().toList().where(
+        (op) => op.attributes?['list'] == 'unchecked',
+      ),
+      hasLength(1),
+    );
+    await tester.pump(const Duration(seconds: 1));
 
     await tester.tap(back);
     await tester.pumpAndSettle();
     expect(find.text('Fűnyírás'), findsOneWidget);
-    // A vissza gomb összecsukódik és letiltódik.
-    expect(tester.widget<IconButton>(back).onPressed, isNull);
-    expect(
-      tester
-          .getSize(
-            find
-                .ancestor(of: back, matching: find.byType(SizeTransition))
-                .first,
-          )
-          .width,
-      0,
-    );
   });
 
   testWidgets('üres összesítő: kávéscsésze', (tester) async {
@@ -576,12 +612,12 @@ void main() {
     expect(find.text('#c11'), findsWidgets);
   });
 
-  testWidgets('telefonon a mappák vízszintes carouselben', (tester) async {
+  testWidgets('telefonon a jegyzetek vízszintes carouselben', (tester) async {
     final db = await _seed();
     final container = await _pumpApp(tester, db, size: const Size(400, 800));
     container.read(appRouterProvider).go(AppRoutes.project('p1'));
     await tester.pumpAndSettle();
-    final carousel = find.byKey(const Key('folderCarousel'));
+    final carousel = find.byKey(const Key('noteCarousel'));
     expect(carousel, findsOneWidget);
     expect(tester.widget<ListView>(carousel).scrollDirection, Axis.horizontal);
     expect(
@@ -590,65 +626,35 @@ void main() {
     );
   });
 
-  testWidgets('hely választó: új mappa, mentéskor létrejön', (tester) async {
+  testWidgets('hely választó: projektből a gyors listára', (tester) async {
     final db = await _seed();
     final container = await _pumpApp(tester, db);
     container.read(appRouterProvider).go(AppRoutes.project('p1'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(FloatingActionButton));
+    await tester.tap(find.text('Fűnyírás'));
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find
-          .descendant(
-            of: find.byType(TaskEditorSheet),
-            matching: find.byType(TextField),
-          )
-          .first,
-      'Gereblyézés',
-    );
-    // A hely az adatlap alján van.
+    final scrollable = find
+        .descendant(
+          of: find.byType(TaskEditorSheet),
+          matching: find.byType(Scrollable),
+        )
+        .first;
     await tester.scrollUntilVisible(
       find.byType(TaskLocationPicker),
       200,
-      scrollable: find
-          .descendant(
-            of: find.byType(TaskEditorSheet),
-            matching: find.byType(Scrollable),
-          )
-          .first,
+      scrollable: scrollable,
     );
-    await tester.drag(
-      find
-          .descendant(
-            of: find.byType(TaskEditorSheet),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-      const Offset(0, -400),
-    );
+    await tester.drag(scrollable, const Offset(0, -400));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(TaskLocationPicker));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Új mappa…').last);
+    await tester.tap(find.text('Gyors lista (projekt nélkül)').last);
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).last, 'Kert');
-    await tester.tap(find.text('OK'));
+    await tester.tap(find.text('Mentés'));
     await tester.pumpAndSettle();
-    expect(find.text('Otthon / Kert (új)'), findsOneWidget);
-    await tester.tap(find.text('Létrehozás'));
-    await tester.pumpAndSettle();
-
-    final lists = await db
-        .collection('users/u1/lists')
-        .where('name', isEqualTo: 'Kert')
-        .get();
-    final folderId = lists.docs.single.id;
-    final tasks = await db
-        .collection('users/u1/tasks')
-        .where('title', isEqualTo: 'Gereblyézés')
-        .get();
-    expect(tasks.docs.single.data()['listId'], folderId);
-    expect(tasks.docs.single.data()['projectId'], 'p1');
+    final raw = (await db.doc('users/u1/tasks/t4').get()).data()!;
+    expect(raw['projectId'], '');
+    expect(raw.containsKey('listId'), isFalse);
   });
 
   testWidgets('sürgős feladatok külön szegmensben, elöl', (tester) async {
@@ -862,7 +868,7 @@ void main() {
     expect(profile.data()?['dailyGoal'], 6);
 
     // A listában kinyitható a feladat, a részfeladat kipipálható.
-    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
     await tester.pumpAndSettle();
     expect(find.text('Laktózmentes'), findsNothing);
     await tester.tap(find.byKey(const Key('expand-t1')));
@@ -921,7 +927,7 @@ void main() {
   ) async {
     final db = await _seed();
     final container = await _pumpApp(tester, db);
-    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tej'));
     await tester.pumpAndSettle();
@@ -947,11 +953,17 @@ void main() {
     );
     expect(field.decoration?.errorText, isNotNull);
     await tester.scrollUntilVisible(
-      find.byKey(const Key('locationPath')),
+      find.byType(TaskLocationPicker),
       200,
       scrollable: inSheet(find.byType(Scrollable)).first,
     );
-    expect(find.text('Otthon / Bevásárlás'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(TaskLocationPicker),
+        matching: find.text('Otthon'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('beállítások almenü betűmérete egyezik a főmenüével', (
@@ -1150,7 +1162,7 @@ void main() {
       'reminderSent': true,
     });
     final container = await _pumpApp(tester, db);
-    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tej'));
     await tester.pumpAndSettle();
@@ -1170,7 +1182,7 @@ void main() {
       ],
     });
     final container = await _pumpApp(tester, db);
-    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tej'));
     await tester.pumpAndSettle();
@@ -1264,7 +1276,7 @@ void main() {
   ) async {
     final db = await _seed();
     final container = await _pumpApp(tester, db, size: const Size(390, 844));
-    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
     await tester.pumpAndSettle();
     await tester.drag(find.text('Tej'), const Offset(-500, 0));
     await tester.pumpAndSettle();
@@ -1279,7 +1291,7 @@ void main() {
   testWidgets('az alsó értesítősáv 10 mp után magától eltűnik', (tester) async {
     final db = await _seed();
     final container = await _pumpApp(tester, db, size: const Size(390, 844));
-    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
     await tester.pumpAndSettle();
     await tester.drag(find.text('Tej'), const Offset(-500, 0));
     await tester.pumpAndSettle();
@@ -1294,7 +1306,7 @@ void main() {
   testWidgets('telefonon félig húzva archiválható a feladat', (tester) async {
     final db = await _seed();
     final container = await _pumpApp(tester, db, size: const Size(390, 844));
-    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
     await tester.pumpAndSettle();
     await tester.drag(find.text('Tej'), const Offset(-120, 0));
     await tester.pumpAndSettle();
@@ -1332,7 +1344,7 @@ void main() {
   ) async {
     final db = await _seed();
     final container = await _pumpApp(tester, db, size: const Size(390, 844));
-    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tej'));
     await tester.pumpAndSettle();
@@ -1355,7 +1367,7 @@ void main() {
   testWidgets('telefonon egyszerre csak egy elem csúszik ki', (tester) async {
     final db = await _seed();
     final container = await _pumpApp(tester, db, size: const Size(390, 844));
-    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
     await tester.pumpAndSettle();
     await tester.drag(find.text('Tej'), const Offset(-120, 0));
     await tester.pumpAndSettle();
@@ -1374,7 +1386,7 @@ void main() {
       await db.doc('users/u1/tags/$t').set({'name': t});
     }
     final container = await _pumpApp(tester, db);
-    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tej'));
     await tester.pumpAndSettle();
@@ -1415,7 +1427,7 @@ void main() {
       await db.doc('users/u1/tags/$t').set({'name': t});
     }
     final container = await _pumpApp(tester, db, size: const Size(390, 844));
-    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tej'));
     await tester.pumpAndSettle();
@@ -1448,7 +1460,7 @@ void main() {
   ) async {
     final db = await _seed();
     final container = await _pumpApp(tester, db, size: const Size(390, 844));
-    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tej'));
     await tester.pumpAndSettle();
@@ -1584,7 +1596,7 @@ void main() {
   ) async {
     final db = await _seed();
     final container = await _pumpApp(tester, db, size: const Size(390, 844));
-    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
     await tester.pumpAndSettle();
     final g = await tester.startGesture(tester.getCenter(find.text('Tej')));
     await g.moveBy(const Offset(-20, 0));
@@ -1624,7 +1636,7 @@ void main() {
     expect((chip.dx - card.dx).abs(), lessThan(2));
   });
 
-  testWidgets('mappa jelszóval zárolható és titkosítva tárolódik', (
+  testWidgets('jegyzet jelszóval zárolható és titkosítva tárolódik', (
     tester,
   ) async {
     final db = await _seed();
@@ -1636,239 +1648,172 @@ void main() {
       keyStore: store,
       resetService: resets,
     );
-    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
     await tester.pumpAndSettle();
-    expect(find.text('Tej'), findsOneWidget);
 
-    // Jelszó beállítása a mappa menüjéből.
-    await tester.tap(find.byKey(const Key('folderMenu-l1')));
+    // Jelszó beállítása a jegyzet menüjéből.
+    await tester.tap(find.byKey(const Key('noteMenu-n1')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('folderChangePassword')), findsNothing);
-    await tester.tap(find.byKey(const Key('folderSetPassword')));
+    expect(find.byKey(const Key('noteChangePassword')), findsNothing);
+    await tester.tap(find.byKey(const Key('noteSetPassword')));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('folderNewPassword')), 'titok');
+    await tester.enterText(find.byKey(const Key('noteNewPassword')), 'titok');
     await tester.enterText(
-      find.byKey(const Key('folderConfirmPassword')),
+      find.byKey(const Key('noteConfirmPassword')),
       'titok',
     );
-    await tester.tap(find.byKey(const Key('folderPasswordSave')));
+    await tester.tap(find.byKey(const Key('notePasswordSave')));
     await tester.pumpAndSettle();
-    final saved = (await db.doc('users/u1/lists/l1').get()).data()!;
-    final lock = FolderLock.fromMap(saved['lock'])!;
-    expect(lock.encrypted, isTrue);
+    final saved = (await db.doc('users/u1/notes/n1').get()).data()!;
+    final lock = NoteLock.fromMap(saved['lock'])!;
     final key = await lock.unwrap('titok');
     expect(key, hasLength(32));
     expect(await lock.unwrap('rossz'), isNull);
-    // A mappakulcs letétbe került.
-    expect(resets.escrowed['l1'], key);
-    // A szerveren a feladat szövege titkosítva van.
-    final raw = (await db.doc('users/u1/tasks/t1').get()).data()!;
-    expect(raw['title'], '');
-    expect(raw['tags'], isEmpty);
-    expect(raw['enc'], isA<Map>());
-    expect(raw.toString().contains('Tej'), isFalse);
-    expect(find.byKey(const Key('folderLockIcon-l1')), findsOneWidget);
-    // Beállítás után feloldva marad, a feladat olvasható.
-    expect(find.text('Tej'), findsOneWidget);
+    // A jegyzetkulcs letétbe került.
+    expect(resets.escrowed['n1'], key);
+    // A szerveren a tartalom titkosítva van.
+    expect(saved['content'], isNull);
+    expect(saved['enc'], isA<Map>());
+    expect(saved.toString().contains('kenyér'), isFalse);
+    expect(find.byKey(const Key('noteLockIcon-n1')), findsOneWidget);
 
-    // Zárolás: a tartalom eltűnik, a főoldalon sem látszik.
-    await tester.tap(find.byKey(const Key('folderMenu-l1')));
+    // Zárolás, majd megnyitva a feloldó képernyő jelenik meg.
+    await tester.tap(find.byKey(const Key('noteMenu-n1')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('folderLockNow')));
+    await tester.tap(find.byKey(const Key('noteLockNow')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('lockedFolder')), findsOneWidget);
-    expect(find.text('Tej'), findsNothing);
-    // Zárolva nem módosítható a jelszó, és nem törölhető a mappa.
-    await tester.tap(find.byKey(const Key('folderMenu-l1')));
+    // Zárolva nem módosítható a jelszó, és nem törölhető a jegyzet.
+    await tester.tap(find.byKey(const Key('noteMenu-n1')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('folderChangePassword')), findsNothing);
-    expect(find.byKey(const Key('folderRemovePassword')), findsNothing);
-    expect(find.text('Törlés'), findsNothing);
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    expect(find.byKey(const Key('noteChangePassword')), findsNothing);
+    expect(find.byKey(const Key('noteRemovePassword')), findsNothing);
+    expect(find.byKey(const Key('noteDelete')), findsNothing);
+    await tester.tap(find.byKey(const Key('noteOpen')));
     await tester.pumpAndSettle();
-    final home = container.read(openTasksProvider).value!;
-    expect(home.where((t) => t.listId == 'l1'), isEmpty);
+    expect(find.byKey(const Key('lockedNote')), findsOneWidget);
+    expect(find.byKey(const Key('noteEditor')), findsNothing);
 
     // Hibás, majd helyes jelszó, Face ID / Touch ID engedélyezéssel.
-    await tester.enterText(find.byKey(const Key('folderPassword')), 'rossz');
-    await tester.tap(find.byKey(const Key('folderUnlock')));
+    await tester.enterText(find.byKey(const Key('notePassword')), 'rossz');
+    await tester.tap(find.byKey(const Key('noteUnlock')));
     await tester.pumpAndSettle();
     expect(find.text('Hibás jelszó.'), findsOneWidget);
-    await tester.enterText(find.byKey(const Key('folderPassword')), 'titok');
-    expect(find.byKey(const Key('folderSync')), findsNothing);
-    await tester.tap(find.byKey(const Key('folderRemember')));
+    await tester.enterText(find.byKey(const Key('notePassword')), 'titok');
+    expect(find.byKey(const Key('noteSync')), findsNothing);
+    await tester.tap(find.byKey(const Key('noteRemember')));
     await tester.pump();
     // iCloud-kulcskarikás szinkronizálás csak a biometriával együtt.
-    await tester.tap(find.byKey(const Key('folderSync')));
+    await tester.tap(find.byKey(const Key('noteSync')));
     await tester.pumpAndSettle();
     await Scrollable.ensureVisible(
-      tester.element(find.byKey(const Key('folderUnlock'))),
+      tester.element(find.byKey(const Key('noteUnlock'))),
       alignment: 0.5,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('folderUnlock')));
+    await tester.tap(find.byKey(const Key('noteUnlock')));
     await tester.pumpAndSettle();
-    expect(find.text('Tej'), findsOneWidget);
-    expect(store.values['l1'], key);
-    expect(store.synced, contains('l1'));
+    expect(find.byKey(const Key('noteEditor')), findsOneWidget);
+    expect(_noteText(tester), contains('kenyér'));
+    expect(store.values['n1'], key);
+    expect(store.synced, contains('n1'));
 
     // Újra zárolva: biometriával nyitható, jelszó nélkül.
-    container.read(folderKeysProvider.notifier).lock('l1');
+    container.read(noteKeysProvider.notifier).lock('n1');
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('folderUnlockBiometric')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('folderUnlockBiometric')));
+    expect(find.byKey(const Key('noteUnlockBiometric')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('noteUnlockBiometric')));
     await tester.pumpAndSettle();
-    expect(find.text('Tej'), findsOneWidget);
+    expect(find.byKey(const Key('noteEditor')), findsOneWidget);
 
     // Feloldva a jelszó módosítható; a zár kikapcsolása visszafejti.
-    await tester.tap(find.byKey(const Key('folderMenu-l1')));
+    await tester.tap(find.byKey(const Key('noteScreenMenu')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('folderChangePassword')), findsOneWidget);
-    // A jelszó módosításánál a mentés és a szinkronizálás be van pipálva.
-    await tester.tap(find.byKey(const Key('folderChangePassword')));
+    await tester.tap(find.byKey(const Key('noteChangePassword')));
     await tester.pumpAndSettle();
     final sync = tester.widget<CheckboxListTile>(
       find.descendant(
-        of: find.byKey(const Key('folderNewSync')),
+        of: find.byKey(const Key('noteNewSync')),
         matching: find.byType(CheckboxListTile),
       ),
     );
     expect(sync.value, isTrue);
     await tester.tap(find.text('Mégse'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('folderMenu-l1')));
+    await tester.tap(find.byKey(const Key('noteScreenMenu')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('folderRemovePassword')));
+    await tester.tap(find.byKey(const Key('noteRemovePassword')));
     await tester.pumpAndSettle();
-    final plain = (await db.doc('users/u1/tasks/t1').get()).data()!;
-    expect(plain['title'], 'Tej');
+    final plain = (await db.doc('users/u1/notes/n1').get()).data()!;
+    expect(plain['lock'], isNull);
     expect(plain['enc'], isNull);
-    expect((await db.doc('users/u1/lists/l1').get()).data()!['lock'], isNull);
-    expect(store.values.containsKey('l1'), isFalse);
-    expect(find.text('Tej'), findsOneWidget);
+    expect(plain['content'], contains('kenyér'));
+    expect(store.values.containsKey('n1'), isFalse);
   });
 
-  testWidgets('régi (titkosítás nélküli) zár feloldáskor titkosítottra áll', (
+  testWidgets('elfelejtett jegyzet jelszó: kód e-mailben, kulcs a letétből', (
     tester,
   ) async {
     final db = await _seed();
-    await db.doc('users/u1/lists/l1').update({
-      'lock': _legacyLock('regi').toMap(),
-    });
-    final container = await _pumpApp(tester, db);
-    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('folderPassword')), 'regi');
-    await tester.tap(find.byKey(const Key('folderUnlock')));
-    await tester.pumpAndSettle();
-    expect(find.text('Tej'), findsOneWidget);
-    final lock = FolderLock.fromMap(
-      (await db.doc('users/u1/lists/l1').get()).data()!['lock'],
-    )!;
-    expect(lock.encrypted, isTrue);
-    expect((await db.doc('users/u1/tasks/t1').get()).data()!['title'], '');
-  });
-
-  testWidgets('elfelejtett mappa jelszó: kód e-mailben, kulcs a letétből', (
-    tester,
-  ) async {
-    final db = await _seed();
-    final key = FolderCrypto.newKey();
-    await db.doc('users/u1/lists/l1').update({
-      'lock': (await FolderLock.wrap('regi', key)).toMap(),
-    });
-    final resets = _FakeResetService()..escrowed['l1'] = key;
+    final key = NoteCrypto.newKey();
+    await _lockNote(db, 'n1', 'regi', key);
+    final resets = _FakeResetService()..escrowed['n1'] = key;
     final container = await _pumpApp(tester, db, resetService: resets);
-    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    container.read(appRouterProvider).go(AppRoutes.note('p1', 'n1'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('lockedFolder')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('folderForgot')));
+    expect(find.byKey(const Key('lockedNote')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('noteForgot')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kód küldése'));
     await tester.pumpAndSettle();
     expect(find.textContaining('go**@example.com'), findsOneWidget);
-    await tester.enterText(find.byKey(const Key('folderResetCode')), '123456');
-    await tester.enterText(find.byKey(const Key('folderNewPassword')), 'uj12');
+    await tester.enterText(find.byKey(const Key('noteResetCode')), '123456');
+    await tester.enterText(find.byKey(const Key('noteNewPassword')), 'uj12');
     await tester.enterText(
-      find.byKey(const Key('folderConfirmPassword')),
+      find.byKey(const Key('noteConfirmPassword')),
       'uj12',
     );
-    await tester.tap(find.byKey(const Key('folderPasswordSave')));
+    await tester.tap(find.byKey(const Key('notePasswordSave')));
     await tester.pumpAndSettle();
     expect(resets.confirmedCode, '123456');
-    final lock = FolderLock.fromMap(
-      (await db.doc('users/u1/lists/l1').get()).data()!['lock'],
+    final lock = NoteLock.fromMap(
+      (await db.doc('users/u1/notes/n1').get()).data()!['lock'],
     )!;
-    // Ugyanaz a mappakulcs, új jelszóval.
+    // Ugyanaz a jegyzetkulcs, új jelszóval.
     expect(await lock.unwrap('uj12'), key);
-    expect(find.text('Tej'), findsOneWidget);
+    expect(find.byKey(const Key('noteEditor')), findsOneWidget);
+    expect(_noteText(tester), contains('kenyér'));
   });
 
-  testWidgets('telefonon a mappa hozzáadása alulról felúszó lapon', (
+  testWidgets('telefonon a jegyzet hozzáadása alulról felúszó lapon', (
     tester,
   ) async {
     final db = await _seed();
     final container = await _pumpApp(tester, db, size: const Size(390, 844));
-    container.read(appRouterProvider).go(AppRoutes.project('p1'));
+    final router = container.read(appRouterProvider);
+    router.go(AppRoutes.project('p1'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('Új mappa'),
+      find.text('Új jegyzet'),
       200,
       scrollable: find
           .descendant(
-            of: find.byKey(const Key('folderCarousel')),
+            of: find.byKey(const Key('noteCarousel')),
             matching: find.byType(Scrollable),
           )
           .first,
     );
-    await tester.tap(find.text('Új mappa'));
+    await tester.tap(find.text('Új jegyzet'));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
     expect(find.byType(BottomSheet), findsOneWidget);
-  });
-
-  testWidgets('mappa archiválása figyelmeztetéssel és visszaállítása', (
-    tester,
-  ) async {
-    final db = await _seed();
-    final container = await _pumpApp(tester, db);
-    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    await tester.enterText(find.byType(TextField).last, 'Ötletek');
+    await tester.tap(find.text('Létrehozás'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('folderMenu-l1')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('folderArchive')));
-    await tester.pumpAndSettle();
-    // Két nyitott feladat van benne: külön figyelmeztetés.
-    expect(find.textContaining('még 2 nyitott feladat'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'Archiválás'));
-    await tester.pumpAndSettle();
-    final raw = (await db.doc('users/u1/lists/l1').get()).data()!;
-    expect(raw['archived'], isTrue);
-    // Vissza a projekthez; a mappa rejtve, a feladatai a főoldalról is.
-    expect(find.byKey(const Key('folderMenu-l1')), findsNothing);
-    final open = container.read(openTasksProvider).value!;
-    expect(open.where((t) => t.listId == 'l1'), isEmpty);
-
-    // Az archiváltak lenyitva látszik, megnyitva a feladatai is.
-    await tester.tap(find.byKey(const Key('archivedFoldersToggle')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('folderArchivedIcon-l1')), findsOneWidget);
-    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('folderArchivedBanner')), findsOneWidget);
-    expect(find.text('Tej'), findsOneWidget);
-    expect(find.byType(FloatingActionButton), findsNothing);
-    await tester.tap(
-      find.descendant(
-        of: find.byKey(const Key('folderArchivedBanner')),
-        matching: find.text('Visszaállítás'),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('folderArchivedBanner')), findsNothing);
+    // Létrehozás után megnyílik.
+    expect(find.byKey(const Key('noteEditor')), findsOneWidget);
     expect(
-      (await db.doc('users/u1/lists/l1').get()).data()!['archived'],
-      isFalse,
+      router.routerDelegate.currentConfiguration.uri.path,
+      startsWith('/project/p1/note/'),
     );
   });
 
@@ -1877,7 +1822,7 @@ void main() {
   ) async {
     final db = await _seed();
     final container = await _pumpApp(tester, db, size: const Size(1400, 900));
-    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
     await tester.pumpAndSettle();
 
     // Új állapot a kettő közé.
@@ -1972,7 +1917,7 @@ void main() {
       ],
     });
     final container = await _pumpApp(tester, db);
-    container.read(appRouterProvider).go(AppRoutes.list('p1', 'l1'));
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tej'));
     await tester.pumpAndSettle();
@@ -1991,58 +1936,58 @@ void main() {
     expect(find.text('Folyamatban'), findsOneWidget);
   });
 
-  testWidgets('telefonon a mappa „…” menüje alulról felúszó lapon', (
+  testWidgets('telefonon a jegyzet „…” menüje alulról felúszó lapon', (
     tester,
   ) async {
     final db = await _seed();
     final container = await _pumpApp(tester, db, size: const Size(390, 844));
     container.read(appRouterProvider).go(AppRoutes.project('p1'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('folderMenu-l1')));
+    await tester.tap(find.byKey(const Key('noteMenu-n1')));
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsOneWidget);
     expect(
       find.descendant(
         of: find.byType(BottomSheet),
-        matching: find.byKey(const Key('folderSetPassword')),
+        matching: find.byKey(const Key('noteSetPassword')),
       ),
       findsOneWidget,
     );
     // A törlés megerősítése is alsó lapon jelenik meg.
-    await tester.tap(find.byKey(const Key('folderDelete')));
+    await tester.tap(find.byKey(const Key('noteDelete')));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
     expect(find.byType(BottomSheet), findsOneWidget);
     expect(find.text('Mégse'), findsOneWidget);
   });
 
-  testWidgets('a feloldott mappa visszazár: elnavigáláskor és 5 perc után', (
+  testWidgets('a feloldott jegyzet visszazár: elnavigáláskor és 5 perc után', (
     tester,
   ) async {
     final db = await _seed();
     final container = await _pumpApp(tester, db);
-    final keys = container.read(folderKeysProvider.notifier);
+    final keys = container.read(noteKeysProvider.notifier);
     final router = container.read(appRouterProvider);
-    router.go(AppRoutes.list('p1', 'l1'));
+    router.go(AppRoutes.note('p1', 'n1'));
     await tester.pumpAndSettle();
 
-    // Másik menüpontra lépve zárol.
-    keys.unlock('l1', FolderCrypto.newKey());
+    // Másik oldalra lépve zárol.
+    keys.unlock('n1', NoteCrypto.newKey());
     router.go(AppRoutes.home);
     await tester.pumpAndSettle();
-    expect(container.read(folderKeysProvider), isEmpty);
+    expect(container.read(noteKeysProvider), isEmpty);
 
-    // A mappán maradva aktivitás nélkül 5 perc után zárol; az aktivitás
+    // A jegyzeten maradva aktivitás nélkül 5 perc után zárol; az aktivitás
     // újraindítja az időt.
-    router.go(AppRoutes.list('p1', 'l1'));
+    router.go(AppRoutes.note('p1', 'n1'));
     await tester.pumpAndSettle();
-    keys.unlock('l1', FolderCrypto.newKey());
+    keys.unlock('n1', NoteCrypto.newKey());
     await tester.pump(const Duration(minutes: 4));
     await tester.tapAt(const Offset(640, 400));
     await tester.pump(const Duration(minutes: 4));
-    expect(container.read(folderKeysProvider), contains('l1'));
+    expect(container.read(noteKeysProvider), contains('n1'));
     await tester.pump(const Duration(minutes: 1, seconds: 1));
-    expect(container.read(folderKeysProvider), isEmpty);
+    expect(container.read(noteKeysProvider), isEmpty);
     await tester.pumpAndSettle();
   });
 
@@ -2056,7 +2001,7 @@ void main() {
     final row = find.byKey(const Key('projectRow-p1'));
     expect(row, findsOneWidget);
     expect(
-      find.descendant(of: row, matching: find.text('1 mappa')),
+      find.descendant(of: row, matching: find.text('1 jegyzet')),
       findsOneWidget,
     );
     expect(
@@ -2112,7 +2057,7 @@ void main() {
     );
   });
 
-  testWidgets('egyedi URL-ek: projekt, mappa, feladat, régi címek', (
+  testWidgets('egyedi URL-ek: projekt, jegyzet, feladat, régi címek', (
     tester,
   ) async {
     final db = await _seed();
@@ -2120,11 +2065,11 @@ void main() {
     final router = container.read(appRouterProvider);
     String path() => router.routerDelegate.currentConfiguration.uri.path;
     expect(AppRoutes.project('p1'), '/project/p1');
-    expect(AppRoutes.list('p1', 'l1'), '/project/p1/folder/l1');
+    expect(AppRoutes.note('p1', 'n1'), '/project/p1/note/n1');
     // Régi könyvjelző átirányul.
-    router.go('/projects/p1/lists/l1');
+    router.go('/projects/p1');
     await tester.pumpAndSettle();
-    expect(path(), '/project/p1/folder/l1');
+    expect(path(), '/project/p1');
     expect(find.text('Tej'), findsOneWidget);
     // A feladat címe a helyén nyitja meg az adatlapot.
     router.go(AppRoutes.task('t2'));
@@ -2134,30 +2079,162 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(find.byType(TaskEditorSheet), findsNothing);
-    expect(path(), '/project/p1/folder/l1');
+    expect(path(), '/project/p1');
     // Nem létező feladat.
     router.go(AppRoutes.task('nincs'));
     await tester.pumpAndSettle();
     expect(find.text('Ez a feladat már nem létezik.'), findsOneWidget);
   });
+
+  testWidgets('főoldal: sürgős, mai, majd projektenként a nyitott feladatok', (
+    tester,
+  ) async {
+    final db = await _seed();
+    await _pumpApp(tester, db);
+    double y(String text) => tester.getTopLeft(find.text(text).first).dy;
+    // Kenyér sürgős, a többi nyitott feladat a projekt (Otthon) alatt, a
+    // projekt nélküli a gyors listában.
+    expect(find.text('Sürgős'), findsOneWidget);
+    expect(find.byKey(const Key('Otthon-t1')), findsOneWidget);
+    expect(find.byKey(const Key('Otthon-t4')), findsOneWidget);
+    expect(find.byKey(const Key('Otthon-t2')), findsNothing);
+    expect(y('Sürgős'), lessThan(y('Tej')));
+    expect(y('Tej'), lessThan(y('Postára menni')));
+  });
+
+  testWidgets('csatolmány: látszik, megnyitható, eltávolítva törlődik', (
+    tester,
+  ) async {
+    final db = await _seed();
+    await db.doc('users/u1/tasks/t1').update({
+      'attachments': [
+        {
+          'id': 'a1',
+          'name': 'terv.pdf',
+          'size': 1536000,
+          'path': 'users/u1/tasks/t1/a1-terv.pdf',
+          'contentType': 'application/pdf',
+        },
+      ],
+    });
+    final files = _FakeAttachmentStore();
+    final container = await _pumpApp(
+      tester,
+      db,
+      overrides: [attachmentStoreProvider.overrideWithValue(files)],
+    );
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('attachmentsMeta-t1')), findsOneWidget);
+    await tester.tap(find.text('Tej'));
+    await tester.pumpAndSettle();
+    final attachment = find.byKey(const Key('attachment-a1'));
+    await tester.scrollUntilVisible(
+      attachment,
+      200,
+      scrollable: _editorScrollable(),
+    );
+    expect(find.text('terv.pdf'), findsOneWidget);
+    expect(find.text('1,5 MB'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('attachmentRemove-a1')));
+    await tester.pumpAndSettle();
+    expect(find.text('terv.pdf'), findsNothing);
+    // Mentés nélkül nem törlődik; mentéskor igen.
+    expect(files.deleted, isEmpty);
+    await tester.tap(find.text('Mentés'));
+    await tester.pumpAndSettle();
+    expect(files.deleted, ['users/u1/tasks/t1/a1-terv.pdf']);
+    final raw = (await db.doc('users/u1/tasks/t1').get()).data()!;
+    expect(raw['attachments'], isEmpty);
+  });
+
+  testWidgets('csatolmány: keretre húzott fájlok feltöltődnek', (tester) async {
+    final db = await _seed();
+    final files = _FakeAttachmentStore();
+    final container = await _pumpApp(
+      tester,
+      db,
+      overrides: [attachmentStoreProvider.overrideWithValue(files)],
+    );
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tej'));
+    await tester.pumpAndSettle();
+    final zone = find.byKey(const Key('taskAttachDropZone'));
+    await tester.scrollUntilVisible(zone, 200, scrollable: _editorScrollable());
+    expect(find.text('Tallózás'), findsOneWidget);
+    PendingAttachment file(String name, int size) =>
+        PendingAttachment(name, () async => size, () async => Uint8List(size));
+    tester.widget<AttachmentsSection>(find.byType(AttachmentsSection)).onDrop([
+      file('kep.png', 2048),
+      file('nagy.zip', TaskAttachment.maxBytes + 1),
+    ]);
+    await tester.pumpAndSettle();
+    expect(find.text('kep.png'), findsOneWidget);
+    expect(find.text('nagy.zip'), findsNothing);
+    expect(find.byKey(const Key('taskAttachError')), findsOneWidget);
+    expect(files.uploaded, hasLength(1));
+    expect(files.uploaded.single, endsWith('-kep.png'));
+    await tester.tap(find.text('Mentés'));
+    await tester.pumpAndSettle();
+    final raw = (await db.doc('users/u1/tasks/t1').get()).data()!;
+    expect((raw['attachments'] as List).single['name'], 'kep.png');
+  });
+
+  test('csatolmány: 5 MB fölött nem tölthető fel', () async {
+    final files = _FakeAttachmentStore();
+    final container = ProviderContainer(
+      overrides: [
+        attachmentStoreProvider.overrideWithValue(files),
+        currentUidProvider.overrideWithValue('u1'),
+      ],
+    );
+    addTearDown(container.dispose);
+    final actions = container.read(attachmentActionsProvider);
+    final ok = await actions.upload(
+      taskId: 't1',
+      name: 'kép.png',
+      bytes: Uint8List(1024),
+    );
+    expect(ok.path, startsWith('users/u1/tasks/t1/'));
+    expect(ok.contentType, 'image/png');
+    expect(files.uploaded, [ok.path]);
+    expect(
+      () => actions.upload(
+        taskId: 't1',
+        name: 'nagy.zip',
+        bytes: Uint8List(TaskAttachment.maxBytes + 1),
+      ),
+      throwsA(isA<AttachmentTooLarge>()),
+    );
+  });
 }
 
-FolderLock _legacyLock(String password) {
-  // Az 1. verziós (csak lenyomatos) zár, ahogy régen készült.
-  const salt = 'c2FsdHNhbHRzYWx0c2FsdA==';
-  const iterations = 20000;
-  List<int> bytes = utf8.encode('$salt:$password');
-  for (var i = 0; i < iterations; i++) {
-    bytes = sha256.convert(bytes).bytes;
-  }
-  return FolderLock(
-    salt: salt,
-    iterations: iterations,
-    hash: base64Url.encode(bytes),
-  );
+/// A megnyitott jegyzet szövege.
+String _noteText(WidgetTester tester) => tester
+    .widget<quill.QuillEditor>(find.byKey(const Key('noteEditor')))
+    .controller
+    .document
+    .toPlainText();
+
+/// Zárolt jegyzet a tesztekhez: a tartalom a kulccsal titkosítva.
+Future<void> _lockNote(
+  FakeFirebaseFirestore db,
+  String id,
+  String password,
+  Uint8List key,
+) async {
+  final ref = db.doc('users/u1/notes/$id');
+  final content = (await ref.get()).data()!['content'] as String;
+  await ref.update({
+    'lock': (await NoteLock.wrap(password, key)).toMap(),
+    'content': null,
+    'preview': '',
+    'enc': NoteCrypto.seal(key, utf8.encode(content), aad: 'note:$id').toMap(),
+  });
 }
 
-class _FakeKeyStore implements FolderKeyStore {
+class _FakeKeyStore implements NoteKeyStore {
   final values = <String, Uint8List>{};
   final synced = <String>{};
 
@@ -2191,7 +2268,25 @@ class _FakeBiometrics implements BiometricGate {
   Future<bool> authenticate(String reason) async => true;
 }
 
-class _FakeResetService implements FolderResetService {
+class _FakeAttachmentStore implements AttachmentStore {
+  final uploaded = <String>[];
+  final deleted = <String>[];
+
+  @override
+  Future<void> upload(
+    String path,
+    Uint8List data, {
+    String? contentType,
+  }) async => uploaded.add(path);
+
+  @override
+  Future<String> downloadUrl(String path) async => 'https://example.com/$path';
+
+  @override
+  Future<void> delete(String path) async => deleted.add(path);
+}
+
+class _FakeResetService implements NoteResetService {
   String? confirmedCode;
   final escrowed = <String, Uint8List>{};
 

@@ -70,14 +70,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final tasks = ref.watch(allTasksProvider);
     final usage = ref.watch(tagUsageProvider);
     final projects = ref.watch(projectsByIdProvider);
-    final lists = ref.watch(allListsByIdProvider).value ?? const {};
 
-    String contextOf(TodoTask t) => t.isQuick
-        ? l10n.quickList
-        : [
-            projects[t.projectId]?.name,
-            lists[t.listId]?.name,
-          ].whereType<String>().join(' · ');
+    String contextOf(TodoTask t) =>
+        t.isQuick ? l10n.quickList : projects[t.projectId]?.name ?? '';
 
     return Scaffold(
       appBar: AppBar(

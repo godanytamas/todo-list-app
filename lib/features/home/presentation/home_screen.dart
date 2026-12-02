@@ -18,6 +18,7 @@ import '../../profile/application/user_profile.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../navigation/presentation/app_shell.dart';
 import '../../projects/application/projects_providers.dart';
+import '../../projects/presentation/widgets/project_appearance.dart';
 import '../../tasks/application/tasks_providers.dart';
 import '../../tasks/domain/todo_task.dart';
 import '../../tasks/presentation/widgets/quick_add_field.dart';
@@ -29,8 +30,8 @@ import '../../notifications/presentation/notifications_screen.dart';
 import 'widgets/coffee_illustration.dart';
 import '../../goals/presentation/daily_goal_chip.dart';
 
-/// Összesítő: gyors lista (projekt nélküli feladatok), mai, közelgő és
-/// kritikus feladatok.
+/// Összesítő: sürgős és mai feladatok, majd projektenként a nyitott
+/// feladatok, végül a gyors lista (projekt nélküli feladatok).
 ///
 /// Az itt kipipált feladatok a helyükön maradnak, amíg el nem navigálsz
 /// az összesítőről.
@@ -49,14 +50,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   final _justCompleted = <String, TodoTask>{};
 
   /// Új feladat az összesítőről: alapból projekt nélkül (gyors lista), a
-  /// szerkesztőben áthelyezhető projektbe/mappába.
+  /// szerkesztőben áthelyezhető projektbe.
   void _newTask() {
-    showTaskEditor(
-      context,
-      projectId: '',
-      listId: '',
-      onDoneChanged: _onDoneChanged,
-    );
+    showTaskEditor(context, projectId: '', onDoneChanged: _onDoneChanged);
   }
 
   void _onDoneChanged(TodoTask task, bool done) {
@@ -91,21 +87,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // Push értesítések: a főképernyőn maradnak, amíg el nem olvasod, vagy
     // a feladatuk el nem készül.
     final pending = ref.watch(pendingNotificationsProvider);
-    final notifiedTasks = {for (final n in pending) n.taskId};
     final projects = ref.watch(projectsByIdProvider);
-    final lists = ref.watch(allListsByIdProvider).value ?? const {};
+    final projectList = ref.watch(projectsProvider).value ?? const [];
     final name = (ref.watch(userProfileProvider).value ?? const UserProfile())
         .greetingName(
           user?.displayName,
           Localizations.localeOf(context).languageCode,
         );
 
-    String contextOf(TodoTask t) => t.isQuick
-        ? l10n.quickList
-        : [
-            projects[t.projectId]?.name,
-            lists[t.listId]?.name,
-          ].whereType<String>().join(' · ');
+    String contextOf(TodoTask t) =>
+        t.isQuick ? l10n.quickList : projects[t.projectId]?.name ?? '';
 
     final menu = shellMenuButton(context);
     final date = toBeginningOfSentenceCase(DateFormat.MMMMEEEEd().format(now));
@@ -175,16 +166,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             final allClear =
                 s.quick.isEmpty &&
                 s.today.isEmpty &&
-                s.upcoming.isEmpty &&
                 s.urgent.isEmpty &&
-                s.reminders.isEmpty &&
+                s.byProject.isEmpty &&
                 pending.isEmpty;
             return CustomScrollView(
               slivers: [
                 const SliverPadding(
                   padding: EdgeInsets.fromLTRB(20, 8, 20, 8),
                   sliver: SliverToBoxAdapter(
-                    child: QuickAddField(projectId: '', listId: ''),
+                    child: QuickAddField(projectId: ''),
                   ),
                 ),
                 if (allClear)
@@ -244,19 +234,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   tasks: s.today,
                   contextOf: contextOf,
                 ),
-                // Emlékeztetők: elérkezett vagy lejárt.
-                ..._section(
-                  context,
-                  icon: Icons.notifications_active_rounded,
-                  title: l10n.homeReminders,
-                  segment: 'reminders',
-                  // Ami fent értesítésként látszik, itt nem ismétlődik.
-                  tasks: s.reminders
-                      .where((t) => !notifiedTasks.contains(t.id))
-                      .toList(),
-                  contextOf: contextOf,
-                  color: AppColors.accent,
-                ),
+                // Projektenként a nyitott feladatok (a projektek sorrendjében).
+                for (final p in projectList)
+                  if (s.byProject[p.id] case final tasks?)
+                    ..._section(
+                      context,
+                      icon: ProjectAppearance.icon(p.iconKey),
+                      title: p.name,
+                      segment: 'project-${p.id}',
+                      tasks: tasks,
+                      contextOf: (_) => '',
+                      color: Color(p.colorValue),
+                      onMore: () => context.go(AppRoutes.project(p.id)),
+                    ),
                 ..._section(
                   context,
                   icon: Icons.bolt_rounded,
@@ -264,17 +254,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   segment: 'quick',
                   tasks: s.quick,
                   contextOf: (_) => '',
-                ),
-                ..._section(
-                  context,
-                  icon: Icons.upcoming_rounded,
-                  title: l10n.homeUpcoming,
-                  segment: 'upcoming',
-                  subtitle: l10n.homeUpcomingSubtitle(
-                    HomeSections.upcomingDays,
-                  ),
-                  tasks: s.upcoming,
-                  contextOf: contextOf,
                 ),
                 // Hely a lebegő + gombnak (üres oldalon nem kell, ott ne
                 // legyen görgethető az oldal).
@@ -326,8 +305,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   Text(
                     title,
                     style: theme.textTheme.titleMedium?.copyWith(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w500,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -360,6 +339,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     required String Function(TodoTask) contextOf,
     Color? color,
     bool showUrgent = true,
+    VoidCallback? onMore,
   }) {
     // Az üres szekció meg sem jelenik.
     if (tasks.isEmpty) return const [];
@@ -398,7 +378,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             child: Center(
               child: TextButton(
                 key: Key('more-$segment'),
-                onPressed: () => context.go(AppRoutes.search(segment: segment)),
+                onPressed:
+                    onMore ??
+                    () => context.go(AppRoutes.search(segment: segment)),
                 child: Text(context.l10n.homeMoreTasks(hidden)),
               ),
             ),

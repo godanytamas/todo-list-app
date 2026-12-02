@@ -5,24 +5,24 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/widgets/dialogs.dart';
-import '../../application/folder_lock_actions.dart';
-import '../../application/folder_lock_providers.dart';
-import '../../domain/project_list.dart';
+import '../../application/note_lock_actions.dart';
+import '../../application/note_lock_providers.dart';
+import '../../domain/project_note.dart';
 
 const _minLength = 4;
 
-/// A zárolt mappa helyén: jelszó mező, Face ID / Touch ID, feloldás,
+/// A zárolt jegyzet helyén: jelszó mező, Face ID / Touch ID, feloldás,
 /// elfelejtett jelszó.
-class LockedFolderView extends ConsumerStatefulWidget {
-  const LockedFolderView({super.key, required this.list});
+class LockedNoteView extends ConsumerStatefulWidget {
+  const LockedNoteView({super.key, required this.note});
 
-  final ProjectList list;
+  final ProjectNote note;
 
   @override
-  ConsumerState<LockedFolderView> createState() => _LockedFolderViewState();
+  ConsumerState<LockedNoteView> createState() => _LockedNoteViewState();
 }
 
-class _LockedFolderViewState extends ConsumerState<LockedFolderView> {
+class _LockedNoteViewState extends ConsumerState<LockedNoteView> {
   final _password = TextEditingController();
   bool _biometric = false;
   bool _sync = false;
@@ -32,7 +32,7 @@ class _LockedFolderViewState extends ConsumerState<LockedFolderView> {
   bool _wrong = false;
   bool _busy = false;
 
-  FolderLockActions get _actions => ref.read(folderLockActionsProvider);
+  NoteLockActions get _actions => ref.read(noteLockActionsProvider);
 
   @override
   void initState() {
@@ -42,9 +42,9 @@ class _LockedFolderViewState extends ConsumerState<LockedFolderView> {
 
   Future<void> _loadDeviceState() async {
     final can = await ref.read(biometricGateProvider).available();
-    final hasKey = await _actions.hasDeviceKey(widget.list);
-    final synced = await _actions.isKeySynced(widget.list);
-    final canSync = ref.read(folderKeyStoreProvider).canSync;
+    final hasKey = await _actions.hasDeviceKey(widget.note);
+    final synced = await _actions.isKeySynced(widget.note);
+    final canSync = ref.read(noteKeyStoreProvider).canSync;
     if (!mounted) return;
     setState(() {
       _canBiometric = can;
@@ -65,7 +65,7 @@ class _LockedFolderViewState extends ConsumerState<LockedFolderView> {
     if (_busy) return;
     setState(() => _busy = true);
     final ok = await _actions.unlockWithPassword(
-      widget.list,
+      widget.note,
       _password.text,
       biometric: _biometric,
       sync: _sync,
@@ -79,8 +79,8 @@ class _LockedFolderViewState extends ConsumerState<LockedFolderView> {
 
   Future<void> _unlockBiometric() async {
     final ok = await _actions.unlockWithBiometrics(
-      widget.list,
-      context.l10n.folderBiometricReason(widget.list.name),
+      widget.note,
+      context.l10n.noteBiometricReason(widget.note.title),
     );
     if (!ok && mounted) setState(() => _hasDeviceKey = _hasDeviceKey);
   }
@@ -95,7 +95,7 @@ class _LockedFolderViewState extends ConsumerState<LockedFolderView> {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 24),
           child: Column(
-            key: const Key('lockedFolder'),
+            key: const Key('lockedNote'),
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -106,13 +106,13 @@ class _LockedFolderViewState extends ConsumerState<LockedFolderView> {
               ),
               const SizedBox(height: 12),
               Text(
-                l10n.folderLocked,
+                l10n.noteLocked,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleMedium,
               ),
               const SizedBox(height: 4),
               Text(
-                l10n.folderLockedHint,
+                l10n.noteLockedHint,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
@@ -121,23 +121,23 @@ class _LockedFolderViewState extends ConsumerState<LockedFolderView> {
               const SizedBox(height: 16),
               if (_hasDeviceKey) ...[
                 FilledButton.icon(
-                  key: const Key('folderUnlockBiometric'),
+                  key: const Key('noteUnlockBiometric'),
                   icon: const Icon(Icons.fingerprint_rounded),
-                  label: Text(l10n.folderUnlockBiometric),
+                  label: Text(l10n.noteUnlockBiometric),
                   onPressed: () => unawaited(_unlockBiometric()),
                 ),
                 const SizedBox(height: 16),
               ],
               TextField(
-                key: const Key('folderPassword'),
+                key: const Key('notePassword'),
                 controller: _password,
                 obscureText: true,
                 autocorrect: false,
                 enableSuggestions: false,
                 decoration: InputDecoration(
-                  hintText: l10n.folderPassword,
+                  hintText: l10n.notePassword,
                   prefixIcon: const Icon(Icons.key_rounded),
-                  errorText: _wrong ? l10n.folderWrongPassword : null,
+                  errorText: _wrong ? l10n.noteWrongPassword : null,
                 ),
                 onChanged: (_) {
                   if (_wrong) setState(() => _wrong = false);
@@ -146,40 +146,40 @@ class _LockedFolderViewState extends ConsumerState<LockedFolderView> {
               ),
               if (_canBiometric)
                 CheckboxListTile(
-                  key: const Key('folderRemember'),
+                  key: const Key('noteRemember'),
                   contentPadding: EdgeInsets.zero,
                   controlAffinity: ListTileControlAffinity.leading,
                   value: _biometric,
                   title: Text(
-                    l10n.folderBiometricOption,
+                    l10n.noteBiometricOption,
                     style: theme.textTheme.bodyMedium,
                   ),
                   onChanged: (v) => setState(() => _biometric = v ?? false),
                 ),
               if (_canSync && _biometric)
                 _SyncOption(
-                  key: const Key('folderSync'),
+                  key: const Key('noteSync'),
                   value: _sync,
                   onChanged: (v) => setState(() => _sync = v),
                 ),
               const SizedBox(height: 8),
               (_hasDeviceKey ? OutlinedButton.icon : FilledButton.icon)(
-                key: const Key('folderUnlock'),
+                key: const Key('noteUnlock'),
                 icon: _busy
                     ? const SizedBox.square(
                         dimension: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.lock_open_rounded),
-                label: Text(l10n.folderUnlock),
+                label: Text(l10n.noteUnlock),
                 onPressed: _busy ? null : () => unawaited(_unlock()),
               ),
               const SizedBox(height: 4),
               TextButton(
-                key: const Key('folderForgot'),
+                key: const Key('noteForgot'),
                 onPressed: () =>
-                    unawaited(forgotFolderPassword(context, ref, widget.list)),
-                child: Text(l10n.folderForgotPassword),
+                    unawaited(forgotNotePassword(context, ref, widget.note)),
+                child: Text(l10n.noteForgotPassword),
               ),
             ],
           ),
@@ -189,82 +189,79 @@ class _LockedFolderViewState extends ConsumerState<LockedFolderView> {
   }
 }
 
-/// Jelszó beállítása vagy módosítása (módosítani csak feloldott mappán
+/// Jelszó beállítása vagy módosítása (módosítani csak feloldott jegyzeten
 /// lehet, ezt a menü biztosítja).
-Future<void> setFolderPassword(
+Future<void> setNotePassword(
   BuildContext context,
   WidgetRef ref,
-  ProjectList list,
+  ProjectNote note,
 ) async {
   final l10n = context.l10n;
-  final device = await _deviceOptions(ref, list);
+  final device = await _deviceOptions(ref, note);
   if (!context.mounted) return;
   final result = await showAdaptiveForm<_NewPassword>(
     context,
     builder: (_) => _NewPasswordForm(
-      title: list.isLocked ? l10n.folderChangePassword : l10n.folderSetPassword,
+      title: note.isLocked ? l10n.noteChangePassword : l10n.noteSetPassword,
       device: device,
     ),
   );
   if (result == null) return;
-  final actions = ref.read(folderLockActionsProvider);
+  final actions = ref.read(noteLockActionsProvider);
   var escrowed = true;
-  if (list.lock?.encrypted ?? false) {
+  if (note.isLocked) {
     await actions.changePassword(
-      list,
+      note,
       result.password,
       biometric: result.biometric,
       sync: result.sync,
     );
   } else {
     escrowed = await actions.enable(
-      list,
+      note,
       result.password,
       biometric: result.biometric,
       sync: result.sync,
     );
   }
   if (!context.mounted) return;
-  showSnack(
-    context,
-    escrowed ? l10n.folderPasswordSaved : l10n.folderEscrowFailed,
-  );
+  showSnack(context, escrowed ? l10n.notePasswordSaved : l10n.noteEscrowFailed);
 }
 
-/// Jelszóvédelem kikapcsolása (csak feloldott mappán).
-Future<void> removeFolderPassword(WidgetRef ref, ProjectList list) =>
-    ref.read(folderLockActionsProvider).disable(list);
+/// Jelszóvédelem kikapcsolása (csak feloldott jegyzeten).
+Future<void> removeNotePassword(WidgetRef ref, ProjectNote note) =>
+    ref.read(noteLockActionsProvider).disable(note);
 
 /// Elfelejtett jelszó: kód küldése e-mailben, majd a kóddal új jelszó.
-Future<void> forgotFolderPassword(
+Future<void> forgotNotePassword(
   BuildContext context,
   WidgetRef ref,
-  ProjectList list,
+  ProjectNote note,
 ) async {
   final l10n = context.l10n;
   final ok = await showConfirmDialog(
     context,
-    title: l10n.folderResetTitle,
-    message: l10n.folderResetMessage,
-    confirmLabel: l10n.folderResetSend,
+    title: l10n.noteResetTitle,
+    message: l10n.noteResetMessage,
+    confirmLabel: l10n.noteResetSend,
     destructive: false,
   );
   if (!ok || !context.mounted) return;
-  final service = ref.read(folderResetServiceProvider);
+  final service = ref.read(noteResetServiceProvider);
   final String email;
   try {
-    email = await service.requestCode(list.id);
+    email = await service.requestCode(note.id);
   } catch (e) {
     if (context.mounted) showSnack(context, _resetError(l10n, e));
     return;
   }
-  final device = await _deviceOptions(ref, list);
+  final device = await _deviceOptions(ref, note);
   if (!context.mounted) return;
   final result = await showAdaptiveForm<_NewPassword>(
     context,
     builder: (_) => _NewPasswordForm(
-      title: l10n.folderResetTitle,
-      message: l10n.folderResetSent(email),
+      title: l10n.noteResetTitle,
+      message: l10n.noteResetSent(email),
       askCode: true,
       device: device,
     ),
@@ -272,9 +269,9 @@ Future<void> forgotFolderPassword(
   if (result == null) return;
   try {
     await ref
-        .read(folderLockActionsProvider)
+        .read(noteLockActionsProvider)
         .resetWithCode(
-          list,
+          note,
           result.code,
           result.password,
           biometric: result.biometric,
@@ -284,7 +281,7 @@ Future<void> forgotFolderPassword(
     if (context.mounted) showSnack(context, _resetError(l10n, e));
     return;
   }
-  if (context.mounted) showSnack(context, l10n.folderResetDone);
+  if (context.mounted) showSnack(context, l10n.noteResetDone);
 }
 
 typedef _NewPassword = ({
@@ -303,14 +300,14 @@ typedef _DeviceOptions = ({
   bool synced,
 });
 
-Future<_DeviceOptions> _deviceOptions(WidgetRef ref, ProjectList list) async {
-  final actions = ref.read(folderLockActionsProvider);
+Future<_DeviceOptions> _deviceOptions(WidgetRef ref, ProjectNote note) async {
+  final actions = ref.read(noteLockActionsProvider);
   final can = await ref.read(biometricGateProvider).available();
   return (
     canBiometric: can,
-    canSync: can && ref.read(folderKeyStoreProvider).canSync,
-    remembered: await actions.hasDeviceKey(list),
-    synced: await actions.isKeySynced(list),
+    canSync: can && ref.read(noteKeyStoreProvider).canSync,
+    remembered: await actions.hasDeviceKey(note),
+    synced: await actions.isKeySynced(note),
   );
 }
 
@@ -329,22 +326,22 @@ class _SyncOption extends StatelessWidget {
       contentPadding: EdgeInsets.zero,
       controlAffinity: ListTileControlAffinity.leading,
       value: value,
-      title: Text(l10n.folderSyncOption, style: theme.textTheme.bodyMedium),
-      subtitle: Text(l10n.folderSyncHint, style: theme.textTheme.bodySmall),
+      title: Text(l10n.noteSyncOption, style: theme.textTheme.bodyMedium),
+      subtitle: Text(l10n.noteSyncHint, style: theme.textTheme.bodySmall),
       onChanged: (v) => onChanged(v ?? false),
     );
   }
 }
 
 String _resetError(AppLocalizations l10n, Object e) {
-  final err = FolderResetException.from(e);
+  final err = NoteResetException.from(e);
   return switch (err.error) {
-    FolderResetError.wrongCode => l10n.folderResetWrongCode,
-    FolderResetError.expired => l10n.folderResetExpired,
-    FolderResetError.tooManyAttempts => l10n.folderResetTooMany,
-    FolderResetError.noEmail => l10n.folderResetNoEmail,
-    FolderResetError.mailFailed => l10n.folderResetMailFailed,
-    FolderResetError.other => l10n.folderResetFailed(err.detail),
+    NoteResetError.wrongCode => l10n.noteResetWrongCode,
+    NoteResetError.expired => l10n.noteResetExpired,
+    NoteResetError.tooManyAttempts => l10n.noteResetTooMany,
+    NoteResetError.noEmail => l10n.noteResetNoEmail,
+    NoteResetError.mailFailed => l10n.noteResetMailFailed,
+    NoteResetError.other => l10n.noteResetFailed(err.detail),
   };
 }
 
@@ -392,9 +389,9 @@ class _NewPasswordFormState extends State<_NewPasswordForm> {
     final l10n = context.l10n;
     final p = _password.text;
     final error = p.length < _minLength
-        ? l10n.folderPasswordTooShort
+        ? l10n.notePasswordTooShort
         : p != _confirm.text
-        ? l10n.folderPasswordMismatch
+        ? l10n.notePasswordMismatch
         : null;
     if (error != null || (widget.askCode && _code.text.trim().isEmpty)) {
       setState(() => _error = error);
@@ -427,19 +424,19 @@ class _NewPasswordFormState extends State<_NewPasswordForm> {
               ],
               if (widget.askCode) ...[
                 TextField(
-                  key: const Key('folderResetCode'),
+                  key: const Key('noteResetCode'),
                   controller: _code,
                   autofocus: true,
                   keyboardType: TextInputType.number,
                   decoration: InputDecoration(
-                    hintText: l10n.folderResetCode,
+                    hintText: l10n.noteResetCode,
                     prefixIcon: const Icon(Icons.pin_outlined),
                   ),
                 ),
                 const SizedBox(height: 12),
               ],
               TextField(
-                key: const Key('folderNewPassword'),
+                key: const Key('noteNewPassword'),
                 controller: _password,
                 autofocus: !widget.askCode,
                 obscureText: true,
@@ -447,20 +444,20 @@ class _NewPasswordFormState extends State<_NewPasswordForm> {
                 enableSuggestions: false,
                 decoration: InputDecoration(
                   hintText: widget.askCode
-                      ? l10n.folderResetNewPassword
-                      : l10n.folderPassword,
+                      ? l10n.noteResetNewPassword
+                      : l10n.notePassword,
                   prefixIcon: const Icon(Icons.key_rounded),
                 ),
               ),
               const SizedBox(height: 12),
               TextField(
-                key: const Key('folderConfirmPassword'),
+                key: const Key('noteConfirmPassword'),
                 controller: _confirm,
                 obscureText: true,
                 autocorrect: false,
                 enableSuggestions: false,
                 decoration: InputDecoration(
-                  hintText: l10n.folderPasswordConfirm,
+                  hintText: l10n.notePasswordConfirm,
                   prefixIcon: const Icon(Icons.key_rounded),
                   errorText: _error,
                 ),
@@ -468,19 +465,19 @@ class _NewPasswordFormState extends State<_NewPasswordForm> {
               ),
               if (widget.device.canBiometric)
                 CheckboxListTile(
-                  key: const Key('folderNewRemember'),
+                  key: const Key('noteNewRemember'),
                   contentPadding: EdgeInsets.zero,
                   controlAffinity: ListTileControlAffinity.leading,
                   value: _biometric,
                   title: Text(
-                    l10n.folderBiometricOption,
+                    l10n.noteBiometricOption,
                     style: theme.textTheme.bodyMedium,
                   ),
                   onChanged: (v) => setState(() => _biometric = v ?? false),
                 ),
               if (widget.device.canSync && _biometric)
                 _SyncOption(
-                  key: const Key('folderNewSync'),
+                  key: const Key('noteNewSync'),
                   value: _sync,
                   onChanged: (v) => setState(() => _sync = v),
                 ),
@@ -494,7 +491,7 @@ class _NewPasswordFormState extends State<_NewPasswordForm> {
           child: Text(l10n.commonCancel),
         ),
         FilledButton(
-          key: const Key('folderPasswordSave'),
+          key: const Key('notePasswordSave'),
           onPressed: _submit,
           child: Text(l10n.commonSave),
         ),

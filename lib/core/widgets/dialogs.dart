@@ -147,7 +147,13 @@ class AdaptiveForm extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (Breakpoints.isWide(context)) {
-      return AlertDialog(title: title, content: content, actions: actions);
+      // Legfeljebb olyan széles, mint a feladat adatlapja.
+      return AlertDialog(
+        constraints: const BoxConstraints(maxWidth: 560),
+        title: title,
+        content: content,
+        actions: actions,
+      );
     }
     final theme = Theme.of(context);
     return Padding(

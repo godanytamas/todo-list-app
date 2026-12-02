@@ -4,14 +4,14 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:pointycastle/export.dart';
 
-/// Titkosítási alapműveletek a zárolt mappákhoz.
+/// Titkosítási alapműveletek a zárolt jegyzetekhez.
 ///
-/// Borítékos titkosítás: minden mappa egy véletlen, 256 bites mappakulccsal
-/// titkosítja a feladatai érzékeny mezőit (AES-256-GCM). A mappakulcsot a
-/// jelszóból PBKDF2-vel származtatott kulcs zárja le („boríték”), ezen kívül
-/// az eszköz kulcstartójában és a szerveren (Cloud KMS) is van egy-egy
-/// lezárt példánya.
-abstract final class FolderCrypto {
+/// Borítékos titkosítás: minden zárolt jegyzet egy véletlen, 256 bites
+/// jegyzetkulccsal titkosítja a tartalmát (AES-256-GCM). A jegyzetkulcsot
+/// a jelszóból PBKDF2-vel származtatott kulcs zárja le („boríték”), ezen
+/// kívül az eszköz kulcstartójában és a szerveren (Cloud KMS) is van
+/// egy-egy lezárt példánya.
+abstract final class NoteCrypto {
   /// PBKDF2-HMAC-SHA256 körök száma új borítéknál. Tesztben csökkenthető.
   static int iterations = 210000;
 
@@ -20,7 +20,7 @@ abstract final class FolderCrypto {
   static Uint8List randomBytes(int length) =>
       Uint8List.fromList(List.generate(length, (_) => _random.nextInt(256)));
 
-  /// Új, véletlen mappakulcs.
+  /// Új, véletlen jegyzetkulcs.
   static Uint8List newKey() => randomBytes(32);
 
   /// Jelszóból származtatott kulcs. Sok körnél külön szálon fut, hogy a
@@ -44,7 +44,7 @@ abstract final class FolderCrypto {
   }
 
   /// AES-256-GCM titkosítás; az [aad] a titkosított adathoz kötött, nem
-  /// titkos kiegészítés (pl. a mappa azonosítója).
+  /// titkos kiegészítés (pl. a jegyzet azonosítója).
   static Sealed seal(Uint8List key, List<int> plain, {String aad = ''}) {
     final nonce = randomBytes(12);
     final cipher = GCMBlockCipher(AESEngine())

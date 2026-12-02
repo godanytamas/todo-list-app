@@ -1,7 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
 import 'package:flutter/services.dart' show SystemNavigator;
+import 'package:file_picker/file_picker.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,7 +15,10 @@ import '../../../../core/utils/date_utils.dart';
 import '../../../../core/widgets/adaptive_pickers.dart';
 import '../../../../core/widgets/dialogs.dart';
 import '../../../projects/application/projects_providers.dart';
+import '../../application/attachments.dart';
 import '../../application/tasks_providers.dart';
+import '../../domain/task_attachment.dart';
+import 'attachments_section.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/recurrence.dart';
 import '../../domain/reminder.dart';
@@ -25,6 +29,7 @@ import '../../domain/todo_task.dart';
 import 'recurrence_picker.dart';
 import 'reminder_picker.dart';
 import 'notes_editor.dart';
+import '../../../../core/widgets/rich_text_editor.dart' show openExternalLink;
 import 'tag_input.dart';
 import 'task_location_picker.dart';
 import 'task_kind.dart';
@@ -34,7 +39,6 @@ import '../../../projects/domain/project_state.dart';
 Future<void> showTaskEditor(
   BuildContext context, {
   required String projectId,
-  required String listId,
   TodoTask? initial,
   String initialTitle = '',
   void Function(TodoTask task, bool done)? onDoneChanged,
@@ -54,7 +58,6 @@ Future<void> showTaskEditor(
     context,
     builder: (_) => TaskEditorSheet(
       projectId: projectId,
-      listId: listId,
       initial: initial,
       initialTitle: initialTitle,
       onDoneChanged: onDoneChanged,
@@ -69,14 +72,12 @@ class TaskEditorSheet extends ConsumerStatefulWidget {
   const TaskEditorSheet({
     super.key,
     required this.projectId,
-    required this.listId,
     this.initial,
     this.initialTitle = '',
     this.onDoneChanged,
   });
 
   final String projectId;
-  final String listId;
   final TodoTask? initial;
   final String initialTitle;
   final void Function(TodoTask task, bool done)? onDoneChanged;
@@ -93,11 +94,9 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     deltaJson: widget.initial?.notesDelta,
     plainText: widget.initial?.notes ?? '',
   );
-  late TaskLocation _location = (
-    projectId: widget.initial?.projectId ?? widget.projectId,
-    listId: widget.initial?.listId ?? widget.listId,
-    newFolder: null,
-  );
+
+  /// A feladat helye: projekt azonosító (üres: gyors lista).
+  late String _projectId = widget.initial?.projectId ?? widget.projectId;
   final _newSubtask = TextEditingController();
 
   late bool _urgent = widget.initial?.isUrgent ?? false;
@@ -107,6 +106,20 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
   late bool _hasTime = widget.initial?.hasDueTime ?? false;
   late List<String> _tags = [...?widget.initial?.tags];
   late List<Subtask> _subtasks = [...?widget.initial?.subtasks];
+
+  /// A feladat azonosítója (új feladatnál előre, a csatolmányok helyéhez).
+  late final String _taskId =
+      widget.initial?.id ?? ref.read(tasksRepositoryProvider).newId();
+  late List<TaskAttachment> _attachments = [...?widget.initial?.attachments];
+
+  /// Ebben a szerkesztésben feltöltött, illetve eltávolított fájlok: mentés
+  /// nélkül bezárva a feltöltöttek törlődnek, mentéskor az eltávolítottak.
+  final _uploaded = <TaskAttachment>[];
+  final _removed = <TaskAttachment>[];
+  int _uploading = 0;
+  String? _attachError;
+  bool _saved = false;
+  late final AttachmentActions _files = ref.read(attachmentActionsProvider);
   late bool _isDone = widget.initial?.isDone ?? false;
   late TaskType _type = widget.initial?.type ?? TaskType.task;
 
@@ -118,6 +131,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
 
   @override
   void dispose() {
+    if (!_saved && _uploaded.isNotEmpty) _files.deleteAll(_uploaded);
     _title.dispose();
     _notes.dispose();
     _newSubtask.dispose();
@@ -180,6 +194,87 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     });
   }
 
+  /// A „Tallózás” gomb: fájlok kiválasztása a gépről.
+  Future<void> _attach() async {
+    final List<PlatformFile> files;
+    try {
+      files = await FilePicker.pickFiles(dialogTitle: context.l10n.taskAttach);
+    } catch (e) {
+      debugPrint('File picker failed: $e');
+      if (mounted) {
+        setState(() => _attachError = context.l10n.taskAttachPickFailed('$e'));
+      }
+      return;
+    }
+    await _addFiles([
+      for (final f in files)
+        PendingAttachment(
+          f.name,
+          () async => await f.length() ?? 0,
+          f.readAsBytes,
+        ),
+    ]);
+  }
+
+  /// Kiválasztott vagy ráhúzott fájlok ellenőrzése és feltöltése.
+  Future<void> _addFiles(List<PendingAttachment> files) async {
+    if (!mounted || files.isEmpty) return;
+    final l10n = context.l10n;
+    setState(() => _attachError = null);
+    void say(String m) {
+      if (mounted) setState(() => _attachError = m);
+    }
+
+    final room = TaskAttachment.maxPerTask - _attachments.length - _uploading;
+    if (files.length > room) say(l10n.taskAttachLimit);
+    for (final f in files.take(room < 0 ? 0 : room)) {
+      final int size;
+      try {
+        size = await f.length();
+      } catch (_) {
+        say(l10n.taskAttachFailed(f.name));
+        continue;
+      }
+      if (size > TaskAttachment.maxBytes) {
+        say(l10n.taskAttachTooLarge(f.name));
+        continue;
+      }
+      if (!mounted) return;
+      setState(() => _uploading++);
+      try {
+        final a = await _files.upload(
+          taskId: _taskId,
+          name: f.name,
+          bytes: await f.read(),
+        );
+        _uploaded.add(a);
+        if (mounted) setState(() => _attachments = [..._attachments, a]);
+      } on AttachmentTooLarge {
+        say(l10n.taskAttachTooLarge(f.name));
+      } catch (e) {
+        debugPrint('Attachment upload failed: $e');
+        say(l10n.taskAttachFailed(f.name));
+      } finally {
+        if (mounted) setState(() => _uploading--);
+      }
+    }
+  }
+
+  Future<void> _openAttachment(TaskAttachment a) async {
+    final failed = context.l10n.taskAttachOpenFailed;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await openExternalLink(await _files.downloadUrl(a));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(failed), persist: false));
+    }
+  }
+
+  void _removeAttachment(TaskAttachment a) => setState(() {
+    _attachments = _attachments.where((x) => x.id != a.id).toList();
+    _removed.add(a);
+  });
+
   void _addSubtask() {
     final text = _newSubtask.text.trim();
     if (text.isEmpty) return;
@@ -202,8 +297,13 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
       setState(() => _titleError = true);
       return;
     }
+    if (_uploading > 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.taskAttachWait), persist: false),
+      );
+      return;
+    }
     final repo = ref.read(tasksRepositoryProvider);
-    final lists = ref.read(listsRepositoryProvider);
     final tags = ref.read(tagsRepositoryProvider);
     final knownTags = {
       for (final t in ref.read(tagsProvider).value ?? const <Tag>[]) t.id,
@@ -214,75 +314,45 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
       _due = DateTime(now.year, now.month, now.day);
       _hasTime = false;
     }
-    final location = _location;
+    final projectId = _projectId;
     final isNew = _isNew;
     final wasDone = widget.initial?.isDone ?? false;
     final onDoneChanged = widget.onDoneChanged;
     final base =
         widget.initial ??
-        TodoTask(
-          id: repo.newId(),
-          projectId: widget.projectId,
-          listId: widget.listId,
-          title: title,
-        );
+        TodoTask(id: _taskId, projectId: widget.projectId, title: title);
     final draft = base.copyWith(
-      projectId: location.projectId,
-      listId: location.listId,
+      projectId: projectId,
+      // Gyors listán nincs típus és állapot.
+      type: projectId.isEmpty ? TaskType.task : _type,
+      stateId: () => projectId.isEmpty ? null : _stateId,
       title: title,
       notes: _notes.plainText,
       notesDelta: () => _notes.deltaJson,
       isDone: _isDone,
       isUrgent: _urgent,
-      type: _type,
-      stateId: () => _stateId,
       recurrence: () => _recurrence,
       reminder: () => _due == null ? null : _reminder,
       dueDate: () => _due,
       hasDueTime: _due != null && _hasTime,
       tags: _tags,
+      attachments: _attachments,
       subtasks: [
         for (final x in _subtasks)
           if (x.title.trim().isNotEmpty) x.copyWith(title: x.title.trim()),
       ],
     );
 
-    void write() {
-      // „Új mappa” a hely választóban: előbb a mappa jön létre, abba kerül
-      // a feladat.
-      final newFolder = location.newFolder;
-      final task = newFolder == null
-          ? draft
-          : draft.copyWith(
-              listId: lists.create(
-                projectId: location.projectId,
-                name: newFolder,
-              ),
-            );
-      // Írás a helyi cache-be azonnal; a szinkron a háttérben fut.
-      unawaited(repo.save(task, isNew: isNew));
-      if (task.isDone != wasDone) {
-        onDoneChanged?.call(task, task.isDone);
-        unawaited(repo.setDone(task, task.isDone));
-      }
-      unawaited(tags.ensure(task.tags, known: knownTags));
+    // Írás a helyi cache-be azonnal; a szinkron a háttérben fut.
+    unawaited(repo.save(draft, isNew: isNew));
+    if (draft.isDone != wasDone) {
+      onDoneChanged?.call(draft, draft.isDone);
+      unawaited(repo.setDone(draft, draft.isDone));
     }
-
-    final animation = ModalRoute.of(context)?.animation;
+    unawaited(tags.ensure(draft.tags, known: knownTags));
+    _saved = true;
+    _files.deleteAll(_removed);
     Navigator.pop(context);
-    if (location.newFolder == null || animation == null) {
-      write();
-      return;
-    }
-    // Új mappánál csak a lap bezáródása után írunk, hogy a hely választó
-    // ne épüljön újra a záródó lapon.
-    void onStatus(AnimationStatus status) {
-      if (status != AnimationStatus.dismissed) return;
-      animation.removeStatusListener(onStatus);
-      write();
-    }
-
-    animation.addStatusListener(onStatus);
   }
 
   Future<void> _delete() async {
@@ -293,6 +363,8 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     );
     if (!ok || !mounted) return;
     unawaited(ref.read(tasksRepositoryProvider).delete(widget.initial!.id));
+    _saved = true;
+    _files.deleteAll([..._attachments, ..._removed]);
     Navigator.pop(context);
   }
 
@@ -304,16 +376,15 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     final done = _subtasks.where((s) => s.isDone).length;
     final l10n = context.l10n;
     // A projekt munkafolyamat-állapotai (gyors listán nincs).
-    final states = _location.projectId.isEmpty
+    final states = _projectId.isEmpty
         ? null
-        : ref.watch(projectProvider(_location.projectId))?.states;
+        : ref.watch(projectProvider(_projectId))?.states;
     final currentState = states == null
         ? null
         : ProjectStates.effectiveId(
             TodoTask(
               id: '',
               projectId: '',
-              listId: '',
               title: '',
               isDone: _isDone,
               stateId: _stateId,
@@ -380,7 +451,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                       errorBorder: errorBorder,
                       focusedErrorBorder: errorBorder,
                     ),
-                    style: theme.textTheme.titleMedium,
+                    style: AppTheme.taskFieldStyle(context),
                   ),
                   const SizedBox(height: 12),
                   NotesEditor(controller: _notes),
@@ -433,6 +504,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                   TextField(
                     controller: _newSubtask,
                     textCapitalization: TextCapitalization.sentences,
+                    style: AppTheme.taskFieldStyle(context),
                     decoration: InputDecoration(
                       hintText: l10n.taskNewSubtask,
                       prefixIcon: const Icon(Icons.add),
@@ -585,7 +657,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                     onChanged: (tags) => setState(() => _tags = tags),
                   ),
                   // Típus csak projekt feladatnál (a gyors listán nincs).
-                  if (_location.projectId.isNotEmpty) ...[
+                  if (_projectId.isNotEmpty) ...[
                     _Section(title: l10n.taskType),
                     Wrap(
                       spacing: 8,
@@ -655,8 +727,22 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                   ],
                   _Section(title: l10n.taskLocation),
                   TaskLocationPicker(
-                    value: _location,
-                    onChanged: (v) => setState(() => _location = v),
+                    value: _projectId,
+                    onChanged: (v) => setState(() => _projectId = v),
+                  ),
+                  _Section(
+                    title: _attachments.isEmpty
+                        ? l10n.taskAttachments
+                        : '${l10n.taskAttachments} (${_attachments.length})',
+                  ),
+                  AttachmentsSection(
+                    attachments: _attachments,
+                    uploading: _uploading,
+                    error: _attachError,
+                    onAdd: () => unawaited(_attach()),
+                    onDrop: (files) => unawaited(_addFiles(files)),
+                    onOpen: (a) => unawaited(_openAttachment(a)),
+                    onRemove: _removeAttachment,
                   ),
                   if (!_isNew) ...[
                     const SizedBox(height: 24),
@@ -753,7 +839,7 @@ class _SubtaskTitleFieldState extends State<_SubtaskTitleField> {
       controller: _controller,
       textCapitalization: TextCapitalization.sentences,
       onChanged: widget.onChanged,
-      style: TextStyle(
+      style: AppTheme.taskFieldStyle(context)?.copyWith(
         decoration: widget.done ? TextDecoration.lineThrough : null,
         color: widget.done ? scheme.onSurfaceVariant : null,
       ),

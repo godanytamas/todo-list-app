@@ -9,7 +9,7 @@ import '../../domain/project.dart';
 import 'project_appearance.dart';
 
 /// Széles képernyőn ennyi hely jut az oszlopoknak.
-const _colFolders = 96.0;
+const _colNotes = 96.0;
 const _colTasks = 132.0;
 const _colUpdated = 156.0;
 const _colMenu = 48.0;
@@ -37,8 +37,8 @@ class ProjectListHeader extends StatelessWidget {
           const SizedBox(width: 50),
           Expanded(child: Text(l10n.projectsColName, style: style)),
           SizedBox(
-            width: _colFolders,
-            child: Text(l10n.projectsColFolders, style: style),
+            width: _colNotes,
+            child: Text(l10n.projectsColNotes, style: style),
           ),
           SizedBox(
             width: _colTasks,
@@ -55,7 +55,7 @@ class ProjectListHeader extends StatelessWidget {
   }
 }
 
-/// Egy projekt sora a listában: ikon, név, mappák és feladatok száma,
+/// Egy projekt sora a listában: ikon, név, jegyzetek és feladatok száma,
 /// utolsó módosítás. Széles képernyőn oszlopokban, telefonon alcímben.
 class ProjectRow extends StatelessWidget {
   const ProjectRow({
@@ -119,11 +119,8 @@ class ProjectRow extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(child: name),
           SizedBox(
-            width: _colFolders,
-            child: Text(
-              l10n.projectsFolderCount(stats.folders),
-              style: secondary,
-            ),
+            width: _colNotes,
+            child: Text(l10n.projectsNoteCount(stats.notes), style: secondary),
           ),
           SizedBox(
             width: _colTasks,
@@ -151,7 +148,7 @@ class ProjectRow extends StatelessWidget {
                 name,
                 const SizedBox(height: 2),
                 Text(
-                  '${l10n.projectsFolderCount(stats.folders)} · $tasksText',
+                  '${l10n.projectsNoteCount(stats.notes)} · $tasksText',
                   style: secondary,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

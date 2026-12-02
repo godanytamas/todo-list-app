@@ -1,14 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
 
 import '../../../core/l10n/l10n.dart';
-import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_utils.dart';
 import '../../../core/widgets/async_value_view.dart';
@@ -20,7 +18,6 @@ import '../../goals/presentation/daily_goal_chip.dart';
 import '../../navigation/presentation/app_shell.dart';
 import '../../tasks/application/tasks_providers.dart';
 import '../../tasks/presentation/widgets/task_editor_sheet.dart';
-import '../../projects/application/folder_lock_providers.dart';
 import '../application/notifications_providers.dart';
 import '../application/push_service.dart';
 import '../domain/app_notification.dart';
@@ -143,8 +140,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   }
 }
 
-/// Értesítés megnyitása: olvasottá teszi, és megnyitja a feladatát (zárolt
-/// mappánál a mappát). A főképernyőről is ezt használjuk.
+/// Értesítés megnyitása: olvasottá teszi, és megnyitja a feladatát. A
+/// főképernyőről is ezt használjuk.
 Future<void> openNotification(
   BuildContext context,
   WidgetRef ref,
@@ -164,11 +161,6 @@ Future<void> openNotification(
       ? null
       : await ref.read(tasksRepositoryProvider).get(taskId);
   if (!context.mounted) return;
-  // Zárolt mappa feladata: a mappa nyílik meg (a feloldó képernyővel).
-  if (task != null && ref.read(lockedListIdsProvider).contains(task.listId)) {
-    context.go(AppRoutes.list(task.projectId, task.listId));
-    return;
-  }
   if (task == null) {
     messenger
       ..hideCurrentSnackBar()
@@ -181,12 +173,7 @@ Future<void> openNotification(
       );
     return;
   }
-  await showTaskEditor(
-    context,
-    projectId: task.projectId,
-    listId: task.listId,
-    initial: task,
-  );
+  await showTaskEditor(context, projectId: task.projectId, initial: task);
 }
 
 /// Ha ezen az eszközön nem sikerült a push regisztráció, itt látszik az

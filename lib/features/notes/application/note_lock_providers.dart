@@ -7,13 +7,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
 
-import 'projects_providers.dart';
+import 'notes_providers.dart';
 
-/// Az ebben a munkamenetben feloldott mappák kulcsai (mappa azonosító →
-/// mappakulcs). Csak a memóriában vannak, és visszazáródnak, ha
+/// Az ebben a munkamenetben feloldott jegyzetek kulcsai (jegyzet
+/// azonosító → jegyzetkulcs). Csak a memóriában vannak, és visszazáródnak, ha
 /// [idleTimeout] ideig nincs aktivitás (háttérben töltött idő is
-/// számít), vagy ha elhagyod a mappát.
-class FolderKeys extends Notifier<Map<String, Uint8List>> {
+/// számít), vagy ha elhagyod a jegyzetet.
+class NoteKeys extends Notifier<Map<String, Uint8List>> {
   static Duration idleTimeout = const Duration(minutes: 5);
 
   Timer? _idle;
@@ -25,18 +25,18 @@ class FolderKeys extends Notifier<Map<String, Uint8List>> {
     return const {};
   }
 
-  void unlock(String listId, Uint8List key) {
-    state = {...state, listId: key};
+  void unlock(String noteId, Uint8List key) {
+    state = {...state, noteId: key};
     touch();
   }
 
-  void lock(String listId) {
-    if (!state.containsKey(listId)) return;
-    state = {...state}..remove(listId);
+  void lock(String noteId) {
+    if (!state.containsKey(noteId)) return;
+    state = {...state}..remove(noteId);
     if (state.isEmpty) _idle?.cancel();
   }
 
-  /// Minden mappa zárolása, kivéve [except]-et (az éppen nyitott mappát).
+  /// Minden jegyzet zárolása, kivéve [except]-et (az éppen nyitottat).
   void lockAll({String? except}) {
     if (state.keys.every((id) => id == except)) return;
     state = {
@@ -67,58 +67,43 @@ class FolderKeys extends Notifier<Map<String, Uint8List>> {
   }
 }
 
-final folderKeysProvider = NotifierProvider<FolderKeys, Map<String, Uint8List>>(
-  FolderKeys.new,
+final noteKeysProvider = NotifierProvider<NoteKeys, Map<String, Uint8List>>(
+  NoteKeys.new,
 );
 
-/// A most feloldott mappák.
-final unlockedFoldersProvider = Provider<Set<String>>(
-  (ref) => ref.watch(folderKeysProvider).keys.toSet(),
+/// A most feloldott jegyzetek.
+final unlockedNotesProvider = Provider<Set<String>>(
+  (ref) => ref.watch(noteKeysProvider).keys.toSet(),
 );
 
-/// A zárolt és most nem feloldott mappák: ezek feladatai sehol nem
-/// látszanak (főoldal, keresés), amíg fel nem oldod őket.
-final lockedListIdsProvider = Provider<Set<String>>((ref) {
-  final lists = ref.watch(allListsByIdProvider).value ?? const {};
-  final unlocked = ref.watch(unlockedFoldersProvider);
+/// A zárolt és most nem feloldott jegyzetek.
+final lockedNoteIdsProvider = Provider<Set<String>>((ref) {
+  final notes = ref.watch(allNotesByIdProvider).value ?? const {};
+  final unlocked = ref.watch(unlockedNotesProvider);
   return {
-    for (final l in lists.values)
-      if (l.isLocked && !unlocked.contains(l.id)) l.id,
+    for (final n in notes.values)
+      if (n.isLocked && !unlocked.contains(n.id)) n.id,
   };
 });
 
-/// A titkosított (2. verziós zárú) mappák, vesszővel elválasztva (így a
-/// figyelők csak tényleges változáskor épülnek újra).
-final encryptedListIdsProvider = Provider<Set<String>>((ref) {
-  final joined = ref.watch(
-    allListsByIdProvider.select(
-      (v) => ([
-        for (final l in (v.value ?? const {}).values)
-          if (l.lock?.encrypted ?? false) l.id,
-      ]..sort()).join(','),
-    ),
-  );
-  return joined.isEmpty ? const {} : joined.split(',').toSet();
-});
-
-/// A mappakulcs tárolása az eszköz kulcstartójában (iOS/macOS: Keychain,
+/// A jegyzetkulcs tárolása az eszköz kulcstartójában (iOS/macOS: Keychain,
 /// Android: Keystore), biometrikus feloldáshoz.
-abstract class FolderKeyStore {
+abstract class NoteKeyStore {
   /// Elérhető-e az iCloud-kulcskarikás szinkronizálás (iOS, macOS).
   bool get canSync;
-  Future<Uint8List?> read(String listId);
+  Future<Uint8List?> read(String noteId);
 
   /// Az iCloud-kulcskarikában (szinkronizálva) van-e a kulcs.
-  Future<bool> isSynced(String listId);
+  Future<bool> isSynced(String noteId);
 
   /// Mentés csak erre az eszközre, vagy [sync] esetén az iCloud-kulcskarikába
   /// (így az azonos Apple ID-s eszközökön is elérhető). A másik helyről
   /// törlődik.
-  Future<void> save(String listId, Uint8List key, {bool sync = false});
-  Future<void> delete(String listId);
+  Future<void> save(String noteId, Uint8List key, {bool sync = false});
+  Future<void> delete(String noteId);
 }
 
-class SecureFolderKeyStore implements FolderKeyStore {
+class SecureNoteKeyStore implements NoteKeyStore {
   // Csak ezen az eszközön, feloldott állapotban olvasható (nem szinkronizál
   // iCloudba). macOS-en a régi (fájl alapú) kulcskarika.
   static const _local = FlutterSecureStorage(
@@ -145,8 +130,8 @@ class SecureFolderKeyStore implements FolderKeyStore {
     ),
   );
 
-  static String _key(String listId) => 'folderKey.$listId';
-  static String _syncKey(String listId) => 'folderKeySync.$listId';
+  static String _key(String noteId) => 'noteKey.$noteId';
+  static String _syncKey(String noteId) => 'noteKeySync.$noteId';
 
   @override
   bool get canSync =>
@@ -164,23 +149,23 @@ class SecureFolderKeyStore implements FolderKeyStore {
   }
 
   @override
-  Future<Uint8List?> read(String listId) async =>
-      await _readFrom(_local, _key(listId)) ??
-      (canSync ? await _readFrom(_synced, _syncKey(listId)) : null);
+  Future<Uint8List?> read(String noteId) async =>
+      await _readFrom(_local, _key(noteId)) ??
+      (canSync ? await _readFrom(_synced, _syncKey(noteId)) : null);
 
   @override
-  Future<bool> isSynced(String listId) async =>
-      canSync && await _readFrom(_synced, _syncKey(listId)) != null;
+  Future<bool> isSynced(String noteId) async =>
+      canSync && await _readFrom(_synced, _syncKey(noteId)) != null;
 
   @override
-  Future<void> save(String listId, Uint8List key, {bool sync = false}) async {
+  Future<void> save(String noteId, Uint8List key, {bool sync = false}) async {
     final value = base64.encode(key);
     if (sync && canSync) {
-      await _synced.write(key: _syncKey(listId), value: value);
-      await _safeDelete(_local, _key(listId));
+      await _synced.write(key: _syncKey(noteId), value: value);
+      await _safeDelete(_local, _key(noteId));
     } else {
-      await _local.write(key: _key(listId), value: value);
-      if (canSync) await _safeDelete(_synced, _syncKey(listId));
+      await _local.write(key: _key(noteId), value: value);
+      if (canSync) await _safeDelete(_synced, _syncKey(noteId));
     }
   }
 
@@ -191,14 +176,14 @@ class SecureFolderKeyStore implements FolderKeyStore {
   }
 
   @override
-  Future<void> delete(String listId) async {
-    await _safeDelete(_local, _key(listId));
-    if (canSync) await _safeDelete(_synced, _syncKey(listId));
+  Future<void> delete(String noteId) async {
+    await _safeDelete(_local, _key(noteId));
+    if (canSync) await _safeDelete(_synced, _syncKey(noteId));
   }
 }
 
-final folderKeyStoreProvider = Provider<FolderKeyStore>(
-  (ref) => SecureFolderKeyStore(),
+final noteKeyStoreProvider = Provider<NoteKeyStore>(
+  (ref) => SecureNoteKeyStore(),
 );
 
 /// Biometrikus azonosítás (Face ID / Touch ID / ujjlenyomat, ennek
@@ -236,7 +221,7 @@ final biometricGateProvider = Provider<BiometricGate>(
 );
 
 /// A visszaállítás hibája (a felületen érthető üzenethez).
-enum FolderResetError {
+enum NoteResetError {
   wrongCode,
   expired,
   tooManyAttempts,
@@ -245,46 +230,46 @@ enum FolderResetError {
   other,
 }
 
-class FolderResetException implements Exception {
-  const FolderResetException(this.error, [this.detail = '']);
+class NoteResetException implements Exception {
+  const NoteResetException(this.error, [this.detail = '']);
 
-  final FolderResetError error;
+  final NoteResetError error;
   final String detail;
 
   @override
   String toString() => detail.isEmpty ? error.name : detail;
 
-  static FolderResetException from(Object e) {
-    if (e is FolderResetException) return e;
+  static NoteResetException from(Object e) {
+    if (e is NoteResetException) return e;
     if (e is FirebaseFunctionsException) {
-      return FolderResetException(switch (e.code) {
-        'permission-denied' => FolderResetError.wrongCode,
-        'deadline-exceeded' => FolderResetError.expired,
-        'resource-exhausted' => FolderResetError.tooManyAttempts,
-        'unavailable' => FolderResetError.mailFailed,
+      return NoteResetException(switch (e.code) {
+        'permission-denied' => NoteResetError.wrongCode,
+        'deadline-exceeded' => NoteResetError.expired,
+        'resource-exhausted' => NoteResetError.tooManyAttempts,
+        'unavailable' => NoteResetError.mailFailed,
         'failed-precondition' when e.message == 'no-email' =>
-          FolderResetError.noEmail,
-        _ => FolderResetError.other,
+          NoteResetError.noEmail,
+        _ => NoteResetError.other,
       }, e.message ?? e.code);
     }
-    return FolderResetException(FolderResetError.other, '$e');
+    return NoteResetException(NoteResetError.other, '$e');
   }
 }
 
-/// A mappakulcs letétje és az elfelejtett jelszó (Cloud Function + KMS).
-abstract class FolderResetService {
-  /// A mappakulcs lezárt példányának elhelyezése a szerveren (Cloud KMS);
+/// A jegyzetkulcs letétje és az elfelejtett jelszó (Cloud Function + KMS).
+abstract class NoteResetService {
+  /// A jegyzetkulcs lezárt példányának elhelyezése a szerveren (Cloud KMS);
   /// null kulccsal törlés.
-  Future<void> escrow(String listId, Uint8List? key);
+  Future<void> escrow(String noteId, Uint8List? key);
 
   /// Kódot küld a fiók e-mail címére; a (részben elrejtett) címet adja.
-  Future<String> requestCode(String listId);
+  Future<String> requestCode(String noteId);
 
-  /// Helyes kódra a letétbe helyezett mappakulcs (null, ha nincs letét).
-  Future<Uint8List?> confirm(String listId, String code);
+  /// Helyes kódra a letétbe helyezett jegyzetkulcs (null, ha nincs letét).
+  Future<Uint8List?> confirm(String noteId, String code);
 }
 
-class CloudFolderResetService implements FolderResetService {
+class CloudNoteResetService implements NoteResetService {
   FirebaseFunctions get _fn =>
       FirebaseFunctions.instanceFor(region: 'europe-west1');
 
@@ -292,26 +277,26 @@ class CloudFolderResetService implements FolderResetService {
     try {
       return (await _fn.httpsCallable(name).call<Object?>(data)).data;
     } catch (e) {
-      throw FolderResetException.from(e);
+      throw NoteResetException.from(e);
     }
   }
 
   @override
-  Future<void> escrow(String listId, Uint8List? key) => _call(
-    'escrowFolderKey',
-    {'listId': listId, 'key': key == null ? null : base64.encode(key)},
-  );
+  Future<void> escrow(String noteId, Uint8List? key) => _call('escrowNoteKey', {
+    'noteId': noteId,
+    'key': key == null ? null : base64.encode(key),
+  });
 
   @override
-  Future<String> requestCode(String listId) async {
-    final data = await _call('requestFolderReset', {'listId': listId});
+  Future<String> requestCode(String noteId) async {
+    final data = await _call('requestNoteReset', {'noteId': noteId});
     return data is Map ? '${data['email'] ?? ''}' : '';
   }
 
   @override
-  Future<Uint8List?> confirm(String listId, String code) async {
-    final data = await _call('confirmFolderReset', {
-      'listId': listId,
+  Future<Uint8List?> confirm(String noteId, String code) async {
+    final data = await _call('confirmNoteReset', {
+      'noteId': noteId,
       'code': code,
     });
     final key = data is Map ? data['key'] : null;
@@ -319,6 +304,6 @@ class CloudFolderResetService implements FolderResetService {
   }
 }
 
-final folderResetServiceProvider = Provider<FolderResetService>(
-  (ref) => CloudFolderResetService(),
+final noteResetServiceProvider = Provider<NoteResetService>(
+  (ref) => CloudNoteResetService(),
 );

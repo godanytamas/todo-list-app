@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:firebase_kit/firebase_kit.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +13,8 @@ import 'core/widgets/config_error_app.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
+  // A nem használt Lucide ikonsúlyok ne kerüljenek a buildbe.
+  LucideIcons.forceCompileTimeTreeShaking();
   // Weben valódi útvonalak (`/project/…`) a `#/` helyett.
   usePathUrlStrategy();
   WidgetsFlutterBinding.ensureInitialized();
