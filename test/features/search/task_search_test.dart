@@ -12,7 +12,6 @@ TodoTask _t(
 }) => TodoTask(
   id: id,
   projectId: '',
-  listId: '',
   title: title,
   tags: tags,
   notes: notes,

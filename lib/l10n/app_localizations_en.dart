@@ -85,17 +85,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeToday => 'Today\'s tasks';
 
   @override
-  String get homeUpcoming => 'Upcoming tasks';
-
-  @override
-  String homeUpcomingSubtitle(int days) {
-    return 'next $days days';
-  }
-
-  @override
-  String get projectsArchivedFilter => 'Archived';
-
-  @override
   String get projectsEmptyArchived => 'No archived projects';
 
   @override
@@ -107,18 +96,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get projectArchivedLabel => 'Archived';
-
-  @override
-  String projectOpenTasks(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count open tasks',
-      one: '1 open task',
-      zero: 'No open tasks',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get projectEditorNew => 'New project';
@@ -153,35 +130,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get projectArchivedBanner =>
       'This project is archived. Its tasks are hidden from the home page.';
-
-  @override
-  String get listsEmpty => 'No folders yet';
-
-  @override
-  String get listsEmptyMessage => 'Create a folder for your tasks.';
-
-  @override
-  String get listNew => 'New folder';
-
-  @override
-  String get listNameHint => 'Folder name';
-
-  @override
-  String get listRenameTitle => 'Rename folder';
-
-  @override
-  String get listDeleteTitle => 'Delete folder';
-
-  @override
-  String listDeleteMessage(String name) {
-    return 'The folder “$name” and all of its tasks will be deleted. This cannot be undone.';
-  }
-
-  @override
-  String get listEmpty => 'Empty folder';
-
-  @override
-  String get listEmptyMessage => 'Add a task or a reminder.';
 
   @override
   String get listAllDone => 'All tasks done! 🎉';
@@ -477,7 +425,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutDescription =>
-      'A clean task manager with projects, folders, subtasks and tags, in sync on all your devices.';
+      'A clean task manager with projects, notes, subtasks and tags, in sync on all your devices.';
 
   @override
   String aboutCopyright(String year) {
@@ -494,7 +442,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get taskLocationQuick => 'Quick list (no project)';
 
   @override
-  String get projectFolders => 'Folders';
+  String get projectNotes => 'Notes';
 
   @override
   String get projectTasks => 'Tasks';
@@ -577,14 +525,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String dailyGoalSemantics(int done, int goal) {
     return '$done of $goal tasks done today';
-  }
-
-  @override
-  String get taskLocationNewFolder => 'New folder…';
-
-  @override
-  String taskLocationNewFolderNamed(String name) {
-    return '$name (new)';
   }
 
   @override
@@ -924,164 +864,118 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateRequiredButton => 'Update';
 
   @override
-  String get folderLocked => 'Locked folder';
+  String get noteLocked => 'Locked note';
 
   @override
-  String get folderLockedHint =>
-      'Enter the password to see what\'s in this folder.';
+  String get noteLockedHint =>
+      'Enter the password to see what\'s in this note.';
 
   @override
-  String get folderPassword => 'Password';
+  String get notePassword => 'Password';
 
   @override
-  String get folderPasswordConfirm => 'Confirm password';
+  String get notePasswordConfirm => 'Confirm password';
 
   @override
-  String get folderUnlock => 'Unlock';
+  String get noteUnlock => 'Unlock';
 
   @override
-  String get folderWrongPassword => 'Wrong password.';
+  String get noteWrongPassword => 'Wrong password.';
 
   @override
-  String get folderRememberPassword =>
-      'Save password to this device\'s keychain';
+  String get noteForgotPassword => 'Forgot password?';
 
   @override
-  String get folderForgotPassword => 'Forgot password?';
+  String get noteSetPassword => 'Set password';
 
   @override
-  String get folderSetPassword => 'Set password';
+  String get noteChangePassword => 'Change password';
 
   @override
-  String get folderChangePassword => 'Change password';
+  String get noteRemovePassword => 'Turn off password';
 
   @override
-  String get folderRemovePassword => 'Turn off password';
+  String get noteLockNow => 'Lock now';
 
   @override
-  String get folderLockNow => 'Lock now';
+  String get notePasswordMismatch => 'The passwords don\'t match.';
 
   @override
-  String get folderPasswordMismatch => 'The passwords don\'t match.';
+  String get notePasswordTooShort => 'Use at least 4 characters.';
 
   @override
-  String get folderPasswordTooShort => 'Use at least 4 characters.';
+  String get noteResetTitle => 'Reset password';
 
   @override
-  String get folderResetTitle => 'Reset password';
+  String get noteResetMessage =>
+      'We\'ll send a 6-digit code to your account\'s email address. Use it to set a new password for the note.';
 
   @override
-  String get folderResetMessage =>
-      'We\'ll send a 6-digit code to your account\'s email address. Use it to set a new password for the folder.';
+  String get noteResetSend => 'Send code';
 
   @override
-  String get folderResetSend => 'Send code';
-
-  @override
-  String folderResetSent(String email) {
+  String noteResetSent(String email) {
     return 'Code sent to $email';
   }
 
   @override
-  String get folderResetCode => 'Code from the email';
+  String get noteResetCode => 'Code from the email';
 
   @override
-  String get folderResetNewPassword => 'New password';
+  String get noteResetNewPassword => 'New password';
 
   @override
-  String get folderResetDone => 'New password set.';
+  String get noteResetDone => 'New password set.';
 
   @override
-  String folderResetFailed(String error) {
+  String noteResetFailed(String error) {
     return 'Didn\'t work: $error';
   }
 
   @override
-  String get folderLockedCount => 'Locked';
+  String get notePasswordSaved => 'Password protection on.';
 
   @override
-  String get folderPasswordSaved => 'Password protection on.';
+  String get noteResetWrongCode => 'Wrong code.';
 
   @override
-  String get folderResetWrongCode => 'Wrong code.';
+  String get noteResetExpired => 'The code has expired. Request a new one.';
 
   @override
-  String get folderResetExpired => 'The code has expired. Request a new one.';
+  String get noteResetTooMany => 'Too many wrong attempts. Request a new code.';
 
   @override
-  String get folderResetTooMany =>
-      'Too many wrong attempts. Request a new code.';
+  String get noteResetNoEmail => 'Your account has no email address.';
 
   @override
-  String get folderResetNoEmail => 'Your account has no email address.';
-
-  @override
-  String get folderResetMailFailed =>
+  String get noteResetMailFailed =>
       'Couldn\'t send the email. Try again later.';
 
   @override
-  String get folderUnlockBiometric => 'Unlock with Face ID / Touch ID';
+  String get noteUnlockBiometric => 'Unlock with Face ID / Touch ID';
 
   @override
-  String get folderBiometricOption =>
+  String get noteBiometricOption =>
       'Unlock with Face ID / Touch ID on this device';
 
   @override
-  String folderBiometricReason(String name) {
-    return 'Unlock the \"$name\" folder';
+  String noteBiometricReason(String name) {
+    return 'Unlock the \"$name\" note';
   }
 
   @override
-  String get folderEscrowFailed =>
+  String get noteEscrowFailed =>
       'Password protection is on, but the recovery key couldn\'t be stored on the server, so a forgotten password can\'t be reset right now.';
 
   @override
-  String get folderLockedTaskSnack =>
-      'This task is in a locked folder. Unlock the folder first.';
+  String get noteSyncOption => 'Sync with iCloud Keychain';
 
   @override
-  String get folderSyncOption => 'Sync with iCloud Keychain';
-
-  @override
-  String get folderSyncHint =>
+  String get noteSyncHint =>
       'Unlock it on your iPhone, iPad and Mac signed in with the same Apple ID.';
 
   @override
   String get homeNotifications => 'New notifications';
-
-  @override
-  String get listArchive => 'Archive';
-
-  @override
-  String get listRestore => 'Restore';
-
-  @override
-  String get listArchiveTitle => 'Archive folder';
-
-  @override
-  String listArchiveMessage(String name) {
-    return 'The folder “$name” will be hidden, and its tasks won’t appear on the home page or in search. You can restore it any time.';
-  }
-
-  @override
-  String listArchiveOpenTasks(int count) {
-    return 'Note: this folder still has $count open tasks!';
-  }
-
-  @override
-  String get listArchivedSnack => 'Folder archived';
-
-  @override
-  String get listRestoredSnack => 'Folder restored';
-
-  @override
-  String listArchivedFolders(int count) {
-    return 'Archived ($count)';
-  }
-
-  @override
-  String get listArchivedBanner =>
-      'This folder is archived. Its tasks are hidden from the home page and search.';
 
   @override
   String get taskType => 'Type';
@@ -1127,12 +1021,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get boardEmptyColumn => 'No tasks';
 
   @override
-  String projectsFolderCount(int count) {
+  String projectsNoteCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count folders',
-      one: '1 folder',
+      other: '$count notes',
+      one: '1 note',
     );
     return '$_temp0';
   }
@@ -1162,7 +1056,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get projectsColName => 'Project';
 
   @override
-  String get projectsColFolders => 'Folders';
+  String get projectsColNotes => 'Notes';
 
   @override
   String get projectsColTasks => 'Tasks';
@@ -1186,5 +1080,76 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String projectArchiveOpenTasks(int count) {
     return 'Note: this project still has $count open tasks!';
+  }
+
+  @override
+  String get noteNew => 'New note';
+
+  @override
+  String get noteTitleHint => 'Note title';
+
+  @override
+  String get noteRenameTitle => 'Rename note';
+
+  @override
+  String get noteDeleteTitle => 'Delete note';
+
+  @override
+  String noteDeleteMessage(String name) {
+    return 'The note “$name” will be deleted. This can’t be undone.';
+  }
+
+  @override
+  String get noteUntitled => 'Untitled note';
+
+  @override
+  String get noteContentHint => 'Start writing…';
+
+  @override
+  String get noteSaving => 'Saving…';
+
+  @override
+  String get noteSaved => 'Saved';
+
+  @override
+  String get taskAttachments => 'Attachments';
+
+  @override
+  String get taskAttach => 'Browse';
+
+  @override
+  String get taskAttachHint => 'Up to 5 MB per file, 10 files per task.';
+
+  @override
+  String get taskAttachUploading => 'Uploading…';
+
+  @override
+  String taskAttachTooLarge(String name) {
+    return '“$name” is too large (5 MB max).';
+  }
+
+  @override
+  String get taskAttachLimit => 'You can attach up to 10 files.';
+
+  @override
+  String taskAttachFailed(String name) {
+    return 'Couldn’t upload: $name';
+  }
+
+  @override
+  String get taskAttachWait => 'Wait for the upload to finish.';
+
+  @override
+  String get taskAttachOpenFailed => 'Couldn’t open the file.';
+
+  @override
+  String get taskAttachDrop => 'Drop files here';
+
+  @override
+  String get taskAttachDropOr => 'or';
+
+  @override
+  String taskAttachPickFailed(String error) {
+    return 'Couldn’t open the file picker: $error';
   }
 }

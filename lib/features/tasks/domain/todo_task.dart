@@ -1,6 +1,7 @@
 import 'recurrence.dart';
 import 'reminder.dart';
 import 'subtask.dart';
+import 'task_attachment.dart';
 
 /// A feladat típusa.
 enum TaskType {
@@ -14,14 +15,12 @@ enum TaskType {
 
 /// Feladat vagy emlékeztető.
 ///
-/// Helye: egy projekt mappája (`projectId` + `listId`), közvetlenül egy
-/// projekt (`listId` üres), vagy projekt nélkül a gyors listán (mindkettő
-/// üres).
+/// Helye: egy projekt (`projectId`), vagy projekt nélkül a gyors lista
+/// (`projectId` üres).
 class TodoTask {
   const TodoTask({
     required this.id,
     required this.projectId,
-    required this.listId,
     required this.title,
     this.notes = '',
     this.notesDelta,
@@ -39,6 +38,7 @@ class TodoTask {
     this.updatedAt,
     this.type = TaskType.task,
     this.stateId,
+    this.attachments = const [],
   });
 
   /// Típus: feladat, hiba vagy kérdés.
@@ -49,9 +49,11 @@ class TodoTask {
   /// az első állapot.
   final String? stateId;
 
+  /// Csatolt fájlok.
+  final List<TaskAttachment> attachments;
+
   final String id;
   final String projectId;
-  final String listId;
   final String title;
 
   /// A jegyzet egyszerű szövegként (kereséshez, előnézethez).
@@ -122,7 +124,6 @@ class TodoTask {
 
   TodoTask copyWith({
     String? projectId,
-    String? listId,
     String? title,
     String? notes,
     String? Function()? notesDelta,
@@ -138,10 +139,10 @@ class TodoTask {
     DateTime? Function()? completedAt,
     TaskType? type,
     String? Function()? stateId,
+    List<TaskAttachment>? attachments,
   }) => TodoTask(
     id: id,
     projectId: projectId ?? this.projectId,
-    listId: listId ?? this.listId,
     title: title ?? this.title,
     notes: notes ?? this.notes,
     notesDelta: notesDelta != null ? notesDelta() : this.notesDelta,
@@ -159,5 +160,6 @@ class TodoTask {
     completedAt: completedAt != null ? completedAt() : this.completedAt,
     type: type ?? this.type,
     stateId: stateId != null ? stateId() : this.stateId,
+    attachments: attachments ?? this.attachments,
   );
 }

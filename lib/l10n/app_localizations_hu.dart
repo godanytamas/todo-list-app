@@ -85,17 +85,6 @@ class AppLocalizationsHu extends AppLocalizations {
   String get homeToday => 'Mai feladatok';
 
   @override
-  String get homeUpcoming => 'Közelgő feladatok';
-
-  @override
-  String homeUpcomingSubtitle(int days) {
-    return 'következő $days nap';
-  }
-
-  @override
-  String get projectsArchivedFilter => 'Archiváltak';
-
-  @override
   String get projectsEmptyArchived => 'Nincs archivált projekt';
 
   @override
@@ -107,17 +96,6 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get projectArchivedLabel => 'Archivált';
-
-  @override
-  String projectOpenTasks(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count nyitott feladat',
-      zero: 'Nincs nyitott feladat',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get projectEditorNew => 'Új projekt';
@@ -152,35 +130,6 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String get projectArchivedBanner =>
       'Ez a projekt archivált. A feladatai nem jelennek meg a főoldalon.';
-
-  @override
-  String get listsEmpty => 'Még nincs mappa';
-
-  @override
-  String get listsEmptyMessage => 'Hozz létre egy mappát a feladatoknak.';
-
-  @override
-  String get listNew => 'Új mappa';
-
-  @override
-  String get listNameHint => 'Mappa neve';
-
-  @override
-  String get listRenameTitle => 'Mappa átnevezése';
-
-  @override
-  String get listDeleteTitle => 'Mappa törlése';
-
-  @override
-  String listDeleteMessage(String name) {
-    return 'A(z) „$name” mappa és az összes feladata törlődik. Ez nem vonható vissza.';
-  }
-
-  @override
-  String get listEmpty => 'Üres mappa';
-
-  @override
-  String get listEmptyMessage => 'Adj hozzá egy feladatot vagy emlékeztetőt.';
 
   @override
   String get listAllDone => 'Minden feladat kész! 🎉';
@@ -476,7 +425,7 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get aboutDescription =>
-      'Letisztult feladatkezelő projektekkel, mappákkal, részfeladatokkal és címkékkel, minden eszközödön szinkronban.';
+      'Letisztult feladatkezelő projektekkel, jegyzetekkel, részfeladatokkal és címkékkel, minden eszközödön szinkronban.';
 
   @override
   String aboutCopyright(String year) {
@@ -493,7 +442,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get taskLocationQuick => 'Gyors lista (projekt nélkül)';
 
   @override
-  String get projectFolders => 'Mappák';
+  String get projectNotes => 'Jegyzetek';
 
   @override
   String get projectTasks => 'Feladatok';
@@ -564,14 +513,6 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String dailyGoalSemantics(int done, int goal) {
     return 'Ma $done / $goal feladat elvégezve';
-  }
-
-  @override
-  String get taskLocationNewFolder => 'Új mappa…';
-
-  @override
-  String taskLocationNewFolderNamed(String name) {
-    return '$name (új)';
   }
 
   @override
@@ -893,163 +834,118 @@ class AppLocalizationsHu extends AppLocalizations {
   String get updateRequiredButton => 'Frissítés';
 
   @override
-  String get folderLocked => 'Zárolt mappa';
+  String get noteLocked => 'Zárolt jegyzet';
 
   @override
-  String get folderLockedHint =>
-      'A mappa tartalmának megtekintéséhez add meg a jelszót.';
+  String get noteLockedHint =>
+      'A jegyzet tartalmának megtekintéséhez add meg a jelszót.';
 
   @override
-  String get folderPassword => 'Jelszó';
+  String get notePassword => 'Jelszó';
 
   @override
-  String get folderPasswordConfirm => 'Jelszó még egyszer';
+  String get notePasswordConfirm => 'Jelszó még egyszer';
 
   @override
-  String get folderUnlock => 'Feloldás';
+  String get noteUnlock => 'Feloldás';
 
   @override
-  String get folderWrongPassword => 'Hibás jelszó.';
+  String get noteWrongPassword => 'Hibás jelszó.';
 
   @override
-  String get folderRememberPassword =>
-      'Jelszó mentése a kulcskarikára ezen az eszközön';
+  String get noteForgotPassword => 'Elfelejtett jelszó?';
 
   @override
-  String get folderForgotPassword => 'Elfelejtett jelszó?';
+  String get noteSetPassword => 'Jelszóvédelem beállítása';
 
   @override
-  String get folderSetPassword => 'Jelszóvédelem beállítása';
+  String get noteChangePassword => 'Jelszó módosítása';
 
   @override
-  String get folderChangePassword => 'Jelszó módosítása';
+  String get noteRemovePassword => 'Jelszóvédelem kikapcsolása';
 
   @override
-  String get folderRemovePassword => 'Jelszóvédelem kikapcsolása';
+  String get noteLockNow => 'Zárolás most';
 
   @override
-  String get folderLockNow => 'Zárolás most';
+  String get notePasswordMismatch => 'A két jelszó nem egyezik.';
 
   @override
-  String get folderPasswordMismatch => 'A két jelszó nem egyezik.';
+  String get notePasswordTooShort => 'Legalább 4 karakter legyen.';
 
   @override
-  String get folderPasswordTooShort => 'Legalább 4 karakter legyen.';
+  String get noteResetTitle => 'Jelszó visszaállítása';
 
   @override
-  String get folderResetTitle => 'Jelszó visszaállítása';
+  String get noteResetMessage =>
+      'Küldünk egy 6 jegyű kódot a fiókod e-mail címére. A kóddal új jelszót adhatsz meg a jegyzetnek.';
 
   @override
-  String get folderResetMessage =>
-      'Küldünk egy 6 jegyű kódot a fiókod e-mail címére. A kóddal új jelszót adhatsz meg a mappának.';
+  String get noteResetSend => 'Kód küldése';
 
   @override
-  String get folderResetSend => 'Kód küldése';
-
-  @override
-  String folderResetSent(String email) {
+  String noteResetSent(String email) {
     return 'Elküldtük a kódot ide: $email';
   }
 
   @override
-  String get folderResetCode => 'Kód az e-mailből';
+  String get noteResetCode => 'Kód az e-mailből';
 
   @override
-  String get folderResetNewPassword => 'Új jelszó';
+  String get noteResetNewPassword => 'Új jelszó';
 
   @override
-  String get folderResetDone => 'Új jelszó beállítva.';
+  String get noteResetDone => 'Új jelszó beállítva.';
 
   @override
-  String folderResetFailed(String error) {
+  String noteResetFailed(String error) {
     return 'Nem sikerült: $error';
   }
 
   @override
-  String get folderLockedCount => 'Zárolva';
+  String get notePasswordSaved => 'Jelszóvédelem bekapcsolva.';
 
   @override
-  String get folderPasswordSaved => 'Jelszóvédelem bekapcsolva.';
+  String get noteResetWrongCode => 'Hibás kód.';
 
   @override
-  String get folderResetWrongCode => 'Hibás kód.';
+  String get noteResetExpired => 'A kód lejárt. Kérj újat.';
 
   @override
-  String get folderResetExpired => 'A kód lejárt. Kérj újat.';
+  String get noteResetTooMany => 'Túl sok hibás próbálkozás. Kérj új kódot.';
 
   @override
-  String get folderResetTooMany => 'Túl sok hibás próbálkozás. Kérj új kódot.';
+  String get noteResetNoEmail => 'A fiókodhoz nem tartozik e-mail cím.';
 
   @override
-  String get folderResetNoEmail => 'A fiókodhoz nem tartozik e-mail cím.';
-
-  @override
-  String get folderResetMailFailed =>
+  String get noteResetMailFailed =>
       'Nem sikerült elküldeni az e-mailt. Próbáld újra később.';
 
   @override
-  String get folderUnlockBiometric => 'Feloldás Face ID / Touch ID-val';
+  String get noteUnlockBiometric => 'Feloldás Face ID / Touch ID-val';
 
   @override
-  String get folderBiometricOption =>
+  String get noteBiometricOption =>
       'Feloldás Face ID / Touch ID-val ezen az eszközön';
 
   @override
-  String folderBiometricReason(String name) {
-    return 'A(z) „$name” mappa feloldása';
+  String noteBiometricReason(String name) {
+    return 'A(z) „$name” jegyzet feloldása';
   }
 
   @override
-  String get folderEscrowFailed =>
+  String get noteEscrowFailed =>
       'Jelszóvédelem bekapcsolva, de a visszaállítási kulcsot nem sikerült a szerveren elhelyezni, így az elfelejtett jelszó most nem állítható vissza.';
 
   @override
-  String get folderLockedTaskSnack =>
-      'Ez a feladat egy zárolt mappában van. Előbb oldd fel a mappát.';
+  String get noteSyncOption => 'Szinkronizálás iCloud-kulcskarikával';
 
   @override
-  String get folderSyncOption => 'Szinkronizálás iCloud-kulcskarikával';
-
-  @override
-  String get folderSyncHint =>
+  String get noteSyncHint =>
       'Az azonos Apple ID-s iPhone-on, iPaden és Macen is feloldható.';
 
   @override
   String get homeNotifications => 'Új értesítések';
-
-  @override
-  String get listArchive => 'Archiválás';
-
-  @override
-  String get listRestore => 'Visszaállítás';
-
-  @override
-  String get listArchiveTitle => 'Mappa archiválása';
-
-  @override
-  String listArchiveMessage(String name) {
-    return 'A(z) „$name” mappa elrejtődik, a feladatai nem jelennek meg a főoldalon és a keresésben. Bármikor visszaállíthatod.';
-  }
-
-  @override
-  String listArchiveOpenTasks(int count) {
-    return 'Figyelem: a mappában még $count nyitott feladat van!';
-  }
-
-  @override
-  String get listArchivedSnack => 'Mappa archiválva';
-
-  @override
-  String get listRestoredSnack => 'Mappa visszaállítva';
-
-  @override
-  String listArchivedFolders(int count) {
-    return 'Archivált ($count)';
-  }
-
-  @override
-  String get listArchivedBanner =>
-      'Ez a mappa archivált. A feladatai nem jelennek meg a főoldalon és a keresésben.';
 
   @override
   String get taskType => 'Típus';
@@ -1095,8 +991,8 @@ class AppLocalizationsHu extends AppLocalizations {
   String get boardEmptyColumn => 'Nincs feladat';
 
   @override
-  String projectsFolderCount(int count) {
-    return '$count mappa';
+  String projectsNoteCount(int count) {
+    return '$count jegyzet';
   }
 
   @override
@@ -1118,7 +1014,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get projectsColName => 'Projekt';
 
   @override
-  String get projectsColFolders => 'Mappák';
+  String get projectsColNotes => 'Jegyzetek';
 
   @override
   String get projectsColTasks => 'Feladatok';
@@ -1142,5 +1038,77 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String projectArchiveOpenTasks(int count) {
     return 'Figyelem: a projektben még $count nyitott feladat van!';
+  }
+
+  @override
+  String get noteNew => 'Új jegyzet';
+
+  @override
+  String get noteTitleHint => 'Jegyzet címe';
+
+  @override
+  String get noteRenameTitle => 'Jegyzet átnevezése';
+
+  @override
+  String get noteDeleteTitle => 'Jegyzet törlése';
+
+  @override
+  String noteDeleteMessage(String name) {
+    return 'A(z) „$name” jegyzet törlődik. Ez nem vonható vissza.';
+  }
+
+  @override
+  String get noteUntitled => 'Névtelen jegyzet';
+
+  @override
+  String get noteContentHint => 'Írj ide…';
+
+  @override
+  String get noteSaving => 'Mentés…';
+
+  @override
+  String get noteSaved => 'Mentve';
+
+  @override
+  String get taskAttachments => 'Csatolmányok';
+
+  @override
+  String get taskAttach => 'Tallózás';
+
+  @override
+  String get taskAttachHint =>
+      'Fájlonként legfeljebb 5 MB, feladatonként 10 fájl.';
+
+  @override
+  String get taskAttachUploading => 'Feltöltés…';
+
+  @override
+  String taskAttachTooLarge(String name) {
+    return 'A(z) „$name” túl nagy (legfeljebb 5 MB).';
+  }
+
+  @override
+  String get taskAttachLimit => 'Legfeljebb 10 fájl csatolható.';
+
+  @override
+  String taskAttachFailed(String name) {
+    return 'Nem sikerült feltölteni: $name';
+  }
+
+  @override
+  String get taskAttachWait => 'Várd meg, amíg a feltöltés befejeződik.';
+
+  @override
+  String get taskAttachOpenFailed => 'A fájlt nem sikerült megnyitni.';
+
+  @override
+  String get taskAttachDrop => 'Húzd ide a fájlokat';
+
+  @override
+  String get taskAttachDropOr => 'vagy';
+
+  @override
+  String taskAttachPickFailed(String error) {
+    return 'Nem sikerült megnyitni a fájlválasztót: $error';
   }
 }

@@ -16,7 +16,11 @@ class AdaptiveDropdown<T> extends StatelessWidget {
     this.selectedItemBuilder,
     this.decoration = const InputDecoration(),
     this.sheetTitle,
+    this.style,
   });
+
+  /// A kiválasztott érték betűstílusa a mezőben.
+  final TextStyle? style;
 
   final T? value;
   final List<DropdownMenuItem<T>> items;
@@ -40,6 +44,7 @@ class AdaptiveDropdown<T> extends StatelessWidget {
         decoration: decoration,
         items: items,
         selectedItemBuilder: selectedItemBuilder,
+        style: style,
         onChanged: onChanged,
       );
     }
@@ -55,7 +60,9 @@ class AdaptiveDropdown<T> extends StatelessWidget {
           suffixIcon: const Icon(Icons.keyboard_arrow_down_rounded),
         ),
         isEmpty: shown == null,
-        child: shown ?? const SizedBox.shrink(),
+        child: shown == null
+            ? const SizedBox.shrink()
+            : DefaultTextStyle.merge(style: style, child: shown),
       ),
     );
   }

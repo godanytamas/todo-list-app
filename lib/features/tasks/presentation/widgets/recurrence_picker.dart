@@ -56,6 +56,7 @@ class RecurrencePicker extends StatelessWidget {
           key: const Key('recurrenceUnit'),
           value: r?.unit,
           sheetTitle: l10n.taskRecurrence,
+          style: AppTheme.taskFieldStyle(context),
           decoration: const InputDecoration(
             prefixIcon: Icon(Icons.repeat_rounded),
           ),

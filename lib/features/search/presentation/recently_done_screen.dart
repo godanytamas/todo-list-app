@@ -34,15 +34,11 @@ class RecentlyDoneScreen extends ConsumerWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final projects = ref.watch(projectsByIdProvider);
-    final lists = ref.watch(allListsByIdProvider).value ?? const {};
 
     String? contextOf(TodoTask t) {
       final label = t.isQuick
           ? l10n.quickList
-          : [
-              projects[t.projectId]?.name,
-              lists[t.listId]?.name,
-            ].whereType<String>().join(' · ');
+          : projects[t.projectId]?.name ?? '';
       return label.isEmpty ? null : label;
     }
 

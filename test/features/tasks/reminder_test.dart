@@ -20,7 +20,6 @@ void main() {
     final t = TodoTask(
       id: 'x',
       projectId: '',
-      listId: '',
       title: 'a',
       dueDate: DateTime(2026, 12, 1, 10),
       hasDueTime: true,

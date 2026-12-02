@@ -21,6 +21,12 @@ abstract final class AppTheme {
   /// Szöveg- és ikonszín egy chipen: kiválasztva a teli primary háttérhez
   /// illő világos szín (a chip téma a címke színét nem állapot szerint
   /// adja, ezért a kiválasztható chipek ezt használják).
+  /// A feladat adatlapjának fő mezői (cím, részfeladat, ismétlődés, hely):
+  /// 18 px, w500.
+  static TextStyle? taskFieldStyle(BuildContext context) =>
+      Theme.of(context).textTheme.bodyLarge
+          ?.copyWith(fontSize: 18, fontWeight: FontWeight.w500);
+
   /// Kártya (pl. feladat) hover színe: ugyanaz, mint a kitöltött mező
   /// hover állapota, így a kártya nem olvad bele a háttérbe.
   static Color cardHover(BuildContext context) {
@@ -127,7 +133,8 @@ abstract final class AppTheme {
         scrolledUnderElevation: 0,
         centerTitle: false,
         titleTextStyle: textTheme.headlineSmall?.copyWith(
-          fontSize: 24,
+          fontSize: 18,
+          fontWeight: FontWeight.w500,
           color: scheme.onSurface,
         ),
       ),

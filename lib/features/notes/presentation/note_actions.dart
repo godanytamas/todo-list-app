@@ -1,0 +1,145 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/l10n/l10n.dart';
+import '../../../core/router/app_router.dart';
+import '../../../core/widgets/actions_menu.dart';
+import '../../../core/widgets/dialogs.dart';
+import '../application/note_lock_providers.dart';
+import '../application/notes_providers.dart';
+import '../domain/project_note.dart';
+import 'widgets/note_lock_ui.dart';
+
+/// Új jegyzet: címet kér, majd megnyitja a jegyzetet.
+Future<void> createNote(
+  BuildContext context,
+  WidgetRef ref,
+  String projectId,
+) async {
+  final l10n = context.l10n;
+  final title = await showTextInputDialog(
+    context,
+    title: l10n.noteNew,
+    hint: l10n.noteTitleHint,
+    confirmLabel: l10n.commonCreate,
+  );
+  if (title == null || !context.mounted) return;
+  final id = ref
+      .read(notesRepositoryProvider)
+      .create(projectId: projectId, title: title);
+  context.go(AppRoutes.note(projectId, id));
+}
+
+Future<void> renameNote(
+  BuildContext context,
+  WidgetRef ref,
+  ProjectNote note,
+) async {
+  final title = await showTextInputDialog(
+    context,
+    title: context.l10n.noteRenameTitle,
+    initialValue: note.title,
+  );
+  if (title == null) return;
+  unawaited(ref.read(notesRepositoryProvider).rename(note.id, title));
+}
+
+/// Törlés megerősítés után. Igazat ad, ha törölte.
+Future<bool> deleteNote(
+  BuildContext context,
+  WidgetRef ref,
+  ProjectNote note,
+) async {
+  final l10n = context.l10n;
+  final ok = await showConfirmDialog(
+    context,
+    title: l10n.noteDeleteTitle,
+    message: l10n.noteDeleteMessage(note.title),
+    confirmLabel: l10n.commonDelete,
+    cancelLabel: l10n.commonCancel,
+  );
+  if (!ok) return false;
+  unawaited(ref.read(notesRepositoryProvider).delete(note.id));
+  if (note.isLocked) {
+    // A jegyzetkulcs se maradjon meg (eszközön, letétben).
+    unawaited(ref.read(noteKeyStoreProvider).delete(note.id));
+    unawaited(
+      ref
+          .read(noteResetServiceProvider)
+          .escrow(note.id, null)
+          .catchError((Object _) {}),
+    );
+  }
+  return true;
+}
+
+/// A jegyzet „…” menüjének műveletei. Zárolt (nem feloldott) jegyzeten
+/// csak feloldás után lehet átnevezni, törölni és a jelszót módosítani.
+List<MenuAction> noteMenuActions(
+  BuildContext context,
+  WidgetRef ref,
+  ProjectNote note, {
+  VoidCallback? onDeleted,
+}) {
+  final l10n = context.l10n;
+  final unlocked = ref.read(unlockedNotesProvider).contains(note.id);
+  final closed = note.isLocked && !unlocked;
+  return [
+    if (!closed) ...[
+      MenuAction(
+        key: const Key('noteRename'),
+        icon: Icons.edit_outlined,
+        label: l10n.commonRename,
+        onSelected: () => unawaited(renameNote(context, ref, note)),
+      ),
+      MenuAction(
+        key: const Key('noteDelete'),
+        icon: Icons.delete_outline,
+        label: l10n.commonDelete,
+        destructive: true,
+        onSelected: () => unawaited(
+          deleteNote(context, ref, note).then((ok) {
+            if (ok) onDeleted?.call();
+          }),
+        ),
+      ),
+    ],
+    if (!note.isLocked)
+      MenuAction(
+        key: const Key('noteSetPassword'),
+        icon: Icons.lock_outline_rounded,
+        label: l10n.noteSetPassword,
+        onSelected: () => unawaited(setNotePassword(context, ref, note)),
+      )
+    else if (closed)
+      MenuAction(
+        key: const Key('noteOpen'),
+        icon: Icons.lock_open_rounded,
+        label: l10n.noteUnlock,
+        onSelected: () => context.go(AppRoutes.note(note.projectId, note.id)),
+      )
+    else ...[
+      MenuAction(
+        key: const Key('noteChangePassword'),
+        icon: Icons.password_rounded,
+        label: l10n.noteChangePassword,
+        onSelected: () => unawaited(setNotePassword(context, ref, note)),
+      ),
+      MenuAction(
+        key: const Key('noteRemovePassword'),
+        icon: Icons.no_encryption_outlined,
+        label: l10n.noteRemovePassword,
+        onSelected: () => unawaited(removeNotePassword(ref, note)),
+      ),
+      MenuAction(
+        key: const Key('noteLockNow'),
+        icon: Icons.lock_rounded,
+        label: l10n.noteLockNow,
+        onSelected: () => ref.read(noteKeysProvider.notifier).lock(note.id),
+      ),
+    ],
+  ];
+}

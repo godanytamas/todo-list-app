@@ -3,32 +3,39 @@ import 'package:alpha_todo/features/home/application/home_providers.dart';
 import 'package:alpha_todo/features/tasks/domain/reminder.dart';
 import 'package:alpha_todo/features/tasks/domain/todo_task.dart';
 
-TodoTask _t(String id, {DateTime? due, bool urgent = false}) => TodoTask(
+TodoTask _t(
+  String id, {
+  String projectId = 'p',
+  DateTime? due,
+  bool urgent = false,
+}) => TodoTask(
   id: id,
-  projectId: 'p',
-  listId: 'l',
+  projectId: projectId,
   title: id,
   dueDate: due,
+  hasDueTime: due != null,
   isUrgent: urgent,
 );
 
 void main() {
   final now = DateTime(2026, 11, 27, 12);
 
-  test('mai, közelgő és sürgős feladatok szétválogatása', () {
+  test('sürgős, mai, majd projektenként a többi nyitott feladat', () {
     final s = HomeSections.build([
       _t('overdue', due: DateTime(2026, 11, 20)),
       _t('today', due: DateTime(2026, 11, 27, 18)),
       _t('tomorrow', due: DateTime(2026, 11, 28)),
-      _t('in7', due: DateTime(2026, 12, 4, 20)),
-      _t('in8', due: DateTime(2026, 12, 5)),
       _t('nodate'),
+      _t('other', projectId: 'q'),
       _t('crit', urgent: true),
+      _t('quick', projectId: ''),
     ], now);
 
-    expect(s.today.map((t) => t.id), ['overdue', 'today']);
-    expect(s.upcoming.map((t) => t.id), ['tomorrow', 'in7']);
     expect(s.urgent.map((t) => t.id), ['crit']);
+    expect(s.today.map((t) => t.id), ['overdue', 'today']);
+    expect(s.byProject['p']!.map((t) => t.id).toSet(), {'tomorrow', 'nodate'});
+    expect(s.byProject['q']!.map((t) => t.id), ['other']);
+    expect(s.quick.map((t) => t.id), ['quick']);
   });
 
   test('mára eső sürgős feladat csak a sürgősben látszik', () {
@@ -37,53 +44,21 @@ void main() {
     ], now);
     expect(s.today, isEmpty);
     expect(s.urgent, hasLength(1));
+    expect(s.byProject, isEmpty);
   });
 
-  test('elérkezett és lejárt emlékeztetők külön szekcióban', () {
-    TodoTask r(String id, DateTime due, {bool urgent = false}) => TodoTask(
-      id: id,
-      projectId: 'p',
-      listId: 'l',
-      title: id,
-      dueDate: due,
-      hasDueTime: true,
-      isUrgent: urgent,
-      reminder: const Reminder(30),
-    );
+  test('a mai feladat emlékeztetővel is a maiak között van', () {
     final s = HomeSections.build([
-      r('fired', DateTime(2026, 11, 27, 12, 15)),
-      r('past', DateTime(2026, 11, 25, 9)),
-      r('later', DateTime(2026, 11, 27, 18)),
-      r('urgent', DateTime(2026, 11, 27, 12, 10), urgent: true),
+      TodoTask(
+        id: 'fired',
+        projectId: 'p',
+        title: 'fired',
+        dueDate: DateTime(2026, 11, 27, 12, 15),
+        hasDueTime: true,
+        reminder: const Reminder(30),
+      ),
     ], now);
-    expect(s.reminders.map((t) => t.id), ['past', 'fired']);
-    expect(s.today.map((t) => t.id), ['later']);
-    expect(s.urgent.map((t) => t.id), ['urgent']);
-  });
-
-  test('a gyors listában nem ismétlődik, ami fent már látszik', () {
-    TodoTask q(
-      String id, {
-      DateTime? due,
-      bool urgent = false,
-      bool r = false,
-    }) => TodoTask(
-      id: id,
-      projectId: '',
-      listId: '',
-      title: id,
-      dueDate: due,
-      hasDueTime: due != null,
-      isUrgent: urgent,
-      reminder: r ? const Reminder(30) : null,
-    );
-    final s = HomeSections.build([
-      q('plain'),
-      q('urgent', urgent: true),
-      q('today', due: DateTime(2026, 11, 27, 18)),
-      q('reminded', due: DateTime(2026, 11, 27, 12, 15), r: true),
-      q('tomorrow', due: DateTime(2026, 11, 28, 10)),
-    ], now);
-    expect(s.quick.map((t) => t.id).toSet(), {'plain', 'tomorrow'});
+    expect(s.today.map((t) => t.id), ['fired']);
+    expect(s.byProject, isEmpty);
   });
 }

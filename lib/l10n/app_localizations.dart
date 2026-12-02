@@ -236,24 +236,6 @@ abstract class AppLocalizations {
   /// **'Today\'s tasks'**
   String get homeToday;
 
-  /// No description provided for @homeUpcoming.
-  ///
-  /// In en, this message translates to:
-  /// **'Upcoming tasks'**
-  String get homeUpcoming;
-
-  /// No description provided for @homeUpcomingSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'next {days} days'**
-  String homeUpcomingSubtitle(int days);
-
-  /// No description provided for @projectsArchivedFilter.
-  ///
-  /// In en, this message translates to:
-  /// **'Archived'**
-  String get projectsArchivedFilter;
-
   /// No description provided for @projectsEmptyArchived.
   ///
   /// In en, this message translates to:
@@ -277,12 +259,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Archived'**
   String get projectArchivedLabel;
-
-  /// No description provided for @projectOpenTasks.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =0{No open tasks} =1{1 open task} other{{count} open tasks}}'**
-  String projectOpenTasks(int count);
 
   /// No description provided for @projectEditorNew.
   ///
@@ -349,60 +325,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This project is archived. Its tasks are hidden from the home page.'**
   String get projectArchivedBanner;
-
-  /// No description provided for @listsEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'No folders yet'**
-  String get listsEmpty;
-
-  /// No description provided for @listsEmptyMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'Create a folder for your tasks.'**
-  String get listsEmptyMessage;
-
-  /// No description provided for @listNew.
-  ///
-  /// In en, this message translates to:
-  /// **'New folder'**
-  String get listNew;
-
-  /// No description provided for @listNameHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Folder name'**
-  String get listNameHint;
-
-  /// No description provided for @listRenameTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Rename folder'**
-  String get listRenameTitle;
-
-  /// No description provided for @listDeleteTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete folder'**
-  String get listDeleteTitle;
-
-  /// No description provided for @listDeleteMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'The folder “{name}” and all of its tasks will be deleted. This cannot be undone.'**
-  String listDeleteMessage(String name);
-
-  /// No description provided for @listEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'Empty folder'**
-  String get listEmpty;
-
-  /// No description provided for @listEmptyMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'Add a task or a reminder.'**
-  String get listEmptyMessage;
 
   /// No description provided for @listAllDone.
   ///
@@ -959,7 +881,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutDescription.
   ///
   /// In en, this message translates to:
-  /// **'A clean task manager with projects, folders, subtasks and tags, in sync on all your devices.'**
+  /// **'A clean task manager with projects, notes, subtasks and tags, in sync on all your devices.'**
   String get aboutDescription;
 
   /// No description provided for @aboutCopyright.
@@ -986,11 +908,11 @@ abstract class AppLocalizations {
   /// **'Quick list (no project)'**
   String get taskLocationQuick;
 
-  /// No description provided for @projectFolders.
+  /// No description provided for @projectNotes.
   ///
   /// In en, this message translates to:
-  /// **'Folders'**
-  String get projectFolders;
+  /// **'Notes'**
+  String get projectNotes;
 
   /// No description provided for @projectTasks.
   ///
@@ -1111,18 +1033,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{done} of {goal} tasks done today'**
   String dailyGoalSemantics(int done, int goal);
-
-  /// No description provided for @taskLocationNewFolder.
-  ///
-  /// In en, this message translates to:
-  /// **'New folder…'**
-  String get taskLocationNewFolder;
-
-  /// No description provided for @taskLocationNewFolderNamed.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} (new)'**
-  String taskLocationNewFolderNamed(String name);
 
   /// No description provided for @languageTitle.
   ///
@@ -1652,281 +1562,209 @@ abstract class AppLocalizations {
   /// **'Update'**
   String get updateRequiredButton;
 
-  /// No description provided for @folderLocked.
+  /// No description provided for @noteLocked.
   ///
   /// In en, this message translates to:
-  /// **'Locked folder'**
-  String get folderLocked;
+  /// **'Locked note'**
+  String get noteLocked;
 
-  /// No description provided for @folderLockedHint.
+  /// No description provided for @noteLockedHint.
   ///
   /// In en, this message translates to:
-  /// **'Enter the password to see what\'s in this folder.'**
-  String get folderLockedHint;
+  /// **'Enter the password to see what\'s in this note.'**
+  String get noteLockedHint;
 
-  /// No description provided for @folderPassword.
+  /// No description provided for @notePassword.
   ///
   /// In en, this message translates to:
   /// **'Password'**
-  String get folderPassword;
+  String get notePassword;
 
-  /// No description provided for @folderPasswordConfirm.
+  /// No description provided for @notePasswordConfirm.
   ///
   /// In en, this message translates to:
   /// **'Confirm password'**
-  String get folderPasswordConfirm;
+  String get notePasswordConfirm;
 
-  /// No description provided for @folderUnlock.
+  /// No description provided for @noteUnlock.
   ///
   /// In en, this message translates to:
   /// **'Unlock'**
-  String get folderUnlock;
+  String get noteUnlock;
 
-  /// No description provided for @folderWrongPassword.
+  /// No description provided for @noteWrongPassword.
   ///
   /// In en, this message translates to:
   /// **'Wrong password.'**
-  String get folderWrongPassword;
+  String get noteWrongPassword;
 
-  /// No description provided for @folderRememberPassword.
-  ///
-  /// In en, this message translates to:
-  /// **'Save password to this device\'s keychain'**
-  String get folderRememberPassword;
-
-  /// No description provided for @folderForgotPassword.
+  /// No description provided for @noteForgotPassword.
   ///
   /// In en, this message translates to:
   /// **'Forgot password?'**
-  String get folderForgotPassword;
+  String get noteForgotPassword;
 
-  /// No description provided for @folderSetPassword.
+  /// No description provided for @noteSetPassword.
   ///
   /// In en, this message translates to:
   /// **'Set password'**
-  String get folderSetPassword;
+  String get noteSetPassword;
 
-  /// No description provided for @folderChangePassword.
+  /// No description provided for @noteChangePassword.
   ///
   /// In en, this message translates to:
   /// **'Change password'**
-  String get folderChangePassword;
+  String get noteChangePassword;
 
-  /// No description provided for @folderRemovePassword.
+  /// No description provided for @noteRemovePassword.
   ///
   /// In en, this message translates to:
   /// **'Turn off password'**
-  String get folderRemovePassword;
+  String get noteRemovePassword;
 
-  /// No description provided for @folderLockNow.
+  /// No description provided for @noteLockNow.
   ///
   /// In en, this message translates to:
   /// **'Lock now'**
-  String get folderLockNow;
+  String get noteLockNow;
 
-  /// No description provided for @folderPasswordMismatch.
+  /// No description provided for @notePasswordMismatch.
   ///
   /// In en, this message translates to:
   /// **'The passwords don\'t match.'**
-  String get folderPasswordMismatch;
+  String get notePasswordMismatch;
 
-  /// No description provided for @folderPasswordTooShort.
+  /// No description provided for @notePasswordTooShort.
   ///
   /// In en, this message translates to:
   /// **'Use at least 4 characters.'**
-  String get folderPasswordTooShort;
+  String get notePasswordTooShort;
 
-  /// No description provided for @folderResetTitle.
+  /// No description provided for @noteResetTitle.
   ///
   /// In en, this message translates to:
   /// **'Reset password'**
-  String get folderResetTitle;
+  String get noteResetTitle;
 
-  /// No description provided for @folderResetMessage.
+  /// No description provided for @noteResetMessage.
   ///
   /// In en, this message translates to:
-  /// **'We\'ll send a 6-digit code to your account\'s email address. Use it to set a new password for the folder.'**
-  String get folderResetMessage;
+  /// **'We\'ll send a 6-digit code to your account\'s email address. Use it to set a new password for the note.'**
+  String get noteResetMessage;
 
-  /// No description provided for @folderResetSend.
+  /// No description provided for @noteResetSend.
   ///
   /// In en, this message translates to:
   /// **'Send code'**
-  String get folderResetSend;
+  String get noteResetSend;
 
-  /// No description provided for @folderResetSent.
+  /// No description provided for @noteResetSent.
   ///
   /// In en, this message translates to:
   /// **'Code sent to {email}'**
-  String folderResetSent(String email);
+  String noteResetSent(String email);
 
-  /// No description provided for @folderResetCode.
+  /// No description provided for @noteResetCode.
   ///
   /// In en, this message translates to:
   /// **'Code from the email'**
-  String get folderResetCode;
+  String get noteResetCode;
 
-  /// No description provided for @folderResetNewPassword.
+  /// No description provided for @noteResetNewPassword.
   ///
   /// In en, this message translates to:
   /// **'New password'**
-  String get folderResetNewPassword;
+  String get noteResetNewPassword;
 
-  /// No description provided for @folderResetDone.
+  /// No description provided for @noteResetDone.
   ///
   /// In en, this message translates to:
   /// **'New password set.'**
-  String get folderResetDone;
+  String get noteResetDone;
 
-  /// No description provided for @folderResetFailed.
+  /// No description provided for @noteResetFailed.
   ///
   /// In en, this message translates to:
   /// **'Didn\'t work: {error}'**
-  String folderResetFailed(String error);
+  String noteResetFailed(String error);
 
-  /// No description provided for @folderLockedCount.
-  ///
-  /// In en, this message translates to:
-  /// **'Locked'**
-  String get folderLockedCount;
-
-  /// No description provided for @folderPasswordSaved.
+  /// No description provided for @notePasswordSaved.
   ///
   /// In en, this message translates to:
   /// **'Password protection on.'**
-  String get folderPasswordSaved;
+  String get notePasswordSaved;
 
-  /// No description provided for @folderResetWrongCode.
+  /// No description provided for @noteResetWrongCode.
   ///
   /// In en, this message translates to:
   /// **'Wrong code.'**
-  String get folderResetWrongCode;
+  String get noteResetWrongCode;
 
-  /// No description provided for @folderResetExpired.
+  /// No description provided for @noteResetExpired.
   ///
   /// In en, this message translates to:
   /// **'The code has expired. Request a new one.'**
-  String get folderResetExpired;
+  String get noteResetExpired;
 
-  /// No description provided for @folderResetTooMany.
+  /// No description provided for @noteResetTooMany.
   ///
   /// In en, this message translates to:
   /// **'Too many wrong attempts. Request a new code.'**
-  String get folderResetTooMany;
+  String get noteResetTooMany;
 
-  /// No description provided for @folderResetNoEmail.
+  /// No description provided for @noteResetNoEmail.
   ///
   /// In en, this message translates to:
   /// **'Your account has no email address.'**
-  String get folderResetNoEmail;
+  String get noteResetNoEmail;
 
-  /// No description provided for @folderResetMailFailed.
+  /// No description provided for @noteResetMailFailed.
   ///
   /// In en, this message translates to:
   /// **'Couldn\'t send the email. Try again later.'**
-  String get folderResetMailFailed;
+  String get noteResetMailFailed;
 
-  /// No description provided for @folderUnlockBiometric.
+  /// No description provided for @noteUnlockBiometric.
   ///
   /// In en, this message translates to:
   /// **'Unlock with Face ID / Touch ID'**
-  String get folderUnlockBiometric;
+  String get noteUnlockBiometric;
 
-  /// No description provided for @folderBiometricOption.
+  /// No description provided for @noteBiometricOption.
   ///
   /// In en, this message translates to:
   /// **'Unlock with Face ID / Touch ID on this device'**
-  String get folderBiometricOption;
+  String get noteBiometricOption;
 
-  /// No description provided for @folderBiometricReason.
+  /// No description provided for @noteBiometricReason.
   ///
   /// In en, this message translates to:
-  /// **'Unlock the \"{name}\" folder'**
-  String folderBiometricReason(String name);
+  /// **'Unlock the \"{name}\" note'**
+  String noteBiometricReason(String name);
 
-  /// No description provided for @folderEscrowFailed.
+  /// No description provided for @noteEscrowFailed.
   ///
   /// In en, this message translates to:
   /// **'Password protection is on, but the recovery key couldn\'t be stored on the server, so a forgotten password can\'t be reset right now.'**
-  String get folderEscrowFailed;
+  String get noteEscrowFailed;
 
-  /// No description provided for @folderLockedTaskSnack.
-  ///
-  /// In en, this message translates to:
-  /// **'This task is in a locked folder. Unlock the folder first.'**
-  String get folderLockedTaskSnack;
-
-  /// No description provided for @folderSyncOption.
+  /// No description provided for @noteSyncOption.
   ///
   /// In en, this message translates to:
   /// **'Sync with iCloud Keychain'**
-  String get folderSyncOption;
+  String get noteSyncOption;
 
-  /// No description provided for @folderSyncHint.
+  /// No description provided for @noteSyncHint.
   ///
   /// In en, this message translates to:
   /// **'Unlock it on your iPhone, iPad and Mac signed in with the same Apple ID.'**
-  String get folderSyncHint;
+  String get noteSyncHint;
 
   /// No description provided for @homeNotifications.
   ///
   /// In en, this message translates to:
   /// **'New notifications'**
   String get homeNotifications;
-
-  /// No description provided for @listArchive.
-  ///
-  /// In en, this message translates to:
-  /// **'Archive'**
-  String get listArchive;
-
-  /// No description provided for @listRestore.
-  ///
-  /// In en, this message translates to:
-  /// **'Restore'**
-  String get listRestore;
-
-  /// No description provided for @listArchiveTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Archive folder'**
-  String get listArchiveTitle;
-
-  /// No description provided for @listArchiveMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'The folder “{name}” will be hidden, and its tasks won’t appear on the home page or in search. You can restore it any time.'**
-  String listArchiveMessage(String name);
-
-  /// No description provided for @listArchiveOpenTasks.
-  ///
-  /// In en, this message translates to:
-  /// **'Note: this folder still has {count} open tasks!'**
-  String listArchiveOpenTasks(int count);
-
-  /// No description provided for @listArchivedSnack.
-  ///
-  /// In en, this message translates to:
-  /// **'Folder archived'**
-  String get listArchivedSnack;
-
-  /// No description provided for @listRestoredSnack.
-  ///
-  /// In en, this message translates to:
-  /// **'Folder restored'**
-  String get listRestoredSnack;
-
-  /// No description provided for @listArchivedFolders.
-  ///
-  /// In en, this message translates to:
-  /// **'Archived ({count})'**
-  String listArchivedFolders(int count);
-
-  /// No description provided for @listArchivedBanner.
-  ///
-  /// In en, this message translates to:
-  /// **'This folder is archived. Its tasks are hidden from the home page and search.'**
-  String get listArchivedBanner;
 
   /// No description provided for @taskType.
   ///
@@ -2012,11 +1850,11 @@ abstract class AppLocalizations {
   /// **'No tasks'**
   String get boardEmptyColumn;
 
-  /// No description provided for @projectsFolderCount.
+  /// No description provided for @projectsNoteCount.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 folder} other{{count} folders}}'**
-  String projectsFolderCount(int count);
+  /// **'{count, plural, =1{1 note} other{{count} notes}}'**
+  String projectsNoteCount(int count);
 
   /// No description provided for @projectsTaskCount.
   ///
@@ -2042,11 +1880,11 @@ abstract class AppLocalizations {
   /// **'Project'**
   String get projectsColName;
 
-  /// No description provided for @projectsColFolders.
+  /// No description provided for @projectsColNotes.
   ///
   /// In en, this message translates to:
-  /// **'Folders'**
-  String get projectsColFolders;
+  /// **'Notes'**
+  String get projectsColNotes;
 
   /// No description provided for @projectsColTasks.
   ///
@@ -2083,6 +1921,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Note: this project still has {count} open tasks!'**
   String projectArchiveOpenTasks(int count);
+
+  /// No description provided for @noteNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New note'**
+  String get noteNew;
+
+  /// No description provided for @noteTitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Note title'**
+  String get noteTitleHint;
+
+  /// No description provided for @noteRenameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename note'**
+  String get noteRenameTitle;
+
+  /// No description provided for @noteDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete note'**
+  String get noteDeleteTitle;
+
+  /// No description provided for @noteDeleteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The note “{name}” will be deleted. This can’t be undone.'**
+  String noteDeleteMessage(String name);
+
+  /// No description provided for @noteUntitled.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled note'**
+  String get noteUntitled;
+
+  /// No description provided for @noteContentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Start writing…'**
+  String get noteContentHint;
+
+  /// No description provided for @noteSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get noteSaving;
+
+  /// No description provided for @noteSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get noteSaved;
+
+  /// No description provided for @taskAttachments.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachments'**
+  String get taskAttachments;
+
+  /// No description provided for @taskAttach.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse'**
+  String get taskAttach;
+
+  /// No description provided for @taskAttachHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 5 MB per file, 10 files per task.'**
+  String get taskAttachHint;
+
+  /// No description provided for @taskAttachUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading…'**
+  String get taskAttachUploading;
+
+  /// No description provided for @taskAttachTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” is too large (5 MB max).'**
+  String taskAttachTooLarge(String name);
+
+  /// No description provided for @taskAttachLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You can attach up to 10 files.'**
+  String get taskAttachLimit;
+
+  /// No description provided for @taskAttachFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t upload: {name}'**
+  String taskAttachFailed(String name);
+
+  /// No description provided for @taskAttachWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait for the upload to finish.'**
+  String get taskAttachWait;
+
+  /// No description provided for @taskAttachOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open the file.'**
+  String get taskAttachOpenFailed;
+
+  /// No description provided for @taskAttachDrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop files here'**
+  String get taskAttachDrop;
+
+  /// No description provided for @taskAttachDropOr.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get taskAttachDropOr;
+
+  /// No description provided for @taskAttachPickFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open the file picker: {error}'**
+  String taskAttachPickFailed(String error);
 }
 
 class _AppLocalizationsDelegate

@@ -47,28 +47,10 @@
     }
   },
   "homeToday": "Today's tasks",
-  "homeUpcoming": "Upcoming tasks",
-  "homeUpcomingSubtitle": "next {days} days",
-  "@homeUpcomingSubtitle": {
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
-  },
-  "projectsArchivedFilter": "Archived",
   "projectsEmptyArchived": "No archived projects",
   "projectsEmpty": "No projects yet",
   "projectsEmptyMessage": "Create a project and organize your tasks into lists.",
   "projectArchivedLabel": "Archived",
-  "projectOpenTasks": "{count, plural, =0{No open tasks} =1{1 open task} other{{count} open tasks}}",
-  "@projectOpenTasks": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "projectEditorNew": "New project",
   "projectEditorEdit": "Edit project",
   "projectNameHint": "Project name",
@@ -80,22 +62,6 @@
   "projectRestoredSnack": "Project restored",
   "projectNotFound": "Project not found",
   "projectArchivedBanner": "This project is archived. Its tasks are hidden from the home page.",
-  "listsEmpty": "No folders yet",
-  "listsEmptyMessage": "Create a folder for your tasks.",
-  "listNew": "New folder",
-  "listNameHint": "Folder name",
-  "listRenameTitle": "Rename folder",
-  "listDeleteTitle": "Delete folder",
-  "listDeleteMessage": "The folder “{name}” and all of its tasks will be deleted. This cannot be undone.",
-  "@listDeleteMessage": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "listEmpty": "Empty folder",
-  "listEmptyMessage": "Add a task or a reminder.",
   "listAllDone": "All tasks done! 🎉",
   "listCompletedSection": "Completed tasks ({count})",
   "@listCompletedSection": {
@@ -222,7 +188,7 @@
       }
     }
   },
-  "aboutDescription": "A clean task manager with projects, folders, subtasks and tags, in sync on all your devices.",
+  "aboutDescription": "A clean task manager with projects, notes, subtasks and tags, in sync on all your devices.",
   "aboutCopyright": "© {year} Godány Tamás",
   "@aboutCopyright": {
     "placeholders": {
@@ -234,7 +200,7 @@
   "quickList": "Quick list",
   "taskLocation": "Location",
   "taskLocationQuick": "Quick list (no project)",
-  "projectFolders": "Folders",
+  "projectNotes": "Notes",
   "projectTasks": "Tasks",
   "projectTasksEmpty": "No tasks directly in this project yet.",
   "taskHasNotes": "Notes",
@@ -290,15 +256,6 @@
       },
       "goal": {
         "type": "int"
-      }
-    }
-  },
-  "taskLocationNewFolder": "New folder…",
-  "taskLocationNewFolderNamed": "{name} (new)",
-  "@taskLocationNewFolderNamed": {
-    "placeholders": {
-      "name": {
-        "type": "String"
       }
     }
   },
@@ -467,76 +424,61 @@
   "updateRequiredTitle": "Update required",
   "updateRequiredMessage": "An important update is available. Please update to the latest version to keep using the app.",
   "updateRequiredButton": "Update",
-  "folderLocked": "Locked folder",
-  "folderLockedHint": "Enter the password to see what's in this folder.",
-  "folderPassword": "Password",
-  "folderPasswordConfirm": "Confirm password",
-  "folderUnlock": "Unlock",
-  "folderWrongPassword": "Wrong password.",
-  "folderRememberPassword": "Save password to this device's keychain",
-  "folderForgotPassword": "Forgot password?",
-  "folderSetPassword": "Set password",
-  "folderChangePassword": "Change password",
-  "folderRemovePassword": "Turn off password",
-  "folderLockNow": "Lock now",
-  "folderPasswordMismatch": "The passwords don't match.",
-  "folderPasswordTooShort": "Use at least 4 characters.",
-  "folderResetTitle": "Reset password",
-  "folderResetMessage": "We'll send a 6-digit code to your account's email address. Use it to set a new password for the folder.",
-  "folderResetSend": "Send code",
-  "folderResetSent": "Code sent to {email}",
-  "@folderResetSent": {
+  "noteLocked": "Locked note",
+  "noteLockedHint": "Enter the password to see what's in this note.",
+  "notePassword": "Password",
+  "notePasswordConfirm": "Confirm password",
+  "noteUnlock": "Unlock",
+  "noteWrongPassword": "Wrong password.",
+  "noteForgotPassword": "Forgot password?",
+  "noteSetPassword": "Set password",
+  "noteChangePassword": "Change password",
+  "noteRemovePassword": "Turn off password",
+  "noteLockNow": "Lock now",
+  "notePasswordMismatch": "The passwords don't match.",
+  "notePasswordTooShort": "Use at least 4 characters.",
+  "noteResetTitle": "Reset password",
+  "noteResetMessage": "We'll send a 6-digit code to your account's email address. Use it to set a new password for the note.",
+  "noteResetSend": "Send code",
+  "noteResetSent": "Code sent to {email}",
+  "@noteResetSent": {
     "placeholders": {
       "email": {
         "type": "String"
       }
     }
   },
-  "folderResetCode": "Code from the email",
-  "folderResetNewPassword": "New password",
-  "folderResetDone": "New password set.",
-  "folderResetFailed": "Didn't work: {error}",
-  "@folderResetFailed": {
+  "noteResetCode": "Code from the email",
+  "noteResetNewPassword": "New password",
+  "noteResetDone": "New password set.",
+  "noteResetFailed": "Didn't work: {error}",
+  "@noteResetFailed": {
     "placeholders": {
       "error": {
         "type": "String"
       }
     }
   },
-  "folderLockedCount": "Locked",
-  "folderPasswordSaved": "Password protection on.",
-  "folderResetWrongCode": "Wrong code.",
-  "folderResetExpired": "The code has expired. Request a new one.",
-  "folderResetTooMany": "Too many wrong attempts. Request a new code.",
-  "folderResetNoEmail": "Your account has no email address.",
-  "folderResetMailFailed": "Couldn't send the email. Try again later.",
-  "folderUnlockBiometric": "Unlock with Face ID / Touch ID",
-  "folderBiometricOption": "Unlock with Face ID / Touch ID on this device",
-  "folderBiometricReason": "Unlock the \"{name}\" folder",
-  "@folderBiometricReason": {
+  "notePasswordSaved": "Password protection on.",
+  "noteResetWrongCode": "Wrong code.",
+  "noteResetExpired": "The code has expired. Request a new one.",
+  "noteResetTooMany": "Too many wrong attempts. Request a new code.",
+  "noteResetNoEmail": "Your account has no email address.",
+  "noteResetMailFailed": "Couldn't send the email. Try again later.",
+  "noteUnlockBiometric": "Unlock with Face ID / Touch ID",
+  "noteBiometricOption": "Unlock with Face ID / Touch ID on this device",
+  "noteBiometricReason": "Unlock the \"{name}\" note",
+  "@noteBiometricReason": {
     "placeholders": {
       "name": {
         "type": "String"
       }
     }
   },
-  "folderEscrowFailed": "Password protection is on, but the recovery key couldn't be stored on the server, so a forgotten password can't be reset right now.",
-  "folderLockedTaskSnack": "This task is in a locked folder. Unlock the folder first.",
-  "folderSyncOption": "Sync with iCloud Keychain",
-  "folderSyncHint": "Unlock it on your iPhone, iPad and Mac signed in with the same Apple ID.",
+  "noteEscrowFailed": "Password protection is on, but the recovery key couldn't be stored on the server, so a forgotten password can't be reset right now.",
+  "noteSyncOption": "Sync with iCloud Keychain",
+  "noteSyncHint": "Unlock it on your iPhone, iPad and Mac signed in with the same Apple ID.",
   "homeNotifications": "New notifications",
-  "listArchive": "Archive",
-  "listRestore": "Restore",
-  "listArchiveTitle": "Archive folder",
-  "listArchiveMessage": "The folder “{name}” will be hidden, and its tasks won’t appear on the home page or in search. You can restore it any time.",
-  "@listArchiveMessage": {"placeholders": {"name": {"type": "String"}}},
-  "listArchiveOpenTasks": "Note: this folder still has {count} open tasks!",
-  "@listArchiveOpenTasks": {"placeholders": {"count": {"type": "int"}}},
-  "listArchivedSnack": "Folder archived",
-  "listRestoredSnack": "Folder restored",
-  "listArchivedFolders": "Archived ({count})",
-  "@listArchivedFolders": {"placeholders": {"count": {"type": "int"}}},
-  "listArchivedBanner": "This folder is archived. Its tasks are hidden from the home page and search.",
   "taskType": "Type",
   "taskTypeTask": "Task",
   "taskTypeBug": "Bug",
@@ -551,23 +493,114 @@
   "viewList": "List",
   "viewBoard": "Board",
   "boardEmptyColumn": "No tasks",
-  "projectsFolderCount": "{count, plural, =1{1 folder} other{{count} folders}}",
-  "@projectsFolderCount": {"placeholders": {"count": {"type": "int"}}},
+  "projectsNoteCount": "{count, plural, =1{1 note} other{{count} notes}}",
+  "@projectsNoteCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "projectsTaskCount": "{count, plural, =1{1 task} other{{count} tasks}}",
-  "@projectsTaskCount": {"placeholders": {"count": {"type": "int"}}},
+  "@projectsTaskCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "projectsOpenCount": "{count} open",
-  "@projectsOpenCount": {"placeholders": {"count": {"type": "int"}}},
+  "@projectsOpenCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "projectsUpdated": "Updated {date}",
-  "@projectsUpdated": {"placeholders": {"date": {"type": "String"}}},
+  "@projectsUpdated": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "projectsColName": "Project",
-  "projectsColFolders": "Folders",
+  "projectsColNotes": "Notes",
   "projectsColTasks": "Tasks",
   "projectsColUpdated": "Last updated",
   "projectsArchivedSection": "Archived projects ({count})",
-  "@projectsArchivedSection": {"placeholders": {"count": {"type": "int"}}},
+  "@projectsArchivedSection": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "projectArchiveTitle": "Archive project",
   "projectArchiveMessage": "The project “{name}” moves to the bottom of the list, and its tasks won’t appear on the home page or in search. You can restore it any time.",
-  "@projectArchiveMessage": {"placeholders": {"name": {"type": "String"}}},
+  "@projectArchiveMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "projectArchiveOpenTasks": "Note: this project still has {count} open tasks!",
-  "@projectArchiveOpenTasks": {"placeholders": {"count": {"type": "int"}}}
+  "@projectArchiveOpenTasks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@noteDeleteMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noteNew": "New note",
+  "noteTitleHint": "Note title",
+  "noteRenameTitle": "Rename note",
+  "noteDeleteTitle": "Delete note",
+  "noteDeleteMessage": "The note “{name}” will be deleted. This can’t be undone.",
+  "noteUntitled": "Untitled note",
+  "noteContentHint": "Start writing…",
+  "noteSaving": "Saving…",
+  "noteSaved": "Saved",
+  "taskAttachments": "Attachments",
+  "taskAttach": "Browse",
+  "taskAttachHint": "Up to 5 MB per file, 10 files per task.",
+  "taskAttachUploading": "Uploading…",
+  "taskAttachTooLarge": "“{name}” is too large (5 MB max).",
+  "@taskAttachTooLarge": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "taskAttachLimit": "You can attach up to 10 files.",
+  "taskAttachFailed": "Couldn’t upload: {name}",
+  "@taskAttachFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "taskAttachWait": "Wait for the upload to finish.",
+  "taskAttachOpenFailed": "Couldn’t open the file.",
+  "taskAttachDrop": "Drop files here",
+  "taskAttachDropOr": "or",
+  "taskAttachPickFailed": "Couldn’t open the file picker: {error}",
+  "@taskAttachPickFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -19,8 +19,7 @@ import 'core/providers/firebase_providers.dart';
 import 'features/notifications/application/notifications_providers.dart';
 import 'features/notifications/application/push_service.dart';
 import 'core/router/app_router.dart';
-import 'features/projects/application/folder_lock_providers.dart';
-import 'features/projects/presentation/widgets/folder_auto_lock.dart';
+import 'features/notes/presentation/widgets/note_auto_lock.dart';
 import 'features/tasks/application/tasks_providers.dart';
 import 'features/update/presentation/required_update_gate.dart';
 import 'features/tasks/presentation/widgets/task_editor_sheet.dart';
@@ -128,19 +127,7 @@ class _TodoAppState extends ConsumerState<TodoApp> {
         .navigatorKey
         .currentContext;
     if (task == null || ctx == null || !ctx.mounted) return;
-    // Zárolt mappa feladata: a mappa nyílik meg (a feloldó képernyővel).
-    if (ref.read(lockedListIdsProvider).contains(task.listId)) {
-      ref
-          .read(appRouterProvider)
-          .go(AppRoutes.list(task.projectId, task.listId));
-      return;
-    }
-    await showTaskEditor(
-      ctx,
-      projectId: task.projectId,
-      listId: task.listId,
-      initial: task,
-    );
+    await showTaskEditor(ctx, projectId: task.projectId, initial: task);
   }
 
   /// A szerver ezen a nyelven írja az értesítések szövegét.
@@ -191,7 +178,7 @@ class _TodoAppState extends ConsumerState<TodoApp> {
         return fm.Theme(
           data: LegacyMaterialTheme.from(Theme.of(context)),
           // Kritikus frissítésnél az app helyett a frissítés panel.
-          child: FolderAutoLock(
+          child: NoteAutoLock(
             router: router,
             child: RequiredUpdateGate(child: child!),
           ),

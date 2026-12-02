@@ -19,7 +19,7 @@ import 'widgets/project_editor_dialog.dart';
 import 'widgets/project_row.dart';
 import '../../goals/presentation/daily_goal_chip.dart';
 
-/// Projektek: lista a fontosabb adatokkal (mappák, feladatok, utolsó
+/// Projektek: lista a fontosabb adatokkal (jegyzetek, feladatok, utolsó
 /// módosítás); az archiváltak alul, lenyitható szakaszban.
 class ProjectsScreen extends ConsumerStatefulWidget {
   const ProjectsScreen({super.key});
@@ -100,40 +100,30 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
               message: l10n.projectsEmptyMessage,
             );
           }
-          return Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 960),
-              child: ListView(
-                key: const Key('projectList'),
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-                children: [
-                  if (wide && active.isNotEmpty) const ProjectListHeader(),
-                  if (active.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 24),
-                      child: Text(
-                        l10n.projectsEmpty,
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  for (final p in active) row(p),
-                  if (archived.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    _ArchivedToggle(
-                      count: archived.length,
-                      expanded: _showArchived,
-                      onTap: () =>
-                          setState(() => _showArchived = !_showArchived),
-                    ),
-                    if (_showArchived) ...[
-                      const SizedBox(height: 8),
-                      for (final p in archived) row(p),
-                    ],
-                  ],
+          return ListView(
+            key: const Key('projectList'),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+            children: [
+              if (wide && active.isNotEmpty) const ProjectListHeader(),
+              if (active.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 24),
+                  child: Text(l10n.projectsEmpty, textAlign: TextAlign.center),
+                ),
+              for (final p in active) row(p),
+              if (archived.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                _ArchivedToggle(
+                  count: archived.length,
+                  expanded: _showArchived,
+                  onTap: () => setState(() => _showArchived = !_showArchived),
+                ),
+                if (_showArchived) ...[
+                  const SizedBox(height: 8),
+                  for (final p in archived) row(p),
                 ],
-              ),
-            ),
+              ],
+            ],
           );
         },
       ),
