@@ -7,18 +7,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/firebase_providers.dart';
 import '../../../core/router/app_router.dart';
-import '../../../core/widgets/actions_menu.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/breakpoints.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../navigation/presentation/app_shell.dart';
 import '../../sharing/application/sharing_providers.dart';
 import '../../sharing/presentation/widgets/invite_card.dart';
-import '../../sharing/presentation/project_sharing_actions.dart';
 import '../application/project_stats.dart';
 import '../application/projects_providers.dart';
 import '../domain/project.dart';
-import 'widgets/project_archive.dart';
 import 'widgets/project_editor_dialog.dart';
 import 'widgets/project_row.dart';
 import '../../goals/presentation/daily_goal_chip.dart';
@@ -39,47 +36,6 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
     final id = await createProjectFlow(context, ref);
     if (id == null || !mounted) return;
     context.go(AppRoutes.project(id));
-  }
-
-  List<MenuAction> _actions(Project p, {required bool owner}) {
-    final l10n = context.l10n;
-    final settings = MenuAction(
-      key: Key('projectSettings-${p.id}'),
-      icon: Icons.group_outlined,
-      label: l10n.projectSettings,
-      onSelected: () => context.go(AppRoutes.projectSettings(p.id)),
-    );
-    if (!owner) {
-      return [
-        settings,
-        MenuAction(
-          key: Key('projectLeave-${p.id}'),
-          icon: Icons.logout,
-          label: l10n.shareLeave,
-          destructive: true,
-          onSelected: () => unawaited(leaveProjectFlow(context, ref, p)),
-        ),
-      ];
-    }
-    return [
-      settings,
-      if (p.archived)
-        MenuAction(
-          key: Key('projectRestore-${p.id}'),
-          icon: Icons.unarchive_outlined,
-          label: l10n.projectUnarchive,
-          onSelected: () =>
-              unawaited(setProjectArchived(context, ref, p, archived: false)),
-        )
-      else
-        MenuAction(
-          key: Key('projectArchive-${p.id}'),
-          icon: Icons.archive_outlined,
-          label: l10n.projectArchive,
-          onSelected: () =>
-              unawaited(setProjectArchived(context, ref, p, archived: true)),
-        ),
-    ];
   }
 
   @override
@@ -105,7 +61,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
         stats: stats[p.id] ?? const ProjectStats(),
         wide: wide,
         onTap: () => context.go(AppRoutes.project(p.id)),
-        actions: _actions(p, owner: p.isOwner(uid)),
+        onSettings: () => context.go(AppRoutes.projectSettings(p.id)),
       ),
     );
 

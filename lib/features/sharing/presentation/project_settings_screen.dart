@@ -299,7 +299,7 @@ class _LeaveButtonState extends ConsumerState<_LeaveButton> {
     if (_busy) {
       return SizedBox(
         key: const Key('projectLeaveBusy'),
-        height: AppTheme.buttonHeight,
+        height: 40,
         width: 48,
         child: Center(
           child: SizedBox.square(
@@ -312,9 +312,15 @@ class _LeaveButtonState extends ConsumerState<_LeaveButton> {
         ),
       );
     }
-    return OutlinedButton.icon(
+    // Veszélyes művelet: piros, normál méretű gomb (mint az archiválás).
+    return FilledButton.icon(
       key: const Key('projectLeave'),
-      style: OutlinedButton.styleFrom(foregroundColor: scheme.error),
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(64, 40),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        backgroundColor: scheme.error,
+        foregroundColor: scheme.onError,
+      ),
       icon: const Icon(Icons.logout),
       label: Text(context.l10n.shareLeave),
       onPressed: () => unawaited(

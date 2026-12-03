@@ -1,9 +1,9 @@
+import 'package:lucide_icons_flutter/lucide_icons_200.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/date_utils.dart';
-import '../../../../core/widgets/actions_menu.dart';
 import '../../application/project_stats.dart';
 import '../../domain/project.dart';
 import 'project_appearance.dart';
@@ -64,14 +64,16 @@ class ProjectRow extends StatelessWidget {
     required this.stats,
     required this.wide,
     required this.onTap,
-    required this.actions,
+    required this.onSettings,
   });
 
   final Project project;
   final ProjectStats stats;
   final bool wide;
   final VoidCallback onTap;
-  final List<MenuAction> actions;
+
+  /// A fogaskerék: a projekt beállításai.
+  final VoidCallback onSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -122,6 +124,15 @@ class ProjectRow extends StatelessWidget {
       ],
     );
 
+    // Vékony vonalú fogaskerék, mint a projekt fejlécében.
+    final settings = IconButton(
+      key: Key('projectSettings-${project.id}'),
+      tooltip: l10n.projectSettings,
+      color: scheme.primary,
+      icon: const Icon(LucideIcons200.settings),
+      onPressed: onSettings,
+    );
+
     final Widget content;
     if (wide) {
       content = Row(
@@ -141,10 +152,7 @@ class ProjectRow extends StatelessWidget {
             width: _colUpdated,
             child: Text(updated, style: secondary),
           ),
-          SizedBox(
-            width: _colMenu,
-            child: ActionsMenuButton(actions: actions),
-          ),
+          SizedBox(width: _colMenu, child: settings),
         ],
       );
     } else {
@@ -173,7 +181,7 @@ class ProjectRow extends StatelessWidget {
               ],
             ),
           ),
-          ActionsMenuButton(actions: actions),
+          settings,
         ],
       );
     }

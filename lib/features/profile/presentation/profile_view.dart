@@ -4,6 +4,10 @@ import 'package:firebase_kit/firebase_kit.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_theme.dart';
+
+import '../../../core/theme/app_colors.dart';
+
 import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/firebase_providers.dart';
 import '../../../core/widgets/dialogs.dart';
@@ -459,46 +463,74 @@ class _UnverifiedBannerState extends State<_UnverifiedBanner>
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    // A háttér olyan, mint a kiválasztott menüpont (primary). A gomb
+    // világos témában narancs, sötétben a brand kék (a primary háttéren
+    // is látszik).
+    final fg = scheme.onPrimary;
+    final buttonBg = dark ? AppColors.brand : AppColors.accent;
     return Card(
-      color: theme.colorScheme.tertiaryContainer,
+      key: const Key('unverifiedBanner'),
+      color: scheme.primary,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.mark_email_unread_outlined),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    l10n.profileEmailNotVerified,
-                    style: theme.textTheme.titleSmall,
-                  ),
-                ),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.only(left: 36, top: 4),
-              child: Text(l10n.profileEmailNotVerifiedHint),
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: Wrap(
-                spacing: 4,
+        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        child: DefaultTextStyle.merge(
+          style: TextStyle(color: fg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
                 children: [
-                  TextButton(
-                    onPressed: widget.onResend,
-                    child: Text(l10n.profileResend),
-                  ),
-                  FilledButton.tonal(
-                    onPressed: _refresh,
-                    child: Text(l10n.profileEmailVerifiedCheck),
+                  Icon(Icons.mark_email_unread_outlined, color: fg),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      l10n.profileEmailNotVerified,
+                      style: theme.textTheme.titleSmall?.copyWith(color: fg),
+                    ),
                   ),
                 ],
               ),
-            ),
-          ],
+              Padding(
+                padding: const EdgeInsets.only(left: 36, top: 4),
+                child: Text(l10n.profileEmailNotVerifiedHint),
+              ),
+              const SizedBox(height: 12),
+              // Egy sorban, egyforma magasan.
+              Align(
+                alignment: Alignment.centerRight,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: TextButton(
+                        key: const Key('verifyResend'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: fg,
+                          minimumSize: const Size(64, AppTheme.buttonHeight),
+                        ),
+                        onPressed: widget.onResend,
+                        child: Text(l10n.profileResend),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: FilledButton(
+                        key: const Key('verifyCheck'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: buttonBg,
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: _refresh,
+                        child: Text(l10n.profileEmailVerifiedCheck),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

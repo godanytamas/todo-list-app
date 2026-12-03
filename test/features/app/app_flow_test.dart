@@ -2064,11 +2064,10 @@ void main() {
     await tester.pumpAndSettle();
     final row = find.byKey(const Key('projectRow-p1'));
     expect(row, findsOneWidget);
-    await tester.tap(
-      find.descendant(of: row, matching: find.byIcon(Icons.more_vert)),
-    );
+    // A fogaskerék a beállításokra visz, ott állítható vissza.
+    await tester.tap(find.byKey(const Key('projectSettings-p1')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('projectRestore-p1')));
+    await tester.tap(find.byKey(const Key('projectArchiveToggle')));
     await tester.pumpAndSettle();
     expect((await db.doc('projects/p1').get()).data()!['archived'], isFalse);
   });
