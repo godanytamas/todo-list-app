@@ -143,33 +143,21 @@ class _ActivityTile extends ConsumerWidget {
     final title = e.title.isEmpty ? '–' : e.title;
     final detail = e.detail ?? '';
     final state = project.states.where((s) => s.id == detail).firstOrNull;
+    // A feladat adatlapján nem kell a cím: csak a művelet.
     final text = switch (e.action) {
-      ActivityAction.taskCreated => l10n.activityTaskCreated(actor, title),
-      ActivityAction.taskUpdated => l10n.activityTaskUpdated(actor, title),
-      ActivityAction.taskRenamed => l10n.activityTaskRenamed(
-        actor,
-        detail,
-        title,
-      ),
-      ActivityAction.taskCompleted => l10n.activityTaskCompleted(actor, title),
-      ActivityAction.taskClosed => l10n.activityTaskClosed(actor, title),
-      ActivityAction.taskReopened => l10n.activityTaskReopened(actor, title),
-      ActivityAction.taskDeleted => l10n.activityTaskDeleted(actor, title),
-      ActivityAction.taskAssigned => l10n.activityTaskAssigned(
-        actor,
-        title,
-        memberLabel(l10n, project, detail, me: me),
-      ),
-      ActivityAction.taskUnassigned => l10n.activityTaskUnassigned(
-        actor,
-        title,
-      ),
-      ActivityAction.taskStateChanged => l10n.activityTaskStateChanged(
-        actor,
-        title,
+      ActivityAction.taskCreated => l10n.activityDoCreated,
+      ActivityAction.taskUpdated => l10n.activityDoUpdated,
+      ActivityAction.taskRenamed => l10n.activityDoRenamed(detail, title),
+      ActivityAction.taskCompleted => l10n.activityDoCompleted,
+      ActivityAction.taskClosed => l10n.activityDoClosed,
+      ActivityAction.taskReopened => l10n.activityDoReopened,
+      ActivityAction.taskDeleted => l10n.activityDoDeleted,
+      ActivityAction.taskAssigned => l10n.activityDoAssigned,
+      ActivityAction.taskUnassigned => l10n.activityDoUnassigned,
+      ActivityAction.taskStateChanged => l10n.activityDoStateChanged(
         state == null ? '–' : stateLabel(state, l10n),
       ),
-      ActivityAction.taskCommented => l10n.activityTaskCommented(actor, title),
+      ActivityAction.taskCommented => l10n.activityDoCommented,
       ActivityAction.noteCreated => l10n.activityNoteCreated(actor, title),
       ActivityAction.noteRenamed => l10n.activityNoteRenamed(
         actor,
@@ -178,6 +166,23 @@ class _ActivityTile extends ConsumerWidget {
       ),
       ActivityAction.noteDeleted => l10n.activityNoteDeleted(actor, title),
     };
+    final isNote = e.noteId != null && e.taskId == null;
+    // Kiemelt jelvény a szereplőnek (pl. „Te”) és a felelősnek.
+    Widget badge(String label, String uid) => Container(
+      key: Key('activityBadge-${e.id}-$uid'),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: scheme.primary.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: theme.textTheme.labelMedium?.copyWith(
+          color: scheme.primary,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
     final at = e.createdAt;
     final when = at == null
         ? ''
@@ -208,7 +213,17 @@ class _ActivityTile extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(text, style: theme.textTheme.bodyMedium),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (!isNote) badge(actor, e.actorId),
+                    Text(text, style: theme.textTheme.bodyMedium),
+                    if (e.action == ActivityAction.taskAssigned)
+                      badge(memberLabel(l10n, project, detail, me: me), detail),
+                  ],
+                ),
                 if (when.isNotEmpty) ...[
                   const SizedBox(height: 2),
                   Text(

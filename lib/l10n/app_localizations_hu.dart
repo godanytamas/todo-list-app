@@ -1423,6 +1423,43 @@ class AppLocalizationsHu extends AppLocalizations {
   String get commentPinned => 'Kitűzve';
 
   @override
+  String get activityDoCreated => 'létrehozta a feladatot';
+
+  @override
+  String get activityDoUpdated => 'módosította a feladatot';
+
+  @override
+  String activityDoRenamed(String old, String title) {
+    return 'átnevezte: „$old” → „$title”';
+  }
+
+  @override
+  String get activityDoCompleted => 'elvégezte';
+
+  @override
+  String get activityDoClosed => 'lezárta (nem releváns)';
+
+  @override
+  String get activityDoReopened => 'újranyitotta';
+
+  @override
+  String get activityDoDeleted => 'törölte';
+
+  @override
+  String get activityDoAssigned => 'kiosztotta neki:';
+
+  @override
+  String get activityDoUnassigned => 'levette a felelőst';
+
+  @override
+  String activityDoStateChanged(String state) {
+    return 'áthelyezte ide: $state';
+  }
+
+  @override
+  String get activityDoCommented => 'megjegyzést írt';
+
+  @override
   String activityTaskCompleted(String actor, String title) {
     return '$actor elvégezte: „$title”';
   }

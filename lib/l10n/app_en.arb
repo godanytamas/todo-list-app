@@ -837,6 +837,34 @@
   "commentPin": "Pin",
   "commentUnpin": "Unpin",
   "commentPinned": "Pinned",
+  "activityDoCreated": "created this task",
+  "activityDoUpdated": "updated the task",
+  "activityDoRenamed": "renamed it from \"{old}\" to \"{title}\"",
+  "@activityDoRenamed": {
+    "placeholders": {
+      "old": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "activityDoCompleted": "completed it",
+  "activityDoClosed": "closed it as not relevant",
+  "activityDoReopened": "reopened it",
+  "activityDoDeleted": "deleted it",
+  "activityDoAssigned": "assigned it to",
+  "activityDoUnassigned": "removed the assignee",
+  "activityDoStateChanged": "moved it to {state}",
+  "@activityDoStateChanged": {
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "activityDoCommented": "added a comment",
   "activityTaskCompleted": "{actor} completed \"{title}\"",
   "@activityTaskCompleted": {
     "placeholders": {

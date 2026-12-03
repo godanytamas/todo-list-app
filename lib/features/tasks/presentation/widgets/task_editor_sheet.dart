@@ -754,13 +754,20 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
         onOpen: (a) => unawaited(_openAttachment(a)),
         onRemove: _removeAttachment,
       ),
-      // Megjegyzések (csak meglévő projekt feladaton).
-      if (widget.task.projectId.isNotEmpty &&
-          _projectId == widget.task.projectId) ...[
-        // Megjegyzések és tevékenységek: a fejlécben lehet váltani.
-        _Discussion(task: widget.task),
-      ],
     ];
+    // Megjegyzések és tevékenységek (csak projekt feladaton); lezárt
+    // feladatnál is írható.
+    final discussion =
+        widget.task.projectId.isNotEmpty && _projectId == widget.task.projectId
+        ? _Discussion(task: widget.task)
+        : null;
+    // Kész vagy lezárt feladat csak újranyitás után módosítható.
+    Widget lockable(Widget child) => _isDone
+        ? AbsorbPointer(
+            key: const Key('taskLocked'),
+            child: Opacity(opacity: 0.55, child: child),
+          )
+        : child;
     final deleteButton = Align(
       alignment: AlignmentDirectional.centerStart,
       child: TextButton.icon(
@@ -866,7 +873,8 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
           onChanged: (v) =>
               setState(() => _assigneeId = (v == null || v.isEmpty) ? null : v),
         ),
-        if (me != null && _assigneeId != me)
+        if (me != null && _assigneeId != me) ...[
+          const SizedBox(height: 6),
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: TextButton(
@@ -879,6 +887,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
               child: Text(l10n.taskAssignToMe),
             ),
           ),
+        ],
       ],
       _Section(title: l10n.taskDue),
       Wrap(
@@ -1047,7 +1056,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
               onComplete: () => _setDone(true),
               onClose: () => _setDone(true, closed: true),
               onReopen: () => _setDone(false),
-              trailing: twoColumns
+              trailing: twoColumns && !_isDone
                   ? FilledButton(
                       key: const Key('taskSave'),
                       style: FilledButton.styleFrom(
@@ -1095,20 +1104,41 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                                     child: Column(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.stretch,
-                                      children: main,
+                                      children: [
+                                        lockable(
+                                          Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.stretch,
+                                            children: main,
+                                          ),
+                                        ),
+                                        ?discussion,
+                                      ],
                                     ),
                                   ),
                                   const SizedBox(width: 32),
                                   // Tulajdonságok oldalsávja.
-                                  SizedBox(width: 340, child: sidePanel),
+                                  SizedBox(
+                                    width: 340,
+                                    child: lockable(sidePanel),
+                                  ),
                                 ],
                               )
                             else ...[
-                              ...main.take(3),
-                              ...side,
-                              ...main.skip(3),
-                              const SizedBox(height: 24),
-                              deleteButton,
+                              lockable(
+                                Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    ...main.take(3),
+                                    ...side,
+                                    ...main.skip(3),
+                                    const SizedBox(height: 24),
+                                    deleteButton,
+                                  ],
+                                ),
+                              ),
+                              ?discussion,
                             ],
                           ],
                         ),
@@ -1116,7 +1146,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                     ),
                   ),
                 ),
-                if (!twoColumns)
+                if (!twoColumns && !_isDone)
                   SafeArea(
                     top: false,
                     child: Padding(

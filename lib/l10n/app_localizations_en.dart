@@ -1464,6 +1464,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commentPinned => 'Pinned';
 
   @override
+  String get activityDoCreated => 'created this task';
+
+  @override
+  String get activityDoUpdated => 'updated the task';
+
+  @override
+  String activityDoRenamed(String old, String title) {
+    return 'renamed it from \"$old\" to \"$title\"';
+  }
+
+  @override
+  String get activityDoCompleted => 'completed it';
+
+  @override
+  String get activityDoClosed => 'closed it as not relevant';
+
+  @override
+  String get activityDoReopened => 'reopened it';
+
+  @override
+  String get activityDoDeleted => 'deleted it';
+
+  @override
+  String get activityDoAssigned => 'assigned it to';
+
+  @override
+  String get activityDoUnassigned => 'removed the assignee';
+
+  @override
+  String activityDoStateChanged(String state) {
+    return 'moved it to $state';
+  }
+
+  @override
+  String get activityDoCommented => 'added a comment';
+
+  @override
   String activityTaskCompleted(String actor, String title) {
     return '$actor completed \"$title\"';
   }

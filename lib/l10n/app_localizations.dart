@@ -2576,6 +2576,72 @@ abstract class AppLocalizations {
   /// **'Pinned'**
   String get commentPinned;
 
+  /// No description provided for @activityDoCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'created this task'**
+  String get activityDoCreated;
+
+  /// No description provided for @activityDoUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'updated the task'**
+  String get activityDoUpdated;
+
+  /// No description provided for @activityDoRenamed.
+  ///
+  /// In en, this message translates to:
+  /// **'renamed it from \"{old}\" to \"{title}\"'**
+  String activityDoRenamed(String old, String title);
+
+  /// No description provided for @activityDoCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'completed it'**
+  String get activityDoCompleted;
+
+  /// No description provided for @activityDoClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'closed it as not relevant'**
+  String get activityDoClosed;
+
+  /// No description provided for @activityDoReopened.
+  ///
+  /// In en, this message translates to:
+  /// **'reopened it'**
+  String get activityDoReopened;
+
+  /// No description provided for @activityDoDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'deleted it'**
+  String get activityDoDeleted;
+
+  /// No description provided for @activityDoAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'assigned it to'**
+  String get activityDoAssigned;
+
+  /// No description provided for @activityDoUnassigned.
+  ///
+  /// In en, this message translates to:
+  /// **'removed the assignee'**
+  String get activityDoUnassigned;
+
+  /// No description provided for @activityDoStateChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'moved it to {state}'**
+  String activityDoStateChanged(String state);
+
+  /// No description provided for @activityDoCommented.
+  ///
+  /// In en, this message translates to:
+  /// **'added a comment'**
+  String get activityDoCommented;
+
   /// No description provided for @activityTaskCompleted.
   ///
   /// In en, this message translates to:
