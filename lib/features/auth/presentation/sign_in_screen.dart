@@ -10,7 +10,10 @@ import '../application/validators.dart';
 import 'widgets/auth_layout.dart';
 
 class SignInScreen extends ConsumerStatefulWidget {
-  const SignInScreen({super.key});
+  const SignInScreen({super.key, this.initialEmail});
+
+  /// Előre kitöltött e-mail cím (pl. meghívó linkjéről érkezve).
+  final String? initialEmail;
 
   @override
   ConsumerState<SignInScreen> createState() => _SignInScreenState();
@@ -18,7 +21,7 @@ class SignInScreen extends ConsumerStatefulWidget {
 
 class _SignInScreenState extends ConsumerState<SignInScreen> {
   final _form = GlobalKey<FormState>();
-  final _email = TextEditingController();
+  late final _email = TextEditingController(text: widget.initialEmail ?? '');
   final _password = TextEditingController();
   bool _busy = false;
   String? _error;

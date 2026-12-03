@@ -15,6 +15,9 @@ import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/search/presentation/recently_done_screen.dart';
 import '../../features/search/presentation/tags_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
+import '../../features/sharing/application/sharing_providers.dart';
+import '../../features/sharing/presentation/invite_screen.dart';
+import '../../features/sharing/presentation/project_settings_screen.dart';
 import '../../features/tasks/presentation/task_link_screen.dart';
 import '../providers/firebase_providers.dart';
 import '../widgets/breakpoints.dart';
@@ -44,6 +47,10 @@ abstract final class AppRoutes {
   ).toString().replaceFirst(RegExp(r'\?$'), '');
 
   static String project(String id) => '/project/$id';
+  static String projectSettings(String id) => '/project/$id/settings';
+
+  /// Meghívó linkje (bejelentkezés nélkül is megnyitható).
+  static String invite(String id) => '/invite/$id';
   static String note(String projectId, String noteId) =>
       '/project/$projectId/note/$noteId';
 
@@ -73,17 +80,33 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return loc == AppRoutes.splash ? null : AppRoutes.splash;
       }
       final signedIn = auth.value != null;
+      // A meghívó oldala bejelentkezve és anélkül is elérhető.
+      if (loc.startsWith('/invite/')) return null;
       final isPublic = AppRoutes._public.contains(loc);
       if (!signedIn) return isPublic ? null : AppRoutes.signIn;
-      if (isPublic || loc == AppRoutes.splash) return AppRoutes.home;
+      if (isPublic || loc == AppRoutes.splash) {
+        // A meghívó linkjéről indult bejelentkezés után oda térünk vissza.
+        final invite = ref.read(pendingInviteProvider);
+        return invite == null ? AppRoutes.home : AppRoutes.invite(invite);
+      }
       return null;
     },
     routes: [
       GoRoute(path: AppRoutes.splash, builder: (_, _) => const SplashScreen()),
-      GoRoute(path: AppRoutes.signIn, builder: (_, _) => const SignInScreen()),
+      GoRoute(
+        path: AppRoutes.signIn,
+        builder: (_, state) =>
+            SignInScreen(initialEmail: state.uri.queryParameters['email']),
+      ),
       GoRoute(
         path: AppRoutes.register,
-        builder: (_, _) => const RegisterScreen(),
+        builder: (_, state) =>
+            RegisterScreen(initialEmail: state.uri.queryParameters['email']),
+      ),
+      GoRoute(
+        path: '/invite/:inviteId',
+        builder: (_, state) =>
+            InviteScreen(inviteId: state.pathParameters['inviteId']!),
       ),
       GoRoute(
         path: AppRoutes.forgotPassword,
@@ -151,6 +174,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               child: NoteScreen(
                 projectId: state.pathParameters['projectId']!,
                 noteId: state.pathParameters['noteId']!,
+              ),
+            ),
+          ),
+          // A projekt beállításai (közreműködők, meghívók).
+          GoRoute(
+            path: '/project/:projectId/settings',
+            pageBuilder: (_, state) => NoTransitionPage(
+              key: state.pageKey,
+              child: ProjectSettingsScreen(
+                projectId: state.pathParameters['projectId']!,
               ),
             ),
           ),

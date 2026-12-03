@@ -54,4 +54,25 @@ abstract final class AppColors {
     0xFF8B5E3C, // barna
     0xFF64748B, // pala
   ];
+
+  /// A közös szerkesztésben a többi szerkesztő kurzorának és jelvényének
+  /// színei (a felhasználó azonosítójából választva).
+  static const collaboratorPalette = <int>[
+    0xFFE76F51, // korall
+    0xFF2A9D8F, // türkiz
+    0xFF8E5BD8, // lila
+    0xFFE9A23B, // borostyán
+    0xFF3A86FF, // kék
+    0xFFD6336C, // málna
+    0xFF5C9E31, // zöld
+    0xFF6D6875, // szürkéslila
+  ];
+
+  static Color collaborator(String uid) {
+    var h = 0;
+    for (final c in uid.codeUnits) {
+      h = (h * 31 + c) & 0x7fffffff;
+    }
+    return Color(collaboratorPalette[h % collaboratorPalette.length]);
+  }
 }

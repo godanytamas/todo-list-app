@@ -7,9 +7,11 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/count_badge.dart';
 import '../../notifications/application/notifications_providers.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/providers/firebase_providers.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/app_logo.dart';
 import '../../projects/application/projects_providers.dart';
+import '../../projects/domain/project.dart';
 import '../../search/application/search_providers.dart';
 import '../../search/presentation/tag_cloud.dart';
 import '../../projects/presentation/widgets/project_appearance.dart';
@@ -29,9 +31,13 @@ class AppSidebar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final projects = (ref.watch(projectsProvider).value ?? const [])
+    final uid = ref.watch(currentUidProvider);
+    final all = (ref.watch(projectsProvider).value ?? const [])
         .where((p) => !p.archived)
         .toList();
+    // Saját projektek, alattuk külön a velem megosztottak.
+    final projects = all.where((p) => p.isOwner(uid)).toList();
+    final shared = all.where((p) => !p.isOwner(uid)).toList();
     final counts = ref.watch(openCountsProvider);
     final tags = ref.watch(tagUsageProvider);
     final unread = ref.watch(unreadNotificationsProvider);
@@ -40,6 +46,22 @@ class AppSidebar extends ConsumerWidget {
       onNavigated?.call();
       context.go(path);
     }
+
+    Widget projectItem(Project p) => _NavItem(
+      leading: ProjectAvatar(
+        colorValue: p.colorValue,
+        iconKey: p.iconKey,
+        size: 26,
+      ),
+      label: p.name,
+      trailing: (counts[p.id] ?? 0) > 0
+          ? CountBadge(key: Key('navBadge-${p.id}'), count: counts[p.id]!)
+          : null,
+      selected:
+          location == AppRoutes.project(p.id) ||
+          location.startsWith('${AppRoutes.project(p.id)}/'),
+      onTap: () => go(AppRoutes.project(p.id)),
+    );
 
     Future<void> newProject() async {
       onNavigated?.call();
@@ -139,25 +161,20 @@ class AppSidebar extends ConsumerWidget {
                     ),
                   ),
                 ),
-              for (final p in projects)
-                _NavItem(
-                  leading: ProjectAvatar(
-                    colorValue: p.colorValue,
-                    iconKey: p.iconKey,
-                    size: 26,
+              for (final p in projects) projectItem(p),
+              if (shared.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Padding(
+                  key: const Key('sidebarSharedSection'),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: _SectionHeader(
+                    label: l10n.shareSharedWithMe,
+                    selected: false,
+                    onTap: () => go(AppRoutes.projects),
                   ),
-                  label: p.name,
-                  trailing: (counts[p.id] ?? 0) > 0
-                      ? CountBadge(
-                          key: Key('navBadge-${p.id}'),
-                          count: counts[p.id]!,
-                        )
-                      : null,
-                  selected:
-                      location == AppRoutes.project(p.id) ||
-                      location.startsWith('${AppRoutes.project(p.id)}/'),
-                  onTap: () => go(AppRoutes.project(p.id)),
                 ),
+                for (final p in shared) projectItem(p),
+              ],
               // Címkefelhő: a 10 leggyakoribb címke.
               if (tags.isNotEmpty) ...[
                 const SizedBox(height: 16),

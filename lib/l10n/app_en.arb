@@ -567,6 +567,11 @@
   "noteDeleteTitle": "Delete note",
   "noteDeleteMessage": "The note “{name}” will be deleted. This can’t be undone.",
   "noteUntitled": "Untitled note",
+  "noteLiveEditing": "Also editing: {names}",
+  "@noteLiveEditing": {"placeholders": {"names": {"type": "String"}}},
+  "noteEditLockedBy": "{name} is editing this note. It is read-only until they finish; their saved changes appear here too.",
+  "@noteEditLockedBy": {"placeholders": {"name": {"type": "String"}}},
+  "noteLiveOffline": "No live connection, so co-editing is off right now. Your changes are saved as usual.",
   "noteContentHint": "Start writing…",
   "noteSaving": "Saving…",
   "noteSaved": "Saved",
@@ -602,5 +607,131 @@
         "type": "String"
       }
     }
-  }
+  },
+  "notifKindInvite": "Project invitation",
+  "notifFilterInvite": "Invitations",
+  "projectSettings": "Settings",
+  "shareCollaborators": "Collaborators",
+  "shareOwnerHint": "Invite people by email. They can edit the project's tasks and notes once they accept.",
+  "shareMemberHint": "This project was shared with you. Only the owner can invite or remove collaborators.",
+  "shareInviteHint": "Email address",
+  "shareInvite": "Invite",
+  "shareInviteSent": "Invitation sent to {email}.",
+  "@shareInviteSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "shareInviteSentNoMail": "Invitation created for {email}, but the email couldn't be sent. Try resending it later.",
+  "@shareInviteSentNoMail": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "shareInvitePending": "Invitation pending",
+  "shareInviteResend": "Resend invitation",
+  "shareInviteRevoke": "Revoke invitation",
+  "shareInviteRevoked": "Invitation to {email} revoked.",
+  "@shareInviteRevoked": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "shareOwner": "Owner",
+  "shareYou": "you",
+  "shareUnknownMember": "Collaborator",
+  "shareRemove": "Remove",
+  "shareRemoveTitle": "Remove collaborator",
+  "shareRemoveMessage": "{name} will no longer see the \"{project}\" project.",
+  "@shareRemoveMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "project": {
+        "type": "String"
+      }
+    }
+  },
+  "shareLeave": "Leave project",
+  "shareLeaveTitle": "Leave project",
+  "shareLeaveMessage": "You will no longer see the \"{project}\" project. The owner can invite you again.",
+  "@shareLeaveMessage": {
+    "placeholders": {
+      "project": {
+        "type": "String"
+      }
+    }
+  },
+  "shareLeft": "You left \"{project}\".",
+  "@shareLeft": {
+    "placeholders": {
+      "project": {
+        "type": "String"
+      }
+    }
+  },
+  "shareSharedWithMe": "Shared with me",
+  "shareMyProjects": "My projects",
+  "shareInvitesSection": "Invitations",
+  "shareSharedProject": "Shared project",
+  "shareInvitedBy": "Invited by {name}",
+  "@shareInvitedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shareErrorAlreadyMember": "They are already a collaborator.",
+  "shareErrorWrongEmail": "This invitation was sent to a different email address.",
+  "shareErrorGeneric": "Something went wrong. Please try again.",
+  "inviteTitle": "Project invitation",
+  "inviteSomeone": "Someone",
+  "inviteMessage": "{name} invited you to collaborate on the \"{project}\" project.",
+  "@inviteMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "project": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteRecipient": "Sent to {email}",
+  "@inviteRecipient": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteSignInHint": "Sign in with this email address to accept the invitation.",
+  "inviteRegisterHint": "To accept the invitation, create an account with this email address.",
+  "inviteAccept": "Accept",
+  "inviteDecline": "Decline",
+  "inviteBackToApp": "Back to the app",
+  "inviteNotFound": "This invitation doesn't exist or has been deleted.",
+  "inviteNoLongerValid": "This invitation is no longer valid.",
+  "inviteAlreadyAccepted": "This invitation has already been accepted.",
+  "inviteOpenProject": "Open project",
+  "inviteWrongAccount": "This invitation was sent to {email}, but you're signed in as {current}. Sign in with the invited address to accept it.",
+  "@inviteWrongAccount": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      },
+      "current": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteSwitchAccount": "Sign in with another account"
 }

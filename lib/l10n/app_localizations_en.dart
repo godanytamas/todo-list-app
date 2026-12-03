@@ -1103,6 +1103,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noteUntitled => 'Untitled note';
 
   @override
+  String noteLiveEditing(String names) {
+    return 'Also editing: $names';
+  }
+
+  @override
+  String noteEditLockedBy(String name) {
+    return '$name is editing this note. It is read-only until they finish; their saved changes appear here too.';
+  }
+
+  @override
+  String get noteLiveOffline =>
+      'No live connection, so co-editing is off right now. Your changes are saved as usual.';
+
+  @override
   String get noteContentHint => 'Start writing…';
 
   @override
@@ -1152,4 +1166,172 @@ class AppLocalizationsEn extends AppLocalizations {
   String taskAttachPickFailed(String error) {
     return 'Couldn’t open the file picker: $error';
   }
+
+  @override
+  String get notifKindInvite => 'Project invitation';
+
+  @override
+  String get notifFilterInvite => 'Invitations';
+
+  @override
+  String get projectSettings => 'Settings';
+
+  @override
+  String get shareCollaborators => 'Collaborators';
+
+  @override
+  String get shareOwnerHint =>
+      'Invite people by email. They can edit the project\'s tasks and notes once they accept.';
+
+  @override
+  String get shareMemberHint =>
+      'This project was shared with you. Only the owner can invite or remove collaborators.';
+
+  @override
+  String get shareInviteHint => 'Email address';
+
+  @override
+  String get shareInvite => 'Invite';
+
+  @override
+  String shareInviteSent(String email) {
+    return 'Invitation sent to $email.';
+  }
+
+  @override
+  String shareInviteSentNoMail(String email) {
+    return 'Invitation created for $email, but the email couldn\'t be sent. Try resending it later.';
+  }
+
+  @override
+  String get shareInvitePending => 'Invitation pending';
+
+  @override
+  String get shareInviteResend => 'Resend invitation';
+
+  @override
+  String get shareInviteRevoke => 'Revoke invitation';
+
+  @override
+  String shareInviteRevoked(String email) {
+    return 'Invitation to $email revoked.';
+  }
+
+  @override
+  String get shareOwner => 'Owner';
+
+  @override
+  String get shareYou => 'you';
+
+  @override
+  String get shareUnknownMember => 'Collaborator';
+
+  @override
+  String get shareRemove => 'Remove';
+
+  @override
+  String get shareRemoveTitle => 'Remove collaborator';
+
+  @override
+  String shareRemoveMessage(String name, String project) {
+    return '$name will no longer see the \"$project\" project.';
+  }
+
+  @override
+  String get shareLeave => 'Leave project';
+
+  @override
+  String get shareLeaveTitle => 'Leave project';
+
+  @override
+  String shareLeaveMessage(String project) {
+    return 'You will no longer see the \"$project\" project. The owner can invite you again.';
+  }
+
+  @override
+  String shareLeft(String project) {
+    return 'You left \"$project\".';
+  }
+
+  @override
+  String get shareSharedWithMe => 'Shared with me';
+
+  @override
+  String get shareMyProjects => 'My projects';
+
+  @override
+  String get shareInvitesSection => 'Invitations';
+
+  @override
+  String get shareSharedProject => 'Shared project';
+
+  @override
+  String shareInvitedBy(String name) {
+    return 'Invited by $name';
+  }
+
+  @override
+  String get shareErrorAlreadyMember => 'They are already a collaborator.';
+
+  @override
+  String get shareErrorWrongEmail =>
+      'This invitation was sent to a different email address.';
+
+  @override
+  String get shareErrorGeneric => 'Something went wrong. Please try again.';
+
+  @override
+  String get inviteTitle => 'Project invitation';
+
+  @override
+  String get inviteSomeone => 'Someone';
+
+  @override
+  String inviteMessage(String name, String project) {
+    return '$name invited you to collaborate on the \"$project\" project.';
+  }
+
+  @override
+  String inviteRecipient(String email) {
+    return 'Sent to $email';
+  }
+
+  @override
+  String get inviteSignInHint =>
+      'Sign in with this email address to accept the invitation.';
+
+  @override
+  String get inviteRegisterHint =>
+      'To accept the invitation, create an account with this email address.';
+
+  @override
+  String get inviteAccept => 'Accept';
+
+  @override
+  String get inviteDecline => 'Decline';
+
+  @override
+  String get inviteBackToApp => 'Back to the app';
+
+  @override
+  String get inviteNotFound =>
+      'This invitation doesn\'t exist or has been deleted.';
+
+  @override
+  String get inviteNoLongerValid => 'This invitation is no longer valid.';
+
+  @override
+  String get inviteAlreadyAccepted =>
+      'This invitation has already been accepted.';
+
+  @override
+  String get inviteOpenProject => 'Open project';
+
+  @override
+  String inviteWrongAccount(String email, String current) {
+    return 'This invitation was sent to $email, but you\'re signed in as $current. Sign in with the invited address to accept it.';
+  }
+
+  @override
+  String get inviteSwitchAccount => 'Sign in with another account';
 }

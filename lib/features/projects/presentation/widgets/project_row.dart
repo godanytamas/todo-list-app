@@ -102,13 +102,24 @@ class ProjectRow extends StatelessWidget {
         size: 20,
       ),
     );
-    final name = Text(
-      project.name,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: theme.textTheme.titleSmall?.copyWith(
-        color: muted ? scheme.onSurfaceVariant : null,
-      ),
+    final name = Row(
+      children: [
+        Flexible(
+          child: Text(
+            project.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: muted ? scheme.onSurfaceVariant : null,
+            ),
+          ),
+        ),
+        // Megosztott projekt jelölése.
+        if (project.isShared) ...[
+          const SizedBox(width: 6),
+          SharedProjectMark(key: Key('projectShared-${project.id}')),
+        ],
+      ],
     );
 
     final Widget content;
@@ -181,4 +192,21 @@ class ProjectRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Megosztott projekt jele (a nevek mellett).
+class SharedProjectMark extends StatelessWidget {
+  const SharedProjectMark({super.key, this.size = 16});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: context.l10n.shareSharedProject,
+    child: Icon(
+      Icons.group_outlined,
+      size: size,
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    ),
+  );
 }

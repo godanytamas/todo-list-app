@@ -1958,6 +1958,24 @@ abstract class AppLocalizations {
   /// **'Untitled note'**
   String get noteUntitled;
 
+  /// No description provided for @noteLiveEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Also editing: {names}'**
+  String noteLiveEditing(String names);
+
+  /// No description provided for @noteEditLockedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is editing this note. It is read-only until they finish; their saved changes appear here too.'**
+  String noteEditLockedBy(String name);
+
+  /// No description provided for @noteLiveOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No live connection, so co-editing is off right now. Your changes are saved as usual.'**
+  String get noteLiveOffline;
+
   /// No description provided for @noteContentHint.
   ///
   /// In en, this message translates to:
@@ -2047,6 +2065,288 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn’t open the file picker: {error}'**
   String taskAttachPickFailed(String error);
+
+  /// No description provided for @notifKindInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Project invitation'**
+  String get notifKindInvite;
+
+  /// No description provided for @notifFilterInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Invitations'**
+  String get notifFilterInvite;
+
+  /// No description provided for @projectSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get projectSettings;
+
+  /// No description provided for @shareCollaborators.
+  ///
+  /// In en, this message translates to:
+  /// **'Collaborators'**
+  String get shareCollaborators;
+
+  /// No description provided for @shareOwnerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite people by email. They can edit the project\'s tasks and notes once they accept.'**
+  String get shareOwnerHint;
+
+  /// No description provided for @shareMemberHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This project was shared with you. Only the owner can invite or remove collaborators.'**
+  String get shareMemberHint;
+
+  /// No description provided for @shareInviteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Email address'**
+  String get shareInviteHint;
+
+  /// No description provided for @shareInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite'**
+  String get shareInvite;
+
+  /// No description provided for @shareInviteSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Invitation sent to {email}.'**
+  String shareInviteSent(String email);
+
+  /// No description provided for @shareInviteSentNoMail.
+  ///
+  /// In en, this message translates to:
+  /// **'Invitation created for {email}, but the email couldn\'t be sent. Try resending it later.'**
+  String shareInviteSentNoMail(String email);
+
+  /// No description provided for @shareInvitePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Invitation pending'**
+  String get shareInvitePending;
+
+  /// No description provided for @shareInviteResend.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend invitation'**
+  String get shareInviteResend;
+
+  /// No description provided for @shareInviteRevoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke invitation'**
+  String get shareInviteRevoke;
+
+  /// No description provided for @shareInviteRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'Invitation to {email} revoked.'**
+  String shareInviteRevoked(String email);
+
+  /// No description provided for @shareOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get shareOwner;
+
+  /// No description provided for @shareYou.
+  ///
+  /// In en, this message translates to:
+  /// **'you'**
+  String get shareYou;
+
+  /// No description provided for @shareUnknownMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Collaborator'**
+  String get shareUnknownMember;
+
+  /// No description provided for @shareRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get shareRemove;
+
+  /// No description provided for @shareRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove collaborator'**
+  String get shareRemoveTitle;
+
+  /// No description provided for @shareRemoveMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will no longer see the \"{project}\" project.'**
+  String shareRemoveMessage(String name, String project);
+
+  /// No description provided for @shareLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave project'**
+  String get shareLeave;
+
+  /// No description provided for @shareLeaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave project'**
+  String get shareLeaveTitle;
+
+  /// No description provided for @shareLeaveMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You will no longer see the \"{project}\" project. The owner can invite you again.'**
+  String shareLeaveMessage(String project);
+
+  /// No description provided for @shareLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'You left \"{project}\".'**
+  String shareLeft(String project);
+
+  /// No description provided for @shareSharedWithMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared with me'**
+  String get shareSharedWithMe;
+
+  /// No description provided for @shareMyProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'My projects'**
+  String get shareMyProjects;
+
+  /// No description provided for @shareInvitesSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Invitations'**
+  String get shareInvitesSection;
+
+  /// No description provided for @shareSharedProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared project'**
+  String get shareSharedProject;
+
+  /// No description provided for @shareInvitedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Invited by {name}'**
+  String shareInvitedBy(String name);
+
+  /// No description provided for @shareErrorAlreadyMember.
+  ///
+  /// In en, this message translates to:
+  /// **'They are already a collaborator.'**
+  String get shareErrorAlreadyMember;
+
+  /// No description provided for @shareErrorWrongEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'This invitation was sent to a different email address.'**
+  String get shareErrorWrongEmail;
+
+  /// No description provided for @shareErrorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get shareErrorGeneric;
+
+  /// No description provided for @inviteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Project invitation'**
+  String get inviteTitle;
+
+  /// No description provided for @inviteSomeone.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone'**
+  String get inviteSomeone;
+
+  /// No description provided for @inviteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} invited you to collaborate on the \"{project}\" project.'**
+  String inviteMessage(String name, String project);
+
+  /// No description provided for @inviteRecipient.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to {email}'**
+  String inviteRecipient(String email);
+
+  /// No description provided for @inviteSignInHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with this email address to accept the invitation.'**
+  String get inviteSignInHint;
+
+  /// No description provided for @inviteRegisterHint.
+  ///
+  /// In en, this message translates to:
+  /// **'To accept the invitation, create an account with this email address.'**
+  String get inviteRegisterHint;
+
+  /// No description provided for @inviteAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get inviteAccept;
+
+  /// No description provided for @inviteDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get inviteDecline;
+
+  /// No description provided for @inviteBackToApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the app'**
+  String get inviteBackToApp;
+
+  /// No description provided for @inviteNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This invitation doesn\'t exist or has been deleted.'**
+  String get inviteNotFound;
+
+  /// No description provided for @inviteNoLongerValid.
+  ///
+  /// In en, this message translates to:
+  /// **'This invitation is no longer valid.'**
+  String get inviteNoLongerValid;
+
+  /// No description provided for @inviteAlreadyAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'This invitation has already been accepted.'**
+  String get inviteAlreadyAccepted;
+
+  /// No description provided for @inviteOpenProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Open project'**
+  String get inviteOpenProject;
+
+  /// No description provided for @inviteWrongAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'This invitation was sent to {email}, but you\'re signed in as {current}. Sign in with the invited address to accept it.'**
+  String inviteWrongAccount(String email, String current);
+
+  /// No description provided for @inviteSwitchAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with another account'**
+  String get inviteSwitchAccount;
 }
 
 class _AppLocalizationsDelegate

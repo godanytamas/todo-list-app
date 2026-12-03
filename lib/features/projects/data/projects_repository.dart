@@ -6,19 +6,31 @@ import '../../../core/theme/app_colors.dart';
 import '../domain/project.dart';
 import '../domain/project_state.dart';
 
-/// Projektek tárolása: `users/{uid}/projects`.
+/// Projektek tárolása: a közös `projects` kollekcióban, a tagok listájával
+/// (`members`). Mindenki azokat látja, amelyeknek tagja.
 class ProjectsRepository {
   ProjectsRepository(UserScopedStore store)
-    : _col = store.collection<Project>(
+    : _uid = store.uid,
+      _col = store.rootCollection<Project>(
         'projects',
         fromFirestore: _from,
         toFirestore: _to,
       );
 
+  final String _uid;
   final TypedCollection<Project> _col;
 
-  Stream<List<Project>> watchAll() =>
-      _col.watchAll(query: (q) => q.orderBy('createdAt'));
+  /// A saját és a velem megosztott projektek, létrehozás szerint.
+  Stream<List<Project>> watchAll() => _col
+      .watchAll(query: (q) => q.where('members', arrayContains: _uid))
+      .map(
+        (list) => [...list]
+          ..sort((a, b) {
+            final x = a.createdAt, y = b.createdAt;
+            if (x == null || y == null) return x == null ? 1 : -1;
+            return x.compareTo(y);
+          }),
+      );
 
   Stream<Project?> watch(String id) => _col.watch(id);
 
@@ -33,7 +45,14 @@ class ProjectsRepository {
     unawaited(
       _col.set(
         id,
-        Project(id: id, name: name, colorValue: colorValue, iconKey: iconKey),
+        Project(
+          id: id,
+          name: name,
+          colorValue: colorValue,
+          iconKey: iconKey,
+          ownerId: _uid,
+          members: [_uid],
+        ),
       ),
     );
     return id;
@@ -69,6 +88,19 @@ class ProjectsRepository {
     createdAt: FirestoreConverters.toDateTime(d['createdAt']),
     updatedAt: FirestoreConverters.toDateTime(d['updatedAt']),
     states: ProjectStates.parse(d['states']),
+    ownerId: d['ownerId'] as String? ?? '',
+    members: FirestoreConverters.toStringList(d['members']),
+    memberInfo: {
+      for (final e
+          in (d['memberInfo'] as Map?)?.entries ??
+              const <MapEntry<Object?, Object?>>[])
+        if (e.key is String && e.value is Map)
+          e.key as String: ProjectMember(
+            uid: e.key as String,
+            name: (e.value as Map)['name'] as String? ?? '',
+            email: (e.value as Map)['email'] as String? ?? '',
+          ),
+    },
   );
 
   static Map<String, dynamic> _to(Project p) => {
@@ -76,6 +108,8 @@ class ProjectsRepository {
     'colorValue': p.colorValue,
     'iconKey': p.iconKey,
     'archived': p.archived,
+    'ownerId': p.ownerId,
+    'members': p.members,
     'createdAt': FirestoreConverters.serverTimestamp,
     'updatedAt': FirestoreConverters.serverTimestamp,
   };

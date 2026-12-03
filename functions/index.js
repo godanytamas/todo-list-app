@@ -13,7 +13,7 @@
  * szerkesztése után) nem küldjük ki, csak kiküldöttnek jelöljük.
  */
 const { onSchedule } = require("firebase-functions/v2/scheduler");
-const { onDocumentCreated } = require("firebase-functions/v2/firestore");
+const { onDocumentCreated, onDocumentWritten } = require("firebase-functions/v2/firestore");
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const crypto = require("crypto");
 const { defineSecret } = require("firebase-functions/params");
@@ -37,9 +37,12 @@ function kms() {
   return kmsClient;
 }
 
-/** A KMS-sel lezárt kulcs a felhasználóhoz és a jegyzethez kötve (AAD). */
-function kmsAad(uid, noteId) {
-  return Buffer.from(`alpha-plus:${uid}:${noteId}`);
+/**
+ * A KMS-sel lezárt kulcs a jegyzethez kötve (AAD). A jegyzet a projekt
+ * minden tagjáé, ezért nem kötjük felhasználóhoz.
+ */
+function kmsAad(noteId) {
+  return Buffer.from(`alpha-plus:note:${noteId}`);
 }
 
 /**
@@ -118,7 +121,7 @@ exports.sendDueReminders = onSchedule(
   async () => {
     const now = admin.firestore.Timestamp.now();
     const due = await db
-      .collectionGroup("tasks")
+      .collection("tasks")
       .where("reminderSent", "==", false)
       .where("remindAt", "<=", now)
       .limit(200)
@@ -127,8 +130,8 @@ exports.sendDueReminders = onSchedule(
 
     for (const doc of due.docs) {
       const task = doc.data();
-      const userRef = doc.ref.parent.parent; // users/{uid}
-      if (!userRef) continue;
+      // A feladat minden résztvevője (megosztott projektben a tagok).
+      const uids = Array.isArray(task.access) ? task.access : [];
       const remindAtMs = task.remindAt.toMillis();
       const late = now.toMillis() - remindAtMs > MAX_LATENESS_MS;
       // Tranzakcióban jelöljük kiküldöttnek, és megjegyezzük, melyik
@@ -145,20 +148,23 @@ exports.sendDueReminders = onSchedule(
       });
       if (!claimed || late || task.isDone) continue;
 
-      const profile = (await userRef.get()).data() || {};
-      const { title, body } = texts(profile.locale, task);
-      await userRef.collection("notifications").add({
-        title,
-        body,
-        taskId: doc.id,
-        // Ismétlődő feladatnál visszatérő, egyébként ütemezett emlékeztető.
-        kind: task.recurrence ? "recurring" : "scheduled",
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        read: false,
-      });
+      for (const uid of uids) {
+        const userRef = db.doc(`users/${uid}`);
+        const profile = (await userRef.get()).data() || {};
+        const { title, body } = texts(profile.locale, task);
+        await userRef.collection("notifications").add({
+          title,
+          body,
+          taskId: doc.id,
+          // Ismétlődő feladatnál visszatérő, egyébként ütemezett emlékeztető.
+          kind: task.recurrence ? "recurring" : "scheduled",
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          read: false,
+        });
 
-      const res = await pushToUser(userRef, { title, body, data: { taskId: doc.id } });
-      logger.info(`Emlékeztető kiküldve: ${userRef.id}/${doc.id}`, res);
+        const res = await pushToUser(userRef, { title, body, data: { taskId: doc.id } });
+        logger.info(`Emlékeztető kiküldve: ${uid}/${doc.id}`, res);
+      }
     }
   },
 );
@@ -226,13 +232,21 @@ function maskEmail(email) {
   return `${name.slice(0, 2)}${"*".repeat(Math.max(1, name.length - 2))}@${domain}`;
 }
 
-async function lockedNote(uid, noteId) {
+/** A jegyzet, ha a hívó hozzáfér (a projekt tagja). */
+async function memberNote(uid, noteId) {
   if (typeof noteId !== "string" || !noteId || noteId.includes("/")) {
     throw new HttpsError("invalid-argument", "noteId");
   }
-  const ref = db.doc(`users/${uid}/notes/${noteId}`);
+  const ref = db.doc(`notes/${noteId}`);
   const snap = await ref.get();
-  if (!snap.exists || !snap.get("lock")) {
+  const access = snap.exists ? snap.get("access") || [] : [];
+  if (!access.includes(uid)) throw new HttpsError("not-found", "note");
+  return { ref, snap };
+}
+
+async function lockedNote(uid, noteId) {
+  const { ref, snap } = await memberNote(uid, noteId);
+  if (!snap.get("lock")) {
     throw new HttpsError("failed-precondition", "not-locked");
   }
   return { ref, snap };
@@ -297,12 +311,12 @@ exports.confirmNoteReset = onCall({ region: "europe-west1" }, async (req) => {
   if (!ok) throw new HttpsError("permission-denied", "wrong-code");
 
   // A letétbe helyezett jegyzetkulcs visszafejtése.
-  const escrow = await db.doc(`noteKeys/${uid}_${noteId}`).get();
+  const escrow = await db.doc(`noteKeys/${noteId}`).get();
   if (!escrow.exists) return { key: null };
   const [res] = await kms().decrypt({
     name: kmsKeyName(),
     ciphertext: Buffer.from(escrow.get("wrapped"), "base64"),
-    additionalAuthenticatedData: kmsAad(uid, noteId),
+    additionalAuthenticatedData: kmsAad(noteId),
   });
   logger.info(`Jegyzetkulcs visszaadva visszaállításhoz: ${uid}/${noteId}`);
   return { key: Buffer.from(res.plaintext).toString("base64") };
@@ -316,27 +330,440 @@ exports.escrowNoteKey = onCall({ region: "europe-west1" }, async (req) => {
   const uid = req.auth && req.auth.uid;
   if (!uid) throw new HttpsError("unauthenticated", "sign-in");
   const data = req.data || {};
-  const noteId = data.noteId;
-  if (typeof noteId !== "string" || !noteId || noteId.includes("/")) {
-    throw new HttpsError("invalid-argument", "noteId");
-  }
-  const ref = db.doc(`noteKeys/${uid}_${noteId}`);
+  const { snap: note } = await memberNote(uid, data.noteId);
+  const noteId = note.id;
+  const ref = db.doc(`noteKeys/${noteId}`);
   if (data.key == null) {
     await ref.delete();
     return { ok: true };
   }
   const key = Buffer.from(String(data.key), "base64");
   if (key.length !== 32) throw new HttpsError("invalid-argument", "key");
-  const note = await db.doc(`users/${uid}/notes/${noteId}`).get();
-  if (!note.exists) throw new HttpsError("not-found", "note");
   const [res] = await kms().encrypt({
     name: kmsKeyName(),
     plaintext: key,
-    additionalAuthenticatedData: kmsAad(uid, noteId),
+    additionalAuthenticatedData: kmsAad(noteId),
   });
   await ref.set({
     wrapped: Buffer.from(res.ciphertext).toString("base64"),
     updatedAt: admin.firestore.FieldValue.serverTimestamp(),
   });
+  return { ok: true };
+});
+
+// ---------------------------------------------------------------------------
+// Projektek megosztása.
+//
+// A projekt tagjai a `projects/{id}.members` listában vannak (a nevük és
+// e-mail címük a `memberInfo` térképben). A projekt feladatainak és
+// jegyzeteinek `access` mezője ennek a másolata, ezt itt tartjuk karban.
+// Meghívó: `invites/{id}` (projectId, projectName, email, ownerId,
+// invitedBy, invitedByName, status: pending | accepted | declined | revoked).
+// A meghívó linkje: <APP_URL>/invite/<id>.
+// ---------------------------------------------------------------------------
+
+function appUrl() {
+  const project = process.env.GCLOUD_PROJECT || process.env.GOOGLE_CLOUD_PROJECT;
+  return (process.env.APP_URL || `https://${project}.web.app`).replace(/\/$/, "");
+}
+
+function requireUid(req) {
+  const uid = req.auth && req.auth.uid;
+  if (!uid) throw new HttpsError("unauthenticated", "sign-in");
+  return uid;
+}
+
+function cleanId(value, name) {
+  if (typeof value !== "string" || !value || value.includes("/")) {
+    throw new HttpsError("invalid-argument", name);
+  }
+  return value;
+}
+
+function normalizeEmail(value) {
+  const email = String(value || "").trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+    throw new HttpsError("invalid-argument", "email");
+  }
+  return email;
+}
+
+/** A felhasználó megjelenített neve és e-mail címe. */
+async function memberInfoOf(uid) {
+  const [profileSnap, user] = await Promise.all([
+    db.doc(`users/${uid}`).get(),
+    admin.auth().getUser(uid).catch(() => null),
+  ]);
+  const p = profileSnap.data() || {};
+  const hu = (p.locale || "hu").startsWith("hu");
+  const parts = hu ? [p.lastName, p.firstName] : [p.firstName, p.lastName];
+  const name = parts.filter((x) => x && String(x).trim()).join(" ") ||
+    (user && user.displayName) || "";
+  return { name, email: ((user && user.email) || "").toLowerCase(), locale: p.locale || null };
+}
+
+async function userByEmail(email) {
+  try {
+    return await admin.auth().getUserByEmail(email);
+  } catch (e) {
+    if (e.code === "auth/user-not-found") return null;
+    throw e;
+  }
+}
+
+/** A projekt feladatainak és jegyzeteinek `access` mezője = a tagok. */
+async function syncAccess(projectId, members) {
+  for (const name of ["tasks", "notes"]) {
+    const snap = await db.collection(name).where("projectId", "==", projectId).get();
+    for (let i = 0; i < snap.docs.length; i += 400) {
+      const batch = db.batch();
+      for (const d of snap.docs.slice(i, i + 400)) batch.update(d.ref, { access: members });
+      await batch.commit();
+    }
+  }
+}
+
+/** A meghívóhoz tartozó értesítés(ek) törlése a meghívottnál. */
+async function deleteInviteNotifications(uid, inviteId) {
+  if (!uid) return;
+  const snap = await db.collection(`users/${uid}/notifications`)
+    .where("inviteId", "==", inviteId).get();
+  await Promise.all(snap.docs.map((d) => d.ref.delete()));
+}
+
+/** Értesítés (listába és push) egy felhasználónak. */
+async function notify(uid, { title, body, kind, inviteId = null, projectId = null }) {
+  const userRef = db.doc(`users/${uid}`);
+  await userRef.collection("notifications").add({
+    title,
+    body,
+    taskId: null,
+    kind,
+    inviteId,
+    projectId,
+    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    read: false,
+  });
+  const data = { kind };
+  if (inviteId) data.inviteId = inviteId;
+  if (projectId) data.projectId = projectId;
+  await pushToUser(userRef, { title, body, data }).catch((e) =>
+    logger.warn("Push hiba", { error: `${e.message}` }));
+}
+
+async function ownedProject(uid, projectId) {
+  const ref = db.doc(`projects/${cleanId(projectId, "projectId")}`);
+  const snap = await ref.get();
+  if (!snap.exists) throw new HttpsError("not-found", "project");
+  if (snap.get("ownerId") !== uid) throw new HttpsError("permission-denied", "not-owner");
+  return { ref, snap };
+}
+
+function inviteMail({ hu, inviter, project, link, registered }) {
+  const subject = hu
+    ? `${inviter} meghívott az Alpha Plus „${project}” projektjébe`
+    : `${inviter} invited you to the "${project}" project in Alpha Plus`;
+  const action = registered
+    ? (hu
+      ? "A meghívót az alkalmazásban, az értesítéseid között vagy az alábbi linken fogadhatod el:"
+      : "You can accept the invitation in the app under notifications, or with this link:")
+    : (hu
+      ? "A meghívó elfogadásához regisztrálj ezzel az e-mail címmel az alábbi linken:"
+      : "To accept the invitation, sign up with this email address using this link:");
+  const text = hu
+    ? `Szia!\n\n${inviter} meghívott, hogy dolgozz vele együtt a(z) „${project}” projekten.\n\n${action}\n${link}\n\nHa nem számítottál erre a levélre, hagyd figyelmen kívül.`
+    : `Hi!\n\n${inviter} invited you to collaborate on the "${project}" project.\n\n${action}\n${link}\n\nIf you weren't expecting this email, you can ignore it.`;
+  return { subject, text };
+}
+
+/**
+ * Meghívás e-mail címmel. Ha már van ilyen felhasználó, az appban is kap
+ * értesítést. Ugyanarra a címre újra meghívva a függő meghívót küldi újra.
+ */
+exports.inviteToProject = onCall({ region: "europe-west1", secrets: [SMTP_URI] }, async (req) => {
+  const uid = requireUid(req);
+  const data = req.data || {};
+  const email = normalizeEmail(data.email);
+  const { ref: projectRef, snap: project } = await ownedProject(uid, data.projectId);
+  const projectId = project.id;
+  const members = project.get("members") || [];
+
+  const existing = await userByEmail(email);
+  if (existing && members.includes(existing.uid)) {
+    throw new HttpsError("already-exists", "already-member");
+  }
+
+  const inviter = await memberInfoOf(uid);
+  // A tulajdonos adatai is legyenek a tagok között.
+  await projectRef.update({
+    [`memberInfo.${uid}`]: { name: inviter.name, email: inviter.email },
+  });
+
+  const pending = await db.collection("invites")
+    .where("projectId", "==", projectId)
+    .where("email", "==", email)
+    .where("status", "==", "pending")
+    .limit(1).get();
+  let inviteRef;
+  if (pending.empty) {
+    inviteRef = db.collection("invites").doc(crypto.randomBytes(16).toString("hex"));
+    await inviteRef.set({
+      projectId,
+      projectName: project.get("name") || "",
+      email,
+      ownerId: uid,
+      invitedBy: uid,
+      invitedByName: inviter.name || inviter.email,
+      status: "pending",
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+  } else {
+    inviteRef = pending.docs[0].ref;
+    await inviteRef.update({
+      projectName: project.get("name") || "",
+      resentAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+  }
+
+  const inviterName = inviter.name || inviter.email;
+  const projectName = project.get("name") || "";
+  let locale = inviter.locale;
+  if (existing) {
+    const invitee = await memberInfoOf(existing.uid);
+    locale = invitee.locale || locale;
+    const hu = (locale || "hu").startsWith("hu");
+    await deleteInviteNotifications(existing.uid, inviteRef.id);
+    await notify(existing.uid, {
+      title: hu ? "Projekt meghívó" : "Project invitation",
+      body: hu
+        ? `${inviterName} meghívott a(z) „${projectName}” projektbe.`
+        : `${inviterName} invited you to the "${projectName}" project.`,
+      kind: "invite",
+      inviteId: inviteRef.id,
+      projectId,
+    });
+  }
+
+  const hu = (locale || "hu").startsWith("hu");
+  const { subject, text } = inviteMail({
+    hu,
+    inviter: inviterName,
+    project: projectName,
+    link: `${appUrl()}/invite/${inviteRef.id}`,
+    registered: !!existing,
+  });
+  try {
+    await sendMail({ to: email, subject, text });
+  } catch (e) {
+    logger.error("Meghívó e-mail küldési hiba", { error: `${e.message}` });
+    return { inviteId: inviteRef.id, registered: !!existing, mailed: false };
+  }
+  logger.info(`Meghívó kiküldve: ${projectId}/${inviteRef.id}`);
+  return { inviteId: inviteRef.id, registered: !!existing, mailed: true };
+});
+
+/**
+ * A meghívó adatai a meghívó linkjéhez (bejelentkezés nélkül is): kitől,
+ * melyik projektbe, melyik címre szól, és van-e már ilyen felhasználó.
+ */
+exports.getInvite = onCall({ region: "europe-west1" }, async (req) => {
+  const inviteId = cleanId((req.data || {}).inviteId, "inviteId");
+  const snap = await db.doc(`invites/${inviteId}`).get();
+  if (!snap.exists) throw new HttpsError("not-found", "invite");
+  const d = snap.data();
+  const registered = !!(await userByEmail(d.email));
+  return {
+    inviteId,
+    projectId: d.projectId,
+    projectName: d.projectName || "",
+    invitedByName: d.invitedByName || "",
+    email: d.email,
+    status: d.status,
+    registered,
+  };
+});
+
+/** A meghívó elfogadása vagy elutasítása (a meghívott e-mail címével). */
+exports.respondToInvite = onCall({ region: "europe-west1" }, async (req) => {
+  const uid = requireUid(req);
+  const data = req.data || {};
+  const accept = data.accept === true;
+  const inviteRef = db.doc(`invites/${cleanId(data.inviteId, "inviteId")}`);
+  const myEmail = String(req.auth.token.email || "").toLowerCase();
+  const me = await memberInfoOf(uid);
+
+  const result = await db.runTransaction(async (tx) => {
+    const invite = await tx.get(inviteRef);
+    if (!invite.exists) throw new HttpsError("not-found", "invite");
+    const d = invite.data();
+    if (d.email !== myEmail) throw new HttpsError("permission-denied", "wrong-email");
+    if (d.status !== "pending") throw new HttpsError("failed-precondition", d.status);
+    const projectRef = db.doc(`projects/${d.projectId}`);
+    const project = await tx.get(projectRef);
+    if (!project.exists) {
+      tx.update(inviteRef, { status: "revoked" });
+      throw new HttpsError("not-found", "project");
+    }
+    tx.update(inviteRef, {
+      status: accept ? "accepted" : "declined",
+      respondedBy: uid,
+      respondedAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+    if (!accept) return { project, members: null, invite: d };
+    const members = [...new Set([...(project.get("members") || []), uid])];
+    tx.update(projectRef, {
+      members,
+      [`memberInfo.${uid}`]: { name: me.name, email: me.email || myEmail },
+    });
+    return { project, members, invite: d };
+  });
+
+  await deleteInviteNotifications(uid, inviteRef.id);
+  const { project, members, invite } = result;
+  if (members) await syncAccess(project.id, members);
+
+  // A meghívó értesítést kap a válaszról.
+  const owner = await memberInfoOf(invite.invitedBy);
+  const hu = (owner.locale || "hu").startsWith("hu");
+  const who = me.name || myEmail;
+  const name = project.get("name") || "";
+  await notify(invite.invitedBy, {
+    title: hu ? "Projekt meghívó" : "Project invitation",
+    body: accept
+      ? (hu ? `${who} elfogadta a meghívást a(z) „${name}” projektbe.`
+        : `${who} accepted your invitation to "${name}".`)
+      : (hu ? `${who} elutasította a meghívást a(z) „${name}” projektbe.`
+        : `${who} declined your invitation to "${name}".`),
+    kind: "system",
+    projectId: project.id,
+  });
+  return { projectId: accept ? project.id : null };
+});
+
+/** Tag eltávolítása a projektből (a tulajdonos, vagy kilépéskor saját maga). */
+async function removeFromProject(projectId, uid) {
+  const ref = db.doc(`projects/${cleanId(projectId, "projectId")}`);
+  const members = await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new HttpsError("not-found", "project");
+    if (snap.get("ownerId") === uid) throw new HttpsError("failed-precondition", "owner");
+    const next = (snap.get("members") || []).filter((m) => m !== uid);
+    tx.update(ref, {
+      members: next,
+      [`memberInfo.${uid}`]: admin.firestore.FieldValue.delete(),
+    });
+    return next;
+  });
+  await syncAccess(ref.id, members);
+}
+
+/** Kilépés egy velem megosztott projektből. */
+exports.leaveProject = onCall({ region: "europe-west1" }, async (req) => {
+  const uid = requireUid(req);
+  const projectId = cleanId((req.data || {}).projectId, "projectId");
+  const snap = await db.doc(`projects/${projectId}`).get();
+  if (!snap.exists || !(snap.get("members") || []).includes(uid)) {
+    throw new HttpsError("not-found", "project");
+  }
+  await removeFromProject(projectId, uid);
+  return { ok: true };
+});
+
+/** Közreműködő eltávolítása (csak a tulajdonos). */
+exports.removeMember = onCall({ region: "europe-west1" }, async (req) => {
+  const uid = requireUid(req);
+  const data = req.data || {};
+  const { snap } = await ownedProject(uid, data.projectId);
+  const member = cleanId(data.uid, "uid");
+  if (!(snap.get("members") || []).includes(member)) {
+    throw new HttpsError("not-found", "member");
+  }
+  await removeFromProject(snap.id, member);
+  return { ok: true };
+});
+
+/** Függő meghívó visszavonása (csak a tulajdonos). */
+exports.revokeInvite = onCall({ region: "europe-west1" }, async (req) => {
+  const uid = requireUid(req);
+  const ref = db.doc(`invites/${cleanId((req.data || {}).inviteId, "inviteId")}`);
+  const snap = await ref.get();
+  if (!snap.exists || snap.get("ownerId") !== uid) throw new HttpsError("not-found", "invite");
+  if (snap.get("status") !== "pending") return { ok: true };
+  await ref.update({ status: "revoked" });
+  const invitee = await userByEmail(snap.get("email"));
+  if (invitee) await deleteInviteNotifications(invitee.uid, ref.id);
+  return { ok: true };
+});
+
+// ---------------------------------------------------------------------------
+// Jegyzetek valós idejű közös szerkesztése (Realtime Database)
+//
+// A szerkesztés élő csatornája a Realtime Database `live/{noteId}` ága
+// (napló, checkpoint, jelenlét, szerkesztési zár). A biztonsági szabályok a
+// `noteAccess/{noteId}/{uid}` alapján engednek hozzáférést; ezt csak ezek a
+// függvények írják, a Firestore jegyzet `access` mezőjéből (ami a projekt
+// tagjainak másolata). A Firestore marad az igazság forrása.
+// ---------------------------------------------------------------------------
+
+/** A Realtime Database példány (europe-west1, felülírható: LIVE_DATABASE_URL). */
+function liveDb() {
+  let url = process.env.LIVE_DATABASE_URL;
+  if (!url) {
+    try {
+      url = JSON.parse(process.env.FIREBASE_CONFIG || "{}").databaseURL;
+    } catch (_) {
+      url = undefined;
+    }
+  }
+  if (!url) {
+    const project = process.env.GCLOUD_PROJECT || process.env.GOOGLE_CLOUD_PROJECT;
+    url = `https://${project}-default-rtdb.europe-west1.firebasedatabase.app`;
+  }
+  return admin.database(admin.app(), url);
+}
+
+function accessMap(access) {
+  const map = {};
+  for (const uid of Array.isArray(access) ? access : []) {
+    if (typeof uid === "string" && uid && !/[.#$\[\]/]/.test(uid)) map[uid] = true;
+  }
+  return map;
+}
+
+/**
+ * A jegyzet hozzáférési listájának tükrözése a Realtime Database-be
+ * (létrehozáskor és tagváltozáskor), törléskor az élő adatok törlése.
+ */
+exports.syncNoteLiveAccess = onDocumentWritten(
+  { document: "notes/{noteId}", region: "europe-west1" },
+  async (event) => {
+    const noteId = event.params.noteId;
+    const before = event.data && event.data.before.exists ? event.data.before.data() : null;
+    const after = event.data && event.data.after.exists ? event.data.after.data() : null;
+    const rtdb = liveDb();
+    if (!after) {
+      await rtdb.ref().update({ [`noteAccess/${noteId}`]: null, [`live/${noteId}`]: null });
+      return;
+    }
+    const prev = JSON.stringify(Object.keys(accessMap(before && before.access)).sort());
+    const next = JSON.stringify(Object.keys(accessMap(after.access)).sort());
+    if (before && prev === next) return;
+    await rtdb.ref(`noteAccess/${noteId}`).set(accessMap(after.access));
+  },
+);
+
+/**
+ * Belépés egy jegyzet élő csatornájába: ha a hívó szerepel a jegyzet
+ * `access` listájában, a hozzáférés bekerül a Realtime Database-be (a
+ * funkció előtt létrehozott jegyzetekhez, illetve ha a tükrözés késik).
+ */
+exports.joinLiveNote = onCall({ region: "europe-west1" }, async (req) => {
+  const uid = requireUid(req);
+  const noteId = cleanId((req.data || {}).noteId, "noteId");
+  const snap = await db.doc(`notes/${noteId}`).get();
+  if (!snap.exists || !(snap.get("access") || []).includes(uid)) {
+    throw new HttpsError("permission-denied", "note");
+  }
+  await liveDb().ref(`noteAccess/${noteId}`).set(accessMap(snap.get("access")));
   return { ok: true };
 });

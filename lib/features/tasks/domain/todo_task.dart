@@ -39,6 +39,7 @@ class TodoTask {
     this.type = TaskType.task,
     this.stateId,
     this.attachments = const [],
+    this.completedBy,
   });
 
   /// Típus: feladat, hiba vagy kérdés.
@@ -51,6 +52,9 @@ class TodoTask {
 
   /// Csatolt fájlok.
   final List<TaskAttachment> attachments;
+
+  /// Ki pipálta ki (megosztott projektben a napi célhoz).
+  final String? completedBy;
 
   final String id;
   final String projectId;
@@ -161,5 +165,6 @@ class TodoTask {
     type: type ?? this.type,
     stateId: stateId != null ? stateId() : this.stateId,
     attachments: attachments ?? this.attachments,
+    completedBy: completedBy,
   );
 }

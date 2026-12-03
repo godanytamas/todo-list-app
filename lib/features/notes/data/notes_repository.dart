@@ -2,34 +2,58 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_kit/firebase_kit.dart';
 
 import '../../../core/crypto/note_crypto.dart';
 import '../domain/note_lock.dart';
 import '../domain/project_note.dart';
 
-/// Jegyzetek tárolása: `users/{uid}/notes` (a `projectId` köti a
-/// projekthez). Zárolt jegyzet tartalma az `enc` mezőben, titkosítva.
+/// Jegyzetek tárolása: a közös `notes` kollekcióban (a `projectId` köti a
+/// projekthez, az `access` a projekt tagjainak másolata). Zárolt jegyzet
+/// tartalma az `enc` mezőben, titkosítva.
 class NotesRepository {
-  NotesRepository(UserScopedStore store)
-    : _col = store.collection<ProjectNote>(
-        'notes',
-        fromFirestore: _from,
-        toFirestore: _to,
-      );
+  NotesRepository(UserScopedStore store, {this._members})
+    : _uid = store.uid,
+      _db = store.firestore {
+    _col = store.rootCollection<ProjectNote>(
+      'notes',
+      fromFirestore: _from,
+      toFirestore: _to,
+    );
+  }
 
-  final TypedCollection<ProjectNote> _col;
+  final String _uid;
+  final FirebaseFirestore _db;
+  final List<String>? Function(String projectId)? _members;
+  late final TypedCollection<ProjectNote> _col;
+
+  late final QueryBuilder _mine = whereContains('access', _uid);
 
   /// Az előnézet hossza (karakter).
   static const previewLength = 140;
 
-  Stream<List<ProjectNote>> watchAll() => _col.watchAll();
+  Stream<List<ProjectNote>> watchAll() => _col.watchAll(query: _mine);
 
   Stream<List<ProjectNote>> watchByProject(String projectId) => _col
-      .watchAll(query: (q) => q.where('projectId', isEqualTo: projectId))
+      .watchAll(query: (q) => _mine(q).where('projectId', isEqualTo: projectId))
       .map(_sorted);
 
   Stream<ProjectNote?> watch(String id) => _col.watch(id);
+
+  /// A jegyzet friss állapota közvetlenül a szerverről (a helyi
+  /// gyorsítótár kihagyásával; hiba esetén a gyorsítótárból).
+  Future<ProjectNote?> fetch(String id) async {
+    final ref = _db.collection('notes').doc(id);
+    DocumentSnapshot<Map<String, dynamic>> snap;
+    try {
+      snap = await ref.get(const GetOptions(source: Source.server));
+    } catch (_) {
+      snap = await ref.get();
+    }
+    final d = snap.data();
+    return d == null ? null : _from(id, d);
+  }
 
   String create({required String projectId, required String title}) {
     final id = _col.newId();
@@ -46,11 +70,13 @@ class NotesRepository {
 
   Future<void> delete(String id) => _col.delete(id);
 
-  Future<void> deleteByProject(String projectId) =>
-      _col.deleteWhere((q) => q.where('projectId', isEqualTo: projectId));
+  Future<void> deleteByProject(String projectId) => _col.deleteWhere(
+    (q) => _mine(q).where('projectId', isEqualTo: projectId),
+  );
 
   /// A tartalom mentése: [key] megadásával titkosítva (zárolt jegyzet),
-  /// nélküle nyílt szöveggel, előnézettel.
+  /// nélküle nyílt szöveggel, előnézettel. A közös szerkesztés új
+  /// korszakot kezd (lásd [ProjectNote.liveEpoch]).
   Future<void> saveContent(
     ProjectNote note, {
     required String content,
@@ -58,8 +84,37 @@ class NotesRepository {
     Uint8List? key,
   }) => _col.update(note.id, {
     ..._contentFields(note, content, plain, key),
+    'liveEpoch': _col.newId(),
     'updatedAt': FirestoreConverters.serverTimestamp,
   });
+
+  /// A közös szerkesztés eredményének mentése, csak ha a [rev] újabb a
+  /// már elmentettnél (így egy lemaradt kliens nem írhat vissza régebbi
+  /// állapotot), és a jegyzet közben nem lett zárolva.
+  Future<void> saveLive(
+    String noteId, {
+    required int rev,
+    required String epoch,
+    required String content,
+    required String plain,
+  }) async {
+    final ref = _db.collection('notes').doc(noteId);
+    await _db.runTransaction((tx) async {
+      final snap = await tx.get(ref);
+      final d = snap.data();
+      if (d == null || d['lock'] != null) return;
+      if ((d['liveEpoch'] as String? ?? '') != epoch) return;
+      final saved = (d['liveRev'] as num?)?.toInt() ?? 0;
+      if (saved >= rev) return;
+      tx.update(ref, {
+        'content': content,
+        'preview': _preview(plain),
+        'enc': null,
+        'liveRev': rev,
+        'updatedAt': FirestoreConverters.serverTimestamp,
+      });
+    });
+  }
 
   /// Zár beállítása, cseréje vagy (null) eltávolítása, a tartalom
   /// titkosításával, illetve visszafejtésével együtt.
@@ -71,6 +126,7 @@ class NotesRepository {
     Uint8List? key,
   }) => _col.update(note.id, {
     'lock': lock?.toMap(),
+    'liveEpoch': _col.newId(),
     ..._contentFields(note, content, plain, lock == null ? null : key),
     'updatedAt': FirestoreConverters.serverTimestamp,
   });
@@ -130,10 +186,14 @@ class NotesRepository {
     lock: NoteLock.fromMap(d['lock']),
     createdAt: FirestoreConverters.toDateTime(d['createdAt']),
     updatedAt: FirestoreConverters.toDateTime(d['updatedAt']),
+    liveRev: (d['liveRev'] as num?)?.toInt() ?? 0,
+    liveEpoch: d['liveEpoch'] as String? ?? '',
   );
 
-  static Map<String, dynamic> _to(ProjectNote n) => {
+  Map<String, dynamic> _to(ProjectNote n) => {
     'projectId': n.projectId,
+    'access': _members?.call(n.projectId) ?? [_uid],
+    'createdBy': _uid,
     'title': n.title,
     'content': n.content,
     'preview': n.preview,

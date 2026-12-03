@@ -60,17 +60,19 @@ class _FakeAuthService implements AuthService {
 
 Future<FakeFirebaseFirestore> _seed() async {
   final db = FakeFirebaseFirestore();
-  final root = db.collection('users').doc('u1');
   final now = DateTime.now();
-  await root.collection('projects').doc('p1').set({
+  await db.collection('projects').doc('p1').set({
+    'ownerId': 'u1',
+    'members': ['u1'],
     'name': 'Otthon',
     'colorValue': 0xFF22A06B,
     'iconKey': 'home',
     'archived': false,
     'createdAt': now,
   });
-  await root.collection('notes').doc('n1').set({
+  await db.collection('notes').doc('n1').set({
     'projectId': 'p1',
+    'access': ['u1'],
     'title': 'Bevásárlás',
     'content': '[{"insert":"Tej, kenyér\\n"}]',
     'preview': 'Tej, kenyér',
@@ -84,8 +86,9 @@ Future<FakeFirebaseFirestore> _seed() async {
     List<String> tags = const [],
     String notes = '',
     bool urgent = false,
-  }) => root.collection('tasks').doc(id).set({
+  }) => db.collection('tasks').doc(id).set({
     'projectId': projectId,
+    'access': ['u1'],
     'title': title,
     'isDone': done,
     'completedAt': done ? now : null,
@@ -377,7 +380,7 @@ void main() {
     expect(find.text('Új feladat'), findsNothing);
     expect(find.text('Kenyeret venni'), findsOneWidget);
     final snap = await db
-        .collection('users/u1/tasks')
+        .collection('tasks')
         .where('title', isEqualTo: 'Kenyeret venni')
         .get();
     expect(snap.docs.single.data()['projectId'], '');
@@ -518,7 +521,7 @@ void main() {
         .document
         .insert(0, 'Alma ');
     await tester.pump(const Duration(seconds: 1));
-    final raw = (await db.doc('users/u1/notes/n1').get()).data()!;
+    final raw = (await db.doc('notes/n1').get()).data()!;
     expect(raw['preview'], contains('Alma'));
 
     // Jelölőlistában a Shift+Enter új sort kezd, de nem új pontot.
@@ -594,7 +597,8 @@ void main() {
   ) async {
     final db = await _seed();
     for (var i = 0; i < 12; i++) {
-      await db.collection('users/u1/tasks').doc('x$i').set({
+      await db.collection('tasks').doc('x$i').set({
+        'access': ['u1'],
         'projectId': '',
         'listId': '',
         'title': 'X$i',
@@ -652,7 +656,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Mentés'));
     await tester.pumpAndSettle();
-    final raw = (await db.doc('users/u1/tasks/t4').get()).data()!;
+    final raw = (await db.doc('tasks/t4').get()).data()!;
     expect(raw['projectId'], '');
     expect(raw.containsKey('listId'), isFalse);
   });
@@ -749,7 +753,8 @@ void main() {
     tester,
   ) async {
     final db = await _seed();
-    await db.collection('users/u1/tasks').doc('t6').set({
+    await db.collection('tasks').doc('t6').set({
+      'access': ['u1'],
       'projectId': 'p1',
       'listId': '',
       'title': 'Régi',
@@ -851,7 +856,7 @@ void main() {
     tester,
   ) async {
     final db = await _seed();
-    await db.collection('users/u1/tasks').doc('t1').update({
+    await db.collection('tasks').doc('t1').update({
       'subtasks': [
         {'id': 's1', 'title': 'Laktózmentes', 'isDone': false},
       ],
@@ -885,7 +890,8 @@ void main() {
   ) async {
     final db = await _seed();
     for (var i = 0; i < 6; i++) {
-      await db.collection('users/u1/tasks').doc('u$i').set({
+      await db.collection('tasks').doc('u$i').set({
+        'access': ['u1'],
         'projectId': 'p1',
         'listId': '',
         'title': 'Sürgős $i',
@@ -1014,7 +1020,7 @@ void main() {
 
     final saved =
         (await db
-                .collection('users/u1/tasks')
+                .collection('tasks')
                 .where('title', isEqualTo: 'Fogorvos')
                 .get())
             .docs
@@ -1082,7 +1088,7 @@ void main() {
     expect(find.byKey(const ValueKey('homeNotification-n2')), findsOneWidget);
 
     // A feladat elkészült: eltűnik.
-    await db.doc('users/u1/tasks/t1').update({'isDone': true});
+    await db.doc('tasks/t1').update({'isDone': true});
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('homeNotification-n1')), findsNothing);
 
@@ -1127,7 +1133,7 @@ void main() {
 
   testWidgets('lezárt feladat is megnyílik az értesítésből', (tester) async {
     final db = await _seed();
-    await db.doc('users/u1/tasks/t1').update({
+    await db.doc('tasks/t1').update({
       'isDone': true,
       'completedAt': DateTime.now(),
       'remindAt': null,
@@ -1154,7 +1160,7 @@ void main() {
   ) async {
     final db = await _seed();
     final past = DateTime.now().subtract(const Duration(minutes: 2));
-    await db.doc('users/u1/tasks/t1').update({
+    await db.doc('tasks/t1').update({
       'dueDate': past.add(const Duration(minutes: 1)),
       'hasDueTime': true,
       'reminder': {'minutesBefore': 1},
@@ -1169,14 +1175,14 @@ void main() {
     await tester.enterText(find.byKey(const Key('taskTitleField')), 'Tej 2');
     await tester.tap(find.text('Mentés'));
     await tester.pumpAndSettle();
-    final saved = (await db.doc('users/u1/tasks/t1').get()).data()!;
+    final saved = (await db.doc('tasks/t1').get()).data()!;
     expect(saved['title'], 'Tej 2');
     expect(saved['reminderSent'], isTrue);
   });
 
   testWidgets('részfeladat címe szerkeszthető', (tester) async {
     final db = await _seed();
-    await db.doc('users/u1/tasks/t1').update({
+    await db.doc('tasks/t1').update({
       'subtasks': [
         {'id': 's1', 'title': 'Laktózmentes', 'isDone': false},
       ],
@@ -1192,7 +1198,7 @@ void main() {
     );
     await tester.tap(find.text('Mentés'));
     await tester.pumpAndSettle();
-    final saved = (await db.doc('users/u1/tasks/t1').get()).data()!;
+    final saved = (await db.doc('tasks/t1').get()).data()!;
     expect((saved['subtasks'] as List).single['title'], 'Zsírszegény');
   });
 
@@ -1280,11 +1286,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.drag(find.text('Tej'), const Offset(-500, 0));
     await tester.pumpAndSettle();
-    expect((await db.doc('users/u1/tasks/t1').get()).exists, isFalse);
+    expect((await db.doc('tasks/t1').get()).exists, isFalse);
     expect(find.text('Feladat törölve'), findsOneWidget);
     await tester.tap(find.text('Visszavonás'));
     await tester.pumpAndSettle();
-    final restored = await db.doc('users/u1/tasks/t1').get();
+    final restored = await db.doc('tasks/t1').get();
     expect(restored.data()?['title'], 'Tej');
   });
 
@@ -1312,10 +1318,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('swipeArchive-t1')), findsOneWidget);
     expect(find.byKey(const Key('swipeDelete-t1')), findsOneWidget);
-    expect((await db.doc('users/u1/tasks/t1').get()).exists, isTrue);
+    expect((await db.doc('tasks/t1').get()).exists, isTrue);
     await tester.tap(find.byKey(const Key('swipeArchive-t1')));
     await tester.pumpAndSettle();
-    final saved = (await db.doc('users/u1/tasks/t1').get()).data()!;
+    final saved = (await db.doc('tasks/t1').get()).data()!;
     expect(saved['isDone'], isTrue);
   });
 
@@ -1415,7 +1421,7 @@ void main() {
     expect(find.byKey(const Key('tagField')), findsOneWidget);
     await tester.tap(find.text('Mentés'));
     await tester.pumpAndSettle();
-    final saved = (await db.doc('users/u1/tasks/t1').get()).data()!;
+    final saved = (await db.doc('tasks/t1').get()).data()!;
     expect(saved['tags'], ['bolt', 'reggeli', 'kert', 'piac']);
   });
 
@@ -1451,7 +1457,7 @@ void main() {
     expect(find.byKey(const ValueKey('selectedTag-piac')), findsOneWidget);
     await tester.tap(find.text('Mentés'));
     await tester.pumpAndSettle();
-    final saved = (await db.doc('users/u1/tasks/t1').get()).data()!;
+    final saved = (await db.doc('tasks/t1').get()).data()!;
     expect(saved['tags'], ['bolt', 'reggeli', 'kert', 'piac']);
   });
 
@@ -1479,7 +1485,7 @@ void main() {
     expect(find.byKey(const ValueKey('sheetOption-1')), findsNothing);
     await tester.tap(find.text('Mentés'));
     await tester.pumpAndSettle();
-    final saved = (await db.doc('users/u1/tasks/t1').get()).data()!;
+    final saved = (await db.doc('tasks/t1').get()).data()!;
     expect((saved['recurrence'] as Map)['unit'], 'day');
   });
 
@@ -1616,7 +1622,7 @@ void main() {
     expect(start, greaterThan(0));
     await g.up();
     await tester.pumpAndSettle();
-    expect((await db.doc('users/u1/tasks/t1').get()).exists, isFalse);
+    expect((await db.doc('tasks/t1').get()).exists, isFalse);
   });
 
   testWidgets('asztalin az értesítés szűrők balra zárnak', (tester) async {
@@ -1664,7 +1670,7 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('notePasswordSave')));
     await tester.pumpAndSettle();
-    final saved = (await db.doc('users/u1/notes/n1').get()).data()!;
+    final saved = (await db.doc('notes/n1').get()).data()!;
     final lock = NoteLock.fromMap(saved['lock'])!;
     final key = await lock.unwrap('titok');
     expect(key, hasLength(32));
@@ -1743,7 +1749,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('noteRemovePassword')));
     await tester.pumpAndSettle();
-    final plain = (await db.doc('users/u1/notes/n1').get()).data()!;
+    final plain = (await db.doc('notes/n1').get()).data()!;
     expect(plain['lock'], isNull);
     expect(plain['enc'], isNull);
     expect(plain['content'], contains('kenyér'));
@@ -1776,7 +1782,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(resets.confirmedCode, '123456');
     final lock = NoteLock.fromMap(
-      (await db.doc('users/u1/notes/n1').get()).data()!['lock'],
+      (await db.doc('notes/n1').get()).data()!['lock'],
     )!;
     // Ugyanaz a jegyzetkulcs, új jelszóval.
     expect(await lock.unwrap('uj12'), key);
@@ -1835,7 +1841,7 @@ void main() {
     await tester.tap(find.byKey(const Key('statesSave')));
     await tester.pumpAndSettle();
     final states =
-        (await db.doc('users/u1/projects/p1').get()).data()!['states'] as List;
+        (await db.doc('projects/p1').get()).data()!['states'] as List;
     expect(
       [for (final s in states) s['name']],
       ['Teendő', 'Folyamatban', 'Kész'],
@@ -1877,7 +1883,7 @@ void main() {
     }
 
     await drag('Tej', Key('boardColumn-$doing'));
-    var t1 = (await db.doc('users/u1/tasks/t1').get()).data()!;
+    var t1 = (await db.doc('tasks/t1').get()).data()!;
     expect(t1['stateId'], doing);
     expect(t1['isDone'], isFalse);
     expect(
@@ -1888,7 +1894,7 @@ void main() {
       findsOneWidget,
     );
     await drag('Tej', const Key('boardColumn-done'));
-    t1 = (await db.doc('users/u1/tasks/t1').get()).data()!;
+    t1 = (await db.doc('tasks/t1').get()).data()!;
     expect(t1['isDone'], isTrue);
   });
 
@@ -1909,7 +1915,7 @@ void main() {
 
   testWidgets('feladat típusa és állapota az adatlapon', (tester) async {
     final db = await _seed();
-    await db.doc('users/u1/projects/p1').update({
+    await db.doc('projects/p1').update({
       'states': [
         {'id': 'todo', 'name': 'Teendő'},
         {'id': 'doing', 'name': 'Folyamatban'},
@@ -1928,7 +1934,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Mentés'));
     await tester.pumpAndSettle();
-    final t1 = (await db.doc('users/u1/tasks/t1').get()).data()!;
+    final t1 = (await db.doc('tasks/t1').get()).data()!;
     expect(t1['type'], 'bug');
     expect(t1['stateId'], 'doing');
     // A soron a típus és a köztes állapot is látszik.
@@ -2027,18 +2033,12 @@ void main() {
     expect(find.textContaining('3 nyitott feladat'), findsOneWidget);
     await tester.tap(find.text('Mégse'));
     await tester.pumpAndSettle();
-    expect(
-      (await db.doc('users/u1/projects/p1').get()).data()!['archived'],
-      isFalse,
-    );
+    expect((await db.doc('projects/p1').get()).data()!['archived'], isFalse);
     await tester.tap(find.byTooltip('Archiválás'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Archiválás'));
     await tester.pumpAndSettle();
-    expect(
-      (await db.doc('users/u1/projects/p1').get()).data()!['archived'],
-      isTrue,
-    );
+    expect((await db.doc('projects/p1').get()).data()!['archived'], isTrue);
     // A projektlista alján, lenyitva látszik és visszaállítható.
     expect(find.byKey(const Key('projectRow-p1')), findsNothing);
     await tester.tap(find.byKey(const Key('archivedProjectsToggle')));
@@ -2051,10 +2051,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('projectRestore-p1')));
     await tester.pumpAndSettle();
-    expect(
-      (await db.doc('users/u1/projects/p1').get()).data()!['archived'],
-      isFalse,
-    );
+    expect((await db.doc('projects/p1').get()).data()!['archived'], isFalse);
   });
 
   testWidgets('egyedi URL-ek: projekt, jegyzet, feladat, régi címek', (
@@ -2106,7 +2103,7 @@ void main() {
     tester,
   ) async {
     final db = await _seed();
-    await db.doc('users/u1/tasks/t1').update({
+    await db.doc('tasks/t1').update({
       'attachments': [
         {
           'id': 'a1',
@@ -2144,7 +2141,7 @@ void main() {
     await tester.tap(find.text('Mentés'));
     await tester.pumpAndSettle();
     expect(files.deleted, ['users/u1/tasks/t1/a1-terv.pdf']);
-    final raw = (await db.doc('users/u1/tasks/t1').get()).data()!;
+    final raw = (await db.doc('tasks/t1').get()).data()!;
     expect(raw['attachments'], isEmpty);
   });
 
@@ -2177,7 +2174,7 @@ void main() {
     expect(files.uploaded.single, endsWith('-kep.png'));
     await tester.tap(find.text('Mentés'));
     await tester.pumpAndSettle();
-    final raw = (await db.doc('users/u1/tasks/t1').get()).data()!;
+    final raw = (await db.doc('tasks/t1').get()).data()!;
     expect((raw['attachments'] as List).single['name'], 'kep.png');
   });
 
@@ -2224,7 +2221,7 @@ Future<void> _lockNote(
   String password,
   Uint8List key,
 ) async {
-  final ref = db.doc('users/u1/notes/$id');
+  final ref = db.doc('notes/$id');
   final content = (await ref.get()).data()!['content'] as String;
   await ref.update({
     'lock': (await NoteLock.wrap(password, key)).toMap(),

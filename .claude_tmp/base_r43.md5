@@ -1,0 +1,12 @@
+435326b455bcaffd634444412ab0b581  firebase.json
+ca8d320c233cd0b0a9ac9e6d2f3fd4e7  functions/index.js
+7a9cef27f03a427485c5de25537a95ab  lib/core/theme/app_colors.dart
+67427b5a16f96f6441d96d28ffee4520  lib/core/widgets/rich_text_editor.dart
+fc83e2ed70d654589e2c02077022c871  lib/features/notes/data/notes_repository.dart
+d73722a05cb3ab90ac984c42a5b1d7a2  lib/features/notes/domain/project_note.dart
+12fad58f4a9cacc7b241e98c0b0e7447  lib/features/notes/presentation/note_screen.dart
+0630fc512afdfd604d8735f15e7e7a02  lib/l10n/app_en.arb
+8e6de9fedd4a0cd11fb3c064b69416d8  lib/l10n/app_hu.arb
+70f474cfbd2a4f21dc6713881e447ae6  lib/l10n/app_localizations.dart
+00ad85ea89c1c15af9da0348b53cd100  lib/l10n/app_localizations_en.dart
+85c95ea1e0dc877e0b7bab4ad31920ae  lib/l10n/app_localizations_hu.dart

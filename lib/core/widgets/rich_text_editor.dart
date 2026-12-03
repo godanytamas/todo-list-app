@@ -287,10 +287,15 @@ class RichTextEditor extends StatelessWidget {
     this.padding = EdgeInsets.zero,
     this.expands = false,
     this.editorKey,
+    this.editorStateKey,
   });
 
   /// A belső QuillEditor kulcsa (a tesztek ezzel találják meg).
   final Key? editorKey;
+
+  /// A szerkesztő belső állapotának kulcsa (a közös szerkesztésben a
+  /// többiek kurzorának elhelyezéséhez).
+  final GlobalKey<quill.EditorState>? editorStateKey;
 
   final quill.QuillController controller;
   final FocusNode focusNode;
@@ -359,6 +364,7 @@ class RichTextEditor extends StatelessWidget {
           focusNode: focusNode,
           scrollController: scrollController,
           config: quill.QuillEditorConfig(
+            editorKey: editorStateKey,
             placeholder: placeholder,
             expands: expands,
             padding: padding,

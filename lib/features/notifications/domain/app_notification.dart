@@ -7,7 +7,10 @@ enum NotificationKind {
   recurring,
 
   /// Kézzel kiküldött rendszerüzenet (nem tartozik feladathoz).
-  system;
+  system,
+
+  /// Meghívás egy megosztott projektbe.
+  invite;
 
   /// A tárolt `kind` mezőből; régi bejegyzésnél a feladat alapján.
   static NotificationKind parse(Object? value, {String? taskId}) =>
@@ -15,6 +18,7 @@ enum NotificationKind {
         'scheduled' => scheduled,
         'recurring' => recurring,
         'system' => system,
+        'invite' => invite,
         _ => taskId == null ? system : scheduled,
       };
 }
@@ -29,6 +33,8 @@ class AppNotification {
     this.createdAt,
     this.read = false,
     this.kind = NotificationKind.scheduled,
+    this.inviteId,
+    this.projectId,
   });
 
   final String id;
@@ -38,4 +44,10 @@ class AppNotification {
   final DateTime? createdAt;
   final bool read;
   final NotificationKind kind;
+
+  /// Meghívónál a meghívó azonosítója.
+  final String? inviteId;
+
+  /// A projekt, amelyről az értesítés szól (meghívó, válasz).
+  final String? projectId;
 }

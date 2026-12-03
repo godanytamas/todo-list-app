@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/providers/firebase_providers.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/actions_menu.dart';
 import '../../../core/widgets/breakpoints.dart';
@@ -13,6 +14,7 @@ import '../../goals/presentation/daily_goal_chip.dart';
 import '../../navigation/presentation/app_shell.dart';
 import '../../notes/application/notes_providers.dart';
 import '../../notes/presentation/widgets/note_card.dart';
+import '../../sharing/presentation/project_sharing_actions.dart';
 import '../../tasks/application/tasks_providers.dart';
 import '../../tasks/presentation/widgets/task_editor_sheet.dart';
 import '../../tasks/presentation/widgets/task_list_view.dart';
@@ -81,6 +83,7 @@ class ProjectDetailScreen extends ConsumerWidget {
       );
     }
 
+    final owner = project.isOwner(ref.watch(currentUidProvider));
     final notes = ref.watch(projectNotesProvider(projectId)).value ?? const [];
     final color = Color(project.colorValue);
 
@@ -132,11 +135,12 @@ class ProjectDetailScreen extends ConsumerWidget {
         actions: appBarActions([
           // Telefonon egy menübe kerülnek, hogy a fejléc elférjen.
           if (wide) ...[
-            IconButton(
-              tooltip: l10n.commonEdit,
-              icon: const Icon(Icons.edit_outlined),
-              onPressed: () => _edit(context, ref, project),
-            ),
+            if (owner)
+              IconButton(
+                tooltip: l10n.commonEdit,
+                icon: const Icon(Icons.edit_outlined),
+                onPressed: () => _edit(context, ref, project),
+              ),
             IconButton(
               key: const Key('projectStates'),
               tooltip: l10n.projectStates,
@@ -144,26 +148,38 @@ class ProjectDetailScreen extends ConsumerWidget {
               onPressed: () => editProjectStates(context, ref, project),
             ),
             IconButton(
-              tooltip: project.archived
-                  ? l10n.projectUnarchive
-                  : l10n.projectArchive,
+              key: const Key('projectSettings'),
+              tooltip: l10n.projectSettings,
               icon: Icon(
-                project.archived
-                    ? Icons.unarchive_outlined
-                    : Icons.archive_outlined,
+                project.isShared
+                    ? Icons.group_outlined
+                    : Icons.person_add_alt_outlined,
               ),
-              onPressed: () => _toggleArchive(context, ref, project),
+              onPressed: () => context.go(AppRoutes.projectSettings(projectId)),
             ),
+            if (owner)
+              IconButton(
+                tooltip: project.archived
+                    ? l10n.projectUnarchive
+                    : l10n.projectArchive,
+                icon: Icon(
+                  project.archived
+                      ? Icons.unarchive_outlined
+                      : Icons.archive_outlined,
+                ),
+                onPressed: () => _toggleArchive(context, ref, project),
+              ),
           ] else
             ActionsMenuButton(
               key: const Key('projectMenu'),
               actions: [
-                MenuAction(
-                  key: const Key('projectEdit'),
-                  icon: Icons.edit_outlined,
-                  label: l10n.commonEdit,
-                  onSelected: () => _edit(context, ref, project),
-                ),
+                if (owner)
+                  MenuAction(
+                    key: const Key('projectEdit'),
+                    icon: Icons.edit_outlined,
+                    label: l10n.commonEdit,
+                    onSelected: () => _edit(context, ref, project),
+                  ),
                 MenuAction(
                   key: const Key('projectStates'),
                   icon: Icons.view_column_outlined,
@@ -172,15 +188,32 @@ class ProjectDetailScreen extends ConsumerWidget {
                       unawaited(editProjectStates(context, ref, project)),
                 ),
                 MenuAction(
-                  key: const Key('projectArchiveToggle'),
-                  icon: project.archived
-                      ? Icons.unarchive_outlined
-                      : Icons.archive_outlined,
-                  label: project.archived
-                      ? l10n.projectUnarchive
-                      : l10n.projectArchive,
-                  onSelected: () => _toggleArchive(context, ref, project),
+                  key: const Key('projectSettings'),
+                  icon: Icons.group_outlined,
+                  label: l10n.projectSettings,
+                  onSelected: () =>
+                      context.go(AppRoutes.projectSettings(projectId)),
                 ),
+                if (owner)
+                  MenuAction(
+                    key: const Key('projectArchiveToggle'),
+                    icon: project.archived
+                        ? Icons.unarchive_outlined
+                        : Icons.archive_outlined,
+                    label: project.archived
+                        ? l10n.projectUnarchive
+                        : l10n.projectArchive,
+                    onSelected: () => _toggleArchive(context, ref, project),
+                  )
+                else
+                  MenuAction(
+                    key: const Key('projectLeave'),
+                    icon: Icons.logout,
+                    label: l10n.shareLeave,
+                    destructive: true,
+                    onSelected: () =>
+                        unawaited(leaveProjectFlow(context, ref, project)),
+                  ),
               ],
             ),
         ]),
@@ -198,10 +231,13 @@ class ProjectDetailScreen extends ConsumerWidget {
             MaterialBanner(
               content: Text(l10n.projectArchivedBanner),
               actions: [
-                TextButton(
-                  onPressed: () => _toggleArchive(context, ref, project),
-                  child: Text(l10n.projectUnarchive),
-                ),
+                if (owner)
+                  TextButton(
+                    onPressed: () => _toggleArchive(context, ref, project),
+                    child: Text(l10n.projectUnarchive),
+                  )
+                else
+                  const SizedBox.shrink(),
               ],
             ),
           Expanded(

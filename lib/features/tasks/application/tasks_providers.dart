@@ -9,7 +9,11 @@ import '../domain/todo_task.dart';
 import 'task_sorting.dart';
 
 final tasksRepositoryProvider = Provider<TasksRepository>(
-  (ref) => TasksRepository(ref.watch(userStoreProvider)),
+  (ref) => TasksRepository(
+    ref.watch(userStoreProvider),
+    // Mindig a legfrissebb taglistát olvassa (a feladat `access` mezője).
+    members: (projectId) => ref.read(projectProvider(projectId))?.members,
+  ),
 );
 
 final tagsRepositoryProvider = Provider<TagsRepository>(

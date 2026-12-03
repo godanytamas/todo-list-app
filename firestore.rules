@@ -1,8 +1,35 @@
 rules_version = '2';
 
-// Minden felhasználó kizárólag a saját users/{uid} ágát olvashatja és írhatja.
+// A személyes adatok (profil, értesítések, címkék, eszközök) a users/{uid}
+// ágon vannak, ezeket csak a tulajdonosuk éri el. A projektek, a
+// feladatok és a jegyzetek közös kollekciókban vannak: a projektet a tagjai
+// (members), a feladatot és a jegyzetet azok látják, akik az `access`
+// listájában szerepelnek (a projekt tagjainak másolata; gyors listás
+// feladatnál csak a létrehozó). A tagságot csak a Cloud Functions módosítja.
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function me() {
+      return request.auth.uid;
+    }
+
+    function projectMembers(pid) {
+      return get(/databases/$(database)/documents/projects/$(pid)).data.members;
+    }
+
+    // Az új adat `access` mezője helyes: gyors listán csak én, projektben
+    // a projekt tagjai (és én is tag vagyok).
+    function validAccess(d, quickAllowed) {
+      return d.access is list && (
+        (quickAllowed && d.projectId == '' && d.access == [me()])
+        || (d.projectId is string && d.projectId != ''
+            && me() in projectMembers(d.projectId)
+            && d.access.toSet() == projectMembers(d.projectId).toSet()));
+    }
+
     // App beállítások (pl. kötelező minimum verzió): bárki olvashatja,
     // írni csak a Firebase konzolból lehet.
     match /config/{doc} {
@@ -10,11 +37,55 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, write: if signedIn() && me() == uid;
 
       match /{document=**} {
-        allow read, write: if request.auth != null && request.auth.uid == uid;
+        allow read, write: if signedIn() && me() == uid;
       }
+    }
+
+    match /projects/{pid} {
+      allow read: if signedIn() && me() in resource.data.members;
+      allow create: if signedIn()
+        && request.resource.data.ownerId == me()
+        && request.resource.data.members == [me()]
+        && !('memberInfo' in request.resource.data);
+      // A tulajdonos mindent szerkeszthet a tagságon kívül, a többi tag
+      // csak a munkafolyamat állapotait.
+      allow update: if signedIn() && me() in resource.data.members && (
+        (resource.data.ownerId == me()
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['name', 'colorValue', 'iconKey', 'archived', 'states', 'updatedAt']))
+        || request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['states', 'updatedAt']));
+      allow delete: if signedIn() && resource.data.ownerId == me();
+    }
+
+    match /tasks/{id} {
+      allow read, delete: if signedIn() && me() in resource.data.access;
+      allow create: if signedIn() && validAccess(request.resource.data, true);
+      allow update: if signedIn() && me() in resource.data.access && (
+        (request.resource.data.access == resource.data.access
+          && request.resource.data.projectId == resource.data.projectId)
+        || validAccess(request.resource.data, true));
+    }
+
+    match /notes/{id} {
+      allow read, delete: if signedIn() && me() in resource.data.access;
+      allow create: if signedIn() && validAccess(request.resource.data, false);
+      allow update: if signedIn() && me() in resource.data.access && (
+        (request.resource.data.access == resource.data.access
+          && request.resource.data.projectId == resource.data.projectId)
+        || validAccess(request.resource.data, false));
+    }
+
+    // Meghívók: a projekt tulajdonosa és a meghívott (e-mail cím alapján)
+    // olvashatja. Írni csak a Cloud Functions ír.
+    match /invites/{id} {
+      allow read: if signedIn() && (
+        resource.data.ownerId == me()
+        || (request.auth.token.email is string
+            && resource.data.email == request.auth.token.email.lower()));
     }
   }
 }

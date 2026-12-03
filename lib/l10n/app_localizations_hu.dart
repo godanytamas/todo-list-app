@@ -1061,6 +1061,20 @@ class AppLocalizationsHu extends AppLocalizations {
   String get noteUntitled => 'Névtelen jegyzet';
 
   @override
+  String noteLiveEditing(String names) {
+    return 'Itt szerkeszt: $names';
+  }
+
+  @override
+  String noteEditLockedBy(String name) {
+    return '$name szerkeszti ezt a jegyzetet. Amíg be nem fejezi, csak olvasható; a mentett változásai itt is megjelennek.';
+  }
+
+  @override
+  String get noteLiveOffline =>
+      'Nincs élő kapcsolat, ezért a közös szerkesztés most nem működik. A változásaid a szokásos módon mentődnek.';
+
+  @override
   String get noteContentHint => 'Írj ide…';
 
   @override
@@ -1111,4 +1125,170 @@ class AppLocalizationsHu extends AppLocalizations {
   String taskAttachPickFailed(String error) {
     return 'Nem sikerült megnyitni a fájlválasztót: $error';
   }
+
+  @override
+  String get notifKindInvite => 'Projekt meghívó';
+
+  @override
+  String get notifFilterInvite => 'Meghívók';
+
+  @override
+  String get projectSettings => 'Beállítások';
+
+  @override
+  String get shareCollaborators => 'Közreműködők';
+
+  @override
+  String get shareOwnerHint =>
+      'Hívj meg másokat e-mail címmel. Az elfogadás után szerkeszthetik a projekt feladatait és jegyzeteit.';
+
+  @override
+  String get shareMemberHint =>
+      'Ezt a projektet megosztották veled. Közreműködőt csak a tulajdonos hívhat meg vagy távolíthat el.';
+
+  @override
+  String get shareInviteHint => 'E-mail cím';
+
+  @override
+  String get shareInvite => 'Meghívás';
+
+  @override
+  String shareInviteSent(String email) {
+    return 'Meghívó elküldve: $email.';
+  }
+
+  @override
+  String shareInviteSentNoMail(String email) {
+    return 'Meghívó létrehozva ($email), de az e-mailt nem sikerült elküldeni. Később küldd újra.';
+  }
+
+  @override
+  String get shareInvitePending => 'Függő meghívó';
+
+  @override
+  String get shareInviteResend => 'Meghívó újraküldése';
+
+  @override
+  String get shareInviteRevoke => 'Meghívó visszavonása';
+
+  @override
+  String shareInviteRevoked(String email) {
+    return 'A meghívó visszavonva: $email.';
+  }
+
+  @override
+  String get shareOwner => 'Tulajdonos';
+
+  @override
+  String get shareYou => 'te';
+
+  @override
+  String get shareUnknownMember => 'Közreműködő';
+
+  @override
+  String get shareRemove => 'Eltávolítás';
+
+  @override
+  String get shareRemoveTitle => 'Közreműködő eltávolítása';
+
+  @override
+  String shareRemoveMessage(String name, String project) {
+    return '$name többé nem látja a(z) „$project” projektet.';
+  }
+
+  @override
+  String get shareLeave => 'Kilépés a projektből';
+
+  @override
+  String get shareLeaveTitle => 'Kilépés a projektből';
+
+  @override
+  String shareLeaveMessage(String project) {
+    return 'Többé nem látod a(z) „$project” projektet. A tulajdonos újra meghívhat.';
+  }
+
+  @override
+  String shareLeft(String project) {
+    return 'Kiléptél: „$project”.';
+  }
+
+  @override
+  String get shareSharedWithMe => 'Megosztva velem';
+
+  @override
+  String get shareMyProjects => 'Saját projektek';
+
+  @override
+  String get shareInvitesSection => 'Meghívók';
+
+  @override
+  String get shareSharedProject => 'Megosztott projekt';
+
+  @override
+  String shareInvitedBy(String name) {
+    return 'Meghívott: $name';
+  }
+
+  @override
+  String get shareErrorAlreadyMember => 'Már közreműködő a projektben.';
+
+  @override
+  String get shareErrorWrongEmail =>
+      'Ez a meghívó egy másik e-mail címre szól.';
+
+  @override
+  String get shareErrorGeneric => 'Valami hiba történt. Próbáld újra.';
+
+  @override
+  String get inviteTitle => 'Projekt meghívó';
+
+  @override
+  String get inviteSomeone => 'Valaki';
+
+  @override
+  String inviteMessage(String name, String project) {
+    return '$name meghívott, hogy dolgozz vele a(z) „$project” projekten.';
+  }
+
+  @override
+  String inviteRecipient(String email) {
+    return 'Címzett: $email';
+  }
+
+  @override
+  String get inviteSignInHint =>
+      'A meghívó elfogadásához jelentkezz be ezzel az e-mail címmel.';
+
+  @override
+  String get inviteRegisterHint =>
+      'A meghívó elfogadásához regisztrálj ezzel az e-mail címmel.';
+
+  @override
+  String get inviteAccept => 'Elfogadás';
+
+  @override
+  String get inviteDecline => 'Elutasítás';
+
+  @override
+  String get inviteBackToApp => 'Vissza az alkalmazásba';
+
+  @override
+  String get inviteNotFound => 'Ez a meghívó nem létezik, vagy törölték.';
+
+  @override
+  String get inviteNoLongerValid => 'Ez a meghívó már nem érvényes.';
+
+  @override
+  String get inviteAlreadyAccepted => 'Ezt a meghívót már elfogadták.';
+
+  @override
+  String get inviteOpenProject => 'Projekt megnyitása';
+
+  @override
+  String inviteWrongAccount(String email, String current) {
+    return 'Ez a meghívó a(z) $email címre szól, de te $current fiókkal vagy bejelentkezve. Az elfogadáshoz a meghívott címmel jelentkezz be.';
+  }
+
+  @override
+  String get inviteSwitchAccount => 'Bejelentkezés másik fiókkal';
 }

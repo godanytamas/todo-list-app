@@ -7,6 +7,30 @@
         { "fieldPath": "reminderSent", "order": "ASCENDING" },
         { "fieldPath": "remindAt", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "tasks",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "reminderSent", "order": "ASCENDING" },
+        { "fieldPath": "remindAt", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "tasks",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "access", "arrayConfig": "CONTAINS" },
+        { "fieldPath": "completedAt", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "tasks",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "access", "arrayConfig": "CONTAINS" },
+        { "fieldPath": "subtaskDoneAt", "order": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []

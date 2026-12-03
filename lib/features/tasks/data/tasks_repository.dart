@@ -8,48 +8,74 @@ import '../domain/subtask.dart';
 import '../domain/task_attachment.dart';
 import '../domain/todo_task.dart';
 
-/// Feladatok tárolása: `users/{uid}/tasks`. A részfeladatok a feladat
-/// dokumentumában vannak, így egy feladat mindig atomikusan frissül.
+/// A projekt tagjai (a feladat `access` mezőjéhez); null, ha a projekt nem
+/// ismert.
+typedef ProjectMembers = List<String>? Function(String projectId);
+
+/// Feladatok tárolása: a közös `tasks` kollekcióban. Az `access` mező
+/// mondja meg, kik látják: gyors listás feladatnál csak a létrehozó,
+/// projektnél a projekt tagjai. A részfeladatok a feladat dokumentumában
+/// vannak, így egy feladat mindig atomikusan frissül.
 class TasksRepository {
-  TasksRepository(UserScopedStore store) {
-    _col = store.collection<TodoTask>(
+  TasksRepository(UserScopedStore store, {this._members}) : _uid = store.uid {
+    _col = store.rootCollection<TodoTask>(
       'tasks',
       fromFirestore: _decode,
       toFirestore: _to,
     );
   }
 
+  final String _uid;
+  final ProjectMembers? _members;
   late final TypedCollection<TodoTask> _col;
+
+  /// Csak a nekem látható feladatok.
+  late final QueryBuilder _mine = whereContains('access', _uid);
+
+  /// Kik láthatják a feladatot (a projekt tagjai, illetve csak én).
+  List<String> accessFor(String projectId) {
+    if (projectId.isEmpty) return [_uid];
+    return _members?.call(projectId) ?? [_uid];
+  }
 
   String newId() => _col.newId();
 
   /// A projekt feladatai.
-  Stream<List<TodoTask>> watchByProject(String projectId) =>
-      _col.watchAll(query: (q) => q.where('projectId', isEqualTo: projectId));
+  Stream<List<TodoTask>> watchByProject(String projectId) => _col.watchAll(
+    query: (q) => _mine(q).where('projectId', isEqualTo: projectId),
+  );
 
   /// A projekt nélküli (gyors listás) feladatok.
   Stream<List<TodoTask>> watchQuick() =>
-      _col.watchAll(query: (q) => q.where('projectId', isEqualTo: ''));
+      _col.watchAll(query: (q) => _mine(q).where('projectId', isEqualTo: ''));
 
   /// Az összes nyitott feladat (a nyitólap nézeteihez).
   Stream<List<TodoTask>> watchOpen() =>
-      _col.watchAll(query: (q) => q.where('isDone', isEqualTo: false));
+      _col.watchAll(query: (q) => _mine(q).where('isDone', isEqualTo: false));
 
   /// Minden feladat (kereséshez, címkefelhőhöz).
-  Stream<List<TodoTask>> watchAll() => _col.watchAll();
+  Stream<List<TodoTask>> watchAll() => _col.watchAll(query: _mine);
 
-  /// Az adott időpont óta elvégzett feladatok (napi célhoz).
-  Stream<List<TodoTask>> watchCompletedSince(DateTime since) => _col.watchAll(
-    query: (q) => q.where(
-      'completedAt',
-      isGreaterThanOrEqualTo: FirestoreConverters.fromDateTime(since),
-    ),
-  );
+  /// Az adott időpont óta általam elvégzett feladatok (napi célhoz).
+  Stream<List<TodoTask>> watchCompletedSince(DateTime since) => _col
+      .watchAll(
+        query: (q) => _mine(q).where(
+          'completedAt',
+          isGreaterThanOrEqualTo: FirestoreConverters.fromDateTime(since),
+        ),
+      )
+      .map(
+        (list) => [
+          for (final t in list)
+            if (t.completedBy == null || t.completedBy == _uid) t,
+        ],
+      );
 
   Future<void> save(TodoTask task, {bool isNew = false}) => isNew
       ? _col.set(task.id, task)
       : _col.update(task.id, {
           ..._fields(task),
+          'access': accessFor(task.projectId),
           'updatedAt': FirestoreConverters.serverTimestamp,
         });
 
@@ -106,6 +132,7 @@ class TasksRepository {
     await _col.update(task.id, {
       'isDone': done,
       'completedAt': done ? FirestoreConverters.serverTimestamp : null,
+      'completedBy': done ? _uid : null,
       'nextId': nextId,
       'remindAt': FirestoreConverters.fromDateTime(
         task.copyWith(isDone: done).remindAt,
@@ -137,7 +164,7 @@ class TasksRepository {
   /// Feladatok, amelyekben az adott időpont óta pipáltak ki részfeladatot.
   Stream<List<TodoTask>> watchSubtasksDoneSince(DateTime since) =>
       _col.watchAll(
-        query: (q) => q.where(
+        query: (q) => _mine(q).where(
           'subtaskDoneAt',
           isGreaterThanOrEqualTo: FirestoreConverters.fromDateTime(since),
         ),
@@ -156,7 +183,15 @@ class TasksRepository {
 
   Future<void> delete(String id) => _col.delete(id);
 
-  Future<TodoTask?> get(String id) => _col.get(id);
+  /// A feladat, vagy null, ha nincs (már) hozzáférésem (pl. kiléptem a
+  /// projektből).
+  Future<TodoTask?> get(String id) async {
+    try {
+      return await _col.get(id);
+    } catch (_) {
+      return null;
+    }
+  }
 
   Stream<TodoTask?> watchOne(String id) => _col.watch(id);
 
@@ -230,10 +265,12 @@ class TasksRepository {
     type: TaskType.parse(d['type']),
     stateId: d['stateId'] as String?,
     attachments: TaskAttachment.listFrom(d['attachments']),
+    completedBy: d['completedBy'] as String?,
   );
 
-  static Map<String, dynamic> _to(TodoTask t) => {
+  Map<String, dynamic> _to(TodoTask t) => {
     ..._fields(t),
+    'access': accessFor(t.projectId),
     'createdAt': FirestoreConverters.serverTimestamp,
     'updatedAt': FirestoreConverters.serverTimestamp,
     'completedAt': null,

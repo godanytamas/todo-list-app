@@ -93,3 +93,8 @@ class TypedCollection<T> {
     }
   }
 }
+
+/// Szűrés: csak azok a dokumentumok, amelyek [field] tömbje tartalmazza
+/// [value]-t (pl. a tagok között a felhasználó).
+QueryBuilder whereContains(String field, Object value) =>
+    (q) => q.where(field, arrayContains: value);

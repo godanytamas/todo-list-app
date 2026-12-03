@@ -1,5 +1,17 @@
 import 'project_state.dart';
 
+/// Egy projekt tagjának megjelenítendő adatai (a szerver tartja karban).
+class ProjectMember {
+  const ProjectMember({required this.uid, this.name = '', this.email = ''});
+
+  final String uid;
+  final String name;
+  final String email;
+
+  /// Név, ha nincs, az e-mail cím.
+  String get label => name.isNotEmpty ? name : email;
+}
+
 /// Projekt: feladatlisták csoportja saját színnel és ikonnal.
 class Project {
   const Project({
@@ -11,7 +23,29 @@ class Project {
     this.createdAt,
     this.updatedAt,
     this.states = ProjectStates.defaults,
+    this.ownerId = '',
+    this.members = const [],
+    this.memberInfo = const {},
   });
+
+  /// A tulajdonos (ő hívhat meg és távolíthat el tagot, ő archiválhatja).
+  final String ownerId;
+
+  /// A tagok azonosítói (a tulajdonossal együtt). A feladatok és jegyzetek
+  /// `access` mezője ennek a másolata.
+  final List<String> members;
+
+  /// A tagok neve és e-mail címe azonosító szerint.
+  final Map<String, ProjectMember> memberInfo;
+
+  /// Többen is tagjai.
+  bool get isShared => members.length > 1;
+
+  bool isOwner(String? uid) =>
+      uid != null && (ownerId.isEmpty || ownerId == uid);
+
+  /// Mással megosztott projekt, amelynek nem én vagyok a tulajdonosa.
+  bool sharedWithMe(String? uid) => !isOwner(uid);
 
   /// A munkafolyamat állapotai sorrendben (az utolsó a kész).
   final List<ProjectState> states;
@@ -43,5 +77,8 @@ class Project {
     createdAt: createdAt,
     updatedAt: updatedAt,
     states: states ?? this.states,
+    ownerId: ownerId,
+    members: members,
+    memberInfo: memberInfo,
   );
 }

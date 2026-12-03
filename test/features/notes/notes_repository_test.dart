@@ -22,7 +22,7 @@ void main() {
     final key = NoteCrypto.newKey();
     final lock = await NoteLock.wrap('jelszo', key);
     await repo.setLock(note, lock, content: content, plain: '', key: key);
-    final raw = (await db.doc('users/u1/notes/$id').get()).data()!;
+    final raw = (await db.doc('notes/$id').get()).data()!;
     expect(raw['content'], isNull);
     expect(raw['preview'], '');
     expect('$raw', isNot(contains('1234')));

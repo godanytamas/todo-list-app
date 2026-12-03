@@ -16,6 +16,8 @@ class ProjectNote {
     this.lock,
     this.createdAt,
     this.updatedAt,
+    this.liveRev = 0,
+    this.liveEpoch = '',
   });
 
   final String id;
@@ -35,6 +37,14 @@ class ProjectNote {
   final NoteLock? lock;
   final DateTime? createdAt;
   final DateTime? updatedAt;
+
+  /// A közös szerkesztés naplójának utoljára ide mentett sorszáma.
+  final int liveRev;
+
+  /// A közös szerkesztés „korszaka”: a valós idejű csatornán kívüli
+  /// tartalomváltozás (zárolás, titkosított szerkesztés) újat kezd, így a
+  /// régi közös állapot nem írhatja felül.
+  final String liveEpoch;
 
   bool get isLocked => lock != null;
 

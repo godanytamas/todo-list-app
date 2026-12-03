@@ -23,6 +23,7 @@ class PushService {
 
   void Function(String title, String body, String? taskId)? _onForeground;
   void Function(String taskId)? _onOpenTask;
+  void Function(String inviteId)? _onOpenInvite;
   StreamSubscription<String>? _tokenSub;
   StreamSubscription<RemoteMessage>? _openedSub;
   bool _initialHandled = false;
@@ -49,10 +50,12 @@ class PushService {
     NotificationsRepository repo, {
     void Function(String title, String body, String? taskId)? onForeground,
     void Function(String taskId)? onOpenTask,
+    void Function(String inviteId)? onOpenInvite,
   }) async {
     if (!supported) return;
     if (onForeground != null) _onForeground = onForeground;
     if (onOpenTask != null) _onOpenTask = onOpenTask;
+    if (onOpenInvite != null) _onOpenInvite = onOpenInvite;
     try {
       final messaging = FirebaseMessaging.instance;
       final settings = await messaging.requestPermission();
@@ -129,6 +132,11 @@ class PushService {
   }
 
   void _open(RemoteMessage m) {
+    final invite = m.data['inviteId'];
+    if (invite is String && invite.isNotEmpty) {
+      _onOpenInvite?.call(invite);
+      return;
+    }
     final id = _taskIdOf(m);
     if (id != null) _onOpenTask?.call(id);
   }

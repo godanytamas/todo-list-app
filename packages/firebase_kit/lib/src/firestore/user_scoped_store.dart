@@ -14,6 +14,22 @@ class UserScopedStore {
   final String uid;
   final FirebaseFirestore _db;
 
+  /// A Firestore példány (a közös, nem felhasználóhoz kötött kollekciókhoz).
+  FirebaseFirestore get firestore => _db;
+
+  /// Közös (gyökér szintű) kollekció, pl. a megosztható `projects`. A
+  /// hozzáférést a szabályok a dokumentumok tagsága alapján döntik el.
+  TypedCollection<T> rootCollection<T>(
+    String name, {
+    required DocDecoder<T> fromFirestore,
+    required DocEncoder<T> toFirestore,
+  }) =>
+      TypedCollection<T>(
+        reference: _db.collection(name),
+        fromFirestore: fromFirestore,
+        toFirestore: toFirestore,
+      );
+
   DocumentReference<Map<String, dynamic>> get userDoc =>
       _db.collection('users').doc(uid);
 

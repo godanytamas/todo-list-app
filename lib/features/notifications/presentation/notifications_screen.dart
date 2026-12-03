@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_utils.dart';
 import '../../../core/widgets/async_value_view.dart';
@@ -153,6 +155,18 @@ Future<void> openNotification(
   final messenger = ScaffoldMessenger.of(context);
   final notFound = l10n.notificationsTaskMissing;
   final taskId = n.taskId;
+  // Meghívó: a meghívó oldala (elfogadás / elutasítás).
+  final inviteId = n.inviteId;
+  if (n.kind == NotificationKind.invite && inviteId != null) {
+    unawaited(context.push(AppRoutes.invite(inviteId)));
+    return;
+  }
+  // Projektről szóló üzenet (pl. elfogadott meghívó): a projekt oldala.
+  final projectId = n.projectId;
+  if (taskId == null && projectId != null) {
+    context.go(AppRoutes.project(projectId));
+    return;
+  }
   // A rendszerüzenethez nem tartozik feladat.
   if (taskId == null && n.kind == NotificationKind.system) return;
   // A feladatot közvetlenül a tárolóból olvassuk: a keresés listája
@@ -318,18 +332,22 @@ IconData kindIcon(NotificationKind k, {bool read = false}) => switch (k) {
     read ? Icons.published_with_changes_rounded : Icons.repeat_rounded,
   NotificationKind.system =>
     read ? Icons.mark_chat_read_outlined : Icons.campaign_rounded,
+  NotificationKind.invite =>
+    read ? Icons.group_outlined : Icons.group_add_outlined,
 };
 
 Color kindColor(NotificationKind k, ColorScheme scheme) => switch (k) {
   NotificationKind.scheduled => scheme.primary,
   NotificationKind.recurring => AppColors.sky,
   NotificationKind.system => AppColors.accent,
+  NotificationKind.invite => AppColors.sky,
 };
 
 String kindLabel(NotificationKind k, AppLocalizations l10n) => switch (k) {
   NotificationKind.scheduled => l10n.notifKindScheduled,
   NotificationKind.recurring => l10n.notifKindRecurring,
   NotificationKind.system => l10n.notifKindSystem,
+  NotificationKind.invite => l10n.notifKindInvite,
 };
 
 /// Szűrés típus szerint: mind / ütemezett / visszatérő / rendszer.
@@ -375,6 +393,7 @@ class _KindFilter extends StatelessWidget {
           chip(NotificationKind.scheduled, l10n.notifFilterScheduled),
           chip(NotificationKind.recurring, l10n.notifFilterRecurring),
           chip(NotificationKind.system, l10n.notifFilterSystem),
+          chip(NotificationKind.invite, l10n.notifFilterInvite),
         ],
       ),
     );

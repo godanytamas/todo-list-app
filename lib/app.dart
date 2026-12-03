@@ -85,6 +85,8 @@ class _TodoAppState extends ConsumerState<TodoApp> {
         repo,
         onForeground: _showForegroundPush,
         onOpenTask: (id) => unawaited(_openTask(id)),
+        onOpenInvite: (id) =>
+            unawaited(ref.read(appRouterProvider).push(AppRoutes.invite(id))),
       ),
     );
   }

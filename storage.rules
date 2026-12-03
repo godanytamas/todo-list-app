@@ -1,7 +1,8 @@
 rules_version = '2';
 
-// Csatolt fájlok: mindenki csak a saját users/{uid} ágát érheti el, és egy
-// fájl legfeljebb 5 MB lehet.
+// Csatolt fájlok: a feltöltő a saját users/{uid} ágára ír (legfeljebb
+// 5 MB). Egy feladat csatolmányait a feladat minden résztvevője (a
+// feladat `access` listája) olvashatja és törölheti.
 service firebase.storage {
   match /b/{bucket}/o {
     match /users/{uid}/{allPaths=**} {
@@ -9,6 +10,12 @@ service firebase.storage {
       allow create, update: if request.auth != null
         && request.auth.uid == uid
         && request.resource.size <= 5 * 1024 * 1024;
+    }
+
+    match /users/{uid}/tasks/{taskId}/{file} {
+      allow read, delete: if request.auth != null
+        && request.auth.uid in firestore.get(
+          /databases/(default)/documents/tasks/$(taskId)).data.access;
     }
   }
 }

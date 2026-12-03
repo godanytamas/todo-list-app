@@ -88,7 +88,7 @@ void main() {
     await repo.save(task, isNew: true);
 
     await repo.setDone(task, true, now: DateTime(2026, 11, 27, 10));
-    final col = db.collection('users/u1/tasks');
+    final col = db.collection('tasks');
     var all = await col.get();
     expect(all.docs, hasLength(2));
     final done = (await col.doc('t1').get()).data()!;
