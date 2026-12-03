@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/firebase_providers.dart';
+import '../../activity/application/activity_providers.dart';
 import '../../projects/application/projects_providers.dart';
 import '../data/tags_repository.dart';
 import '../data/tasks_repository.dart';
@@ -13,6 +14,7 @@ final tasksRepositoryProvider = Provider<TasksRepository>(
     ref.watch(userStoreProvider),
     // Mindig a legfrissebb taglistát olvassa (a feladat `access` mezője).
     members: (projectId) => ref.read(projectProvider(projectId))?.members,
+    activity: ref.watch(activityRepositoryProvider),
   ),
 );
 

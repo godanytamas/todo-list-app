@@ -16,11 +16,16 @@ class ProjectBreadcrumb extends StatefulWidget {
     required this.project,
     required this.subtitle,
     required this.onBack,
+    this.animateIn = false,
   });
 
   final Project project;
   final String? subtitle;
   final VoidCallback onBack;
+
+  /// Másik oldalról (pl. az összefoglalóból) érkezve is animáljon: az
+  /// alcím és a vissza gomb a projekt fejlécéből indulva úszik be.
+  final bool animateIn;
 
   @override
   State<ProjectBreadcrumb> createState() => _ProjectBreadcrumbState();
@@ -45,7 +50,7 @@ class _ProjectBreadcrumbState extends State<ProjectBreadcrumb>
   late final bool _sameProject = _prevProjectId == widget.project.id;
   late final double _startValue = _sameProject
       ? (_prevSubtitle == null ? 0 : 1)
-      : (widget.subtitle == null ? 0 : 1);
+      : (widget.subtitle == null || widget.animateIn ? 0 : 1);
   late final _anim = CurvedAnimation(
     parent: _controller,
     curve: Curves.easeOutCubic,
@@ -154,7 +159,12 @@ class _ProjectBreadcrumbState extends State<ProjectBreadcrumb>
           back,
           avatar,
           const SizedBox(width: 12),
-          Flexible(child: Text(p.name, overflow: TextOverflow.ellipsis)),
+          // A projektnév legfeljebb 240 px; a maradék hely az alcímé
+          // (jegyzet / feladat címe), egy sorban, amennyi kifér.
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 240),
+            child: Text(p.name, overflow: TextOverflow.ellipsis),
+          ),
           // „/ jegyzet”: kinyílik a projektnév után.
           Flexible(
             child: SizeTransition(

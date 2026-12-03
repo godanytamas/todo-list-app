@@ -16,6 +16,10 @@ service cloud.firestore {
       return request.auth.uid;
     }
 
+    function taskAccess(tid) {
+      return get(/databases/$(database)/documents/tasks/$(tid)).data.access;
+    }
+
     function projectMembers(pid) {
       return get(/databases/$(database)/documents/projects/$(pid)).data.members;
     }
@@ -59,6 +63,14 @@ service cloud.firestore {
         || request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['states', 'updatedAt']));
       allow delete: if signedIn() && resource.data.ownerId == me();
+
+      // Tevékenységnapló: a tagok olvassák, és csak a saját nevükben
+      // írhatnak bele; módosítani, törölni nem lehet.
+      match /activity/{entry} {
+        allow read: if signedIn() && me() in projectMembers(pid);
+        allow create: if signedIn() && me() in projectMembers(pid)
+          && request.resource.data.actorId == me();
+      }
     }
 
     match /tasks/{id} {
@@ -68,6 +80,25 @@ service cloud.firestore {
         (request.resource.data.access == resource.data.access
           && request.resource.data.projectId == resource.data.projectId)
         || validAccess(request.resource.data, true));
+
+      // Megjegyzések: a feladat résztvevői olvassák és írják; törölni
+      // csak a sajátját lehet.
+      match /comments/{comment} {
+        allow read: if signedIn() && me() in taskAccess(id);
+        allow create: if signedIn() && me() in taskAccess(id)
+          && request.resource.data.authorId == me()
+          && request.resource.data.text is string
+          && request.resource.data.text.size() <= 5000
+          && (!('content' in request.resource.data)
+            || (request.resource.data.content is string
+              && request.resource.data.content.size() <= 50000));
+        allow delete: if signedIn() && resource.data.authorId == me();
+        // Kitűzni bármelyik résztvevő tud (csak a `pinned` mező változhat).
+        allow update: if signedIn() && me() in taskAccess(id)
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['pinned'])
+          && request.resource.data.pinned is bool;
+      }
     }
 
     match /notes/{id} {

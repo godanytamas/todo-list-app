@@ -333,6 +333,10 @@ IconData kindIcon(NotificationKind k, {bool read = false}) => switch (k) {
     read ? Icons.mark_chat_read_outlined : Icons.campaign_rounded,
   NotificationKind.invite =>
     read ? Icons.group_outlined : Icons.group_add_outlined,
+  NotificationKind.mention =>
+    read ? Icons.chat_bubble_outline : Icons.alternate_email,
+  NotificationKind.assigned =>
+    read ? Icons.person_outline : Icons.assignment_ind_outlined,
 };
 
 Color kindColor(NotificationKind k, ColorScheme scheme) => switch (k) {
@@ -340,6 +344,8 @@ Color kindColor(NotificationKind k, ColorScheme scheme) => switch (k) {
   NotificationKind.recurring => AppColors.sky,
   NotificationKind.system => AppColors.accent,
   NotificationKind.invite => AppColors.sky,
+  NotificationKind.mention => scheme.primary,
+  NotificationKind.assigned => AppColors.accent,
 };
 
 String kindLabel(NotificationKind k, AppLocalizations l10n) => switch (k) {
@@ -347,6 +353,8 @@ String kindLabel(NotificationKind k, AppLocalizations l10n) => switch (k) {
   NotificationKind.recurring => l10n.notifKindRecurring,
   NotificationKind.system => l10n.notifKindSystem,
   NotificationKind.invite => l10n.notifKindInvite,
+  NotificationKind.mention => l10n.notifKindMention,
+  NotificationKind.assigned => l10n.notifKindAssigned,
 };
 
 /// Szűrés típus szerint: mind / ütemezett / visszatérő / rendszer.
@@ -393,6 +401,8 @@ class _KindFilter extends StatelessWidget {
           chip(NotificationKind.recurring, l10n.notifFilterRecurring),
           chip(NotificationKind.system, l10n.notifFilterSystem),
           chip(NotificationKind.invite, l10n.notifFilterInvite),
+          chip(NotificationKind.mention, l10n.notifFilterMention),
+          chip(NotificationKind.assigned, l10n.notifFilterAssigned),
         ],
       ),
     );

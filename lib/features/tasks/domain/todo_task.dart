@@ -25,6 +25,7 @@ class TodoTask {
     this.notes = '',
     this.notesDelta,
     this.isDone = false,
+    this.isClosed = false,
     this.isUrgent = false,
     this.recurrence,
     this.reminder,
@@ -40,6 +41,8 @@ class TodoTask {
     this.stateId,
     this.attachments = const [],
     this.completedBy,
+    this.assigneeId,
+    this.updatedBy,
   });
 
   /// Típus: feladat, hiba vagy kérdés.
@@ -56,6 +59,12 @@ class TodoTask {
   /// Ki pipálta ki (megosztott projektben a napi célhoz).
   final String? completedBy;
 
+  /// Kire van bízva (megosztott projektben egy tag azonosítója).
+  final String? assigneeId;
+
+  /// Ki módosította utoljára (a szerver ez alapján értesít).
+  final String? updatedBy;
+
   final String id;
   final String projectId;
   final String title;
@@ -69,6 +78,13 @@ class TodoTask {
   /// Projekt nélküli (gyors listás) feladat.
   bool get isQuick => projectId.isEmpty;
   final bool isDone;
+
+  /// Lezárva elkészülés nélkül (már nem releváns). Csak kész feladaton
+  /// igaz; a napi célba nem számít bele.
+  final bool isClosed;
+
+  /// Ténylegesen elkészült (nem csak lezárták).
+  bool get isCompleted => isDone && !isClosed;
 
   /// Sürgős feladat (külön szegmens az összesítőn).
   final bool isUrgent;
@@ -132,6 +148,7 @@ class TodoTask {
     String? notes,
     String? Function()? notesDelta,
     bool? isDone,
+    bool? isClosed,
     bool? isUrgent,
     Recurrence? Function()? recurrence,
     Reminder? Function()? reminder,
@@ -144,6 +161,7 @@ class TodoTask {
     TaskType? type,
     String? Function()? stateId,
     List<TaskAttachment>? attachments,
+    String? Function()? assigneeId,
   }) => TodoTask(
     id: id,
     projectId: projectId ?? this.projectId,
@@ -151,6 +169,7 @@ class TodoTask {
     notes: notes ?? this.notes,
     notesDelta: notesDelta != null ? notesDelta() : this.notesDelta,
     isDone: isDone ?? this.isDone,
+    isClosed: (isDone ?? this.isDone) && (isClosed ?? this.isClosed),
     isUrgent: isUrgent ?? this.isUrgent,
     recurrence: recurrence != null ? recurrence() : this.recurrence,
     reminder: reminder != null ? reminder() : this.reminder,
@@ -166,5 +185,7 @@ class TodoTask {
     stateId: stateId != null ? stateId() : this.stateId,
     attachments: attachments ?? this.attachments,
     completedBy: completedBy,
+    assigneeId: assigneeId != null ? assigneeId() : this.assigneeId,
+    updatedBy: updatedBy,
   );
 }

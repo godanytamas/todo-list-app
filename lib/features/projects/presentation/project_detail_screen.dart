@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons_200.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/providers/firebase_providers.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/breakpoints.dart';
@@ -22,6 +23,19 @@ import '../domain/project.dart';
 import 'widgets/project_archive.dart';
 import 'widgets/project_breadcrumb.dart';
 import 'widgets/task_board.dart';
+
+/// Projektenként: csak a rám bízott feladatok látszanak (munkamenetre).
+final assignedToMeProvider = NotifierProvider<AssignedToMe, Set<String>>(
+  AssignedToMe.new,
+);
+
+class AssignedToMe extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => const {};
+
+  void set(String projectId, bool on) =>
+      state = on ? {...state, projectId} : ({...state}..remove(projectId));
+}
 
 /// Projekt: felül a jegyzetek, alattuk a projekt feladatai (lista vagy
 /// széles képernyőn board nézet).
@@ -90,7 +104,39 @@ class ProjectDetailScreen extends ConsumerWidget {
     // Board nézet csak széles képernyőn (desktop, web, tablet).
     final wide = Breakpoints.isWide(context);
     final board = wide && ref.watch(boardViewProvider).contains(projectId);
-    final toggle = wide ? ViewToggle(projectId: projectId) : null;
+    final uid = ref.watch(currentUidProvider);
+    final mineOnly =
+        project.isShared && ref.watch(assignedToMeProvider).contains(projectId);
+    // Megosztott projektben szűrhető a rám bízott feladatokra.
+    final filter = project.isShared
+        ? FilterChip(
+            key: const Key('assignedToMeFilter'),
+            avatar: Icon(
+              Icons.person_outline,
+              size: 16,
+              color: AppTheme.chipForeground(context, mineOnly),
+            ),
+            label: Text(l10n.taskAssignedToMe),
+            labelStyle: TextStyle(
+              color: AppTheme.chipForeground(context, mineOnly),
+            ),
+            showCheckmark: false,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            selected: mineOnly,
+            onSelected: (v) =>
+                ref.read(assignedToMeProvider.notifier).set(projectId, v),
+          )
+        : null;
+    final toggle = filter == null && !wide
+        ? null
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 8,
+            children: [
+              ?filter,
+              if (wide) ViewToggle(projectId: projectId),
+            ],
+          );
     final header = <Widget>[
       heading(l10n.projectNotes),
       NotesStrip(
@@ -102,7 +148,15 @@ class ProjectDetailScreen extends ConsumerWidget {
       const SizedBox(height: 20),
       heading(l10n.projectTasks, trailing: toggle),
     ];
-    final tasks = ref.watch(projectTasksProvider(projectId));
+    final all = ref.watch(projectTasksProvider(projectId));
+    final tasks = mineOnly
+        ? all.whenData(
+            (list) => [
+              for (final t in list)
+                if (t.assigneeId == uid) t,
+            ],
+          )
+        : all;
 
     return Scaffold(
       appBar: AppBar(

@@ -187,28 +187,88 @@ class _RichTextToolbarState extends State<RichTextToolbar> {
     );
   }
 
+  /// A címsor gombok sorrendje (a Quill alapértelmezése).
+  static const _headerAttributes = [
+    quill.Attribute.header,
+    quill.Attribute.h1,
+    quill.Attribute.h2,
+    quill.Attribute.h3,
+  ];
+
   quill.QuillSimpleToolbarButtonOptions _buttonOptions(ColorScheme scheme) {
     const iconSize = 18.0;
+    final iconTheme = quill.QuillIconTheme(
+      iconButtonUnselectedData: const quill.IconButtonData(
+        constraints: BoxConstraints(minWidth: 34, minHeight: 34),
+        padding: EdgeInsets.all(6),
+      ),
+      // A kijelölt gomb (pl. P, H1) felirata is a kitöltött háttérhez
+      // illő színű, mint a kijelölt ikonoké.
+      iconButtonSelectedData: quill.IconButtonData(
+        constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+        padding: const EdgeInsets.all(6),
+        color: scheme.onPrimary,
+      ),
+    );
+    // A Quill a normál szöveget „N”-nel jelöli; nálunk „P” (paragraph).
+    // A gombok mindig ebben a sorrendben épülnek, így a sorszámból tudjuk,
+    // melyik címsorhoz tartozik az adott gomb.
+    var headerIndex = 0;
+    // A Quill dinamikus típusú paraméterekkel hívja (a pontos típus
+    // futásidőben hibát okozna).
+    Widget headerButton(dynamic options, dynamic extraOptions) {
+      final extra =
+          extraOptions
+              as quill.QuillToolbarSelectHeaderStyleButtonsExtraOptions;
+      final attribute =
+          _headerAttributes[headerIndex++ % _headerAttributes.length];
+      final current =
+          extra.controller
+              .getSelectionStyle()
+              .attributes[quill.Attribute.header.key] ??
+          quill.Attribute.header;
+      final selected = current == attribute;
+      final label = attribute == quill.Attribute.header
+          ? 'P'
+          : 'H${attribute.value}';
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: kIsWeb ? 5 : 1),
+        child: quill.QuillToolbarIconButton(
+          key: Key('richHeader-$label'),
+          iconTheme: iconTheme,
+          isSelected: selected,
+          onPressed: () {
+            extra.controller.formatSelection(
+              selected ? quill.Attribute.header : attribute,
+            );
+            widget.focusNode.requestFocus();
+          },
+          icon: Text(
+            label,
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              fontSize: iconSize * 0.7,
+              color: selected
+                  ? iconTheme.iconButtonSelectedData?.color
+                  : iconTheme.iconButtonUnselectedData?.color,
+            ),
+          ),
+        ),
+      );
+    }
+
     return quill.QuillSimpleToolbarButtonOptions(
       base: quill.QuillToolbarBaseButtonOptions(
         iconSize: iconSize,
-        // Az ikon akkora, mint a N/H1/H2 gombok felirata.
+        // Az ikon akkora, mint a P/H1/H2 gombok felirata.
         iconButtonFactor: 1,
-        iconTheme: quill.QuillIconTheme(
-          iconButtonUnselectedData: const quill.IconButtonData(
-            constraints: BoxConstraints(minWidth: 34, minHeight: 34),
-            padding: EdgeInsets.all(6),
-          ),
-          // A kijelölt gomb (pl. N, H1) felirata is a kitöltött háttérhez
-          // illő színű, mint a kijelölt ikonoké.
-          iconButtonSelectedData: quill.IconButtonData(
-            constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
-            padding: const EdgeInsets.all(6),
-            color: scheme.onPrimary,
-          ),
-        ),
+        iconTheme: iconTheme,
         afterButtonPressed: widget.focusNode.requestFocus,
       ),
+      selectHeaderStyleButtons:
+          quill.QuillToolbarSelectHeaderStyleButtonsOptions(
+            childBuilder: headerButton,
+          ),
       undoHistory: const quill.QuillToolbarHistoryButtonOptions(
         iconData: LucideIcons300.undo2,
       ),
@@ -286,6 +346,7 @@ class RichTextEditor extends StatelessWidget {
     required this.placeholder,
     this.padding = EdgeInsets.zero,
     this.expands = false,
+    this.scrollable = true,
     this.editorKey,
     this.editorStateKey,
   });
@@ -303,6 +364,10 @@ class RichTextEditor extends StatelessWidget {
   final String placeholder;
   final EdgeInsetsGeometry padding;
   final bool expands;
+
+  /// Hamis: a tartalom teljes magasságban jelenik meg (pl. csak olvasható
+  /// megjegyzés egy görgethető lapon).
+  final bool scrollable;
 
   /// Sormagasság a betűméret arányában.
   static const lineHeight = 1.5;
@@ -367,6 +432,8 @@ class RichTextEditor extends StatelessWidget {
             editorKey: editorStateKey,
             placeholder: placeholder,
             expands: expands,
+            scrollable: scrollable,
+            showCursor: !controller.readOnly,
             padding: padding,
             onLaunchUrl: openExternalLink,
             // A jelölőnégyzet az első sorhoz igazodik, nem a több soros pont

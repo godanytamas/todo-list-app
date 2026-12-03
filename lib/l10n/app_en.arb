@@ -752,5 +752,208 @@
         "type": "String"
       }
     }
+  },
+  "commonYou": "You",
+  "notifKindMention": "Mention",
+  "notifKindAssigned": "Assigned to you",
+  "notifFilterMention": "Mentions",
+  "notifFilterAssigned": "Assigned",
+  "taskAssignee": "Assignee",
+  "taskAssigneeNone": "Nobody",
+  "taskAssignedToMe": "Assigned to me",
+  "taskComments": "Comments",
+  "commentsEmpty": "No comments yet.",
+  "commentsHint": "Write a comment…",
+  "commentsHintMention": "Write a comment… (@ to mention someone)",
+  "commentsSend": "Send",
+  "activityTitle": "Activity",
+  "activityShow": "Show activity",
+  "activityHide": "Hide activity",
+  "activityEmpty": "No activity yet.",
+  "activityMore": "Show {count} more",
+  "@activityMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activityTaskCreated": "{actor} created the task \"{title}\"",
+  "@activityTaskCreated": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "activityTaskUpdated": "{actor} edited \"{title}\"",
+  "@activityTaskUpdated": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "activityTaskRenamed": "{actor} renamed \"{old}\" to \"{title}\"",
+  "@activityTaskRenamed": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "old": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "activityTaskClosed": "{actor} closed \"{title}\" as not relevant",
+  "@activityTaskClosed": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "taskClose": "Close",
+  "taskCloseHint": "Close without completing (no longer relevant)",
+  "taskClosed": "Closed",
+  "taskReopen": "Reopen",
+  "taskAssignToMe": "Assign to me",
+  "taskSaved": "Saved",
+  "taskUnsavedTitle": "Unsaved changes",
+  "taskUnsavedMessage": "You have unsaved changes. Discard them?",
+  "taskDiscard": "Discard",
+  "commentPin": "Pin",
+  "commentUnpin": "Unpin",
+  "commentPinned": "Pinned",
+  "activityTaskCompleted": "{actor} completed \"{title}\"",
+  "@activityTaskCompleted": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "activityTaskReopened": "{actor} reopened \"{title}\"",
+  "@activityTaskReopened": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "activityTaskDeleted": "{actor} deleted the task \"{title}\"",
+  "@activityTaskDeleted": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "activityTaskAssigned": "{actor} assigned \"{title}\" to {assignee}",
+  "@activityTaskAssigned": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      },
+      "assignee": {
+        "type": "String"
+      }
+    }
+  },
+  "activityTaskUnassigned": "{actor} removed the assignee of \"{title}\"",
+  "@activityTaskUnassigned": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "activityTaskStateChanged": "{actor} moved \"{title}\" to {state}",
+  "@activityTaskStateChanged": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "activityTaskCommented": "{actor} commented on \"{title}\"",
+  "@activityTaskCommented": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "activityNoteCreated": "{actor} created the note \"{title}\"",
+  "@activityNoteCreated": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "activityNoteRenamed": "{actor} renamed the note \"{old}\" to \"{title}\"",
+  "@activityNoteRenamed": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "old": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "activityNoteDeleted": "{actor} deleted the note \"{title}\"",
+  "@activityNoteDeleted": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
   }
 }

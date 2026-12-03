@@ -1353,4 +1353,163 @@ class AppLocalizationsEn extends AppLocalizations {
   String shareLeaving(String project) {
     return 'Leaving \"$project\"…';
   }
+
+  @override
+  String get commonYou => 'You';
+
+  @override
+  String get notifKindMention => 'Mention';
+
+  @override
+  String get notifKindAssigned => 'Assigned to you';
+
+  @override
+  String get notifFilterMention => 'Mentions';
+
+  @override
+  String get notifFilterAssigned => 'Assigned';
+
+  @override
+  String get taskAssignee => 'Assignee';
+
+  @override
+  String get taskAssigneeNone => 'Nobody';
+
+  @override
+  String get taskAssignedToMe => 'Assigned to me';
+
+  @override
+  String get taskComments => 'Comments';
+
+  @override
+  String get commentsEmpty => 'No comments yet.';
+
+  @override
+  String get commentsHint => 'Write a comment…';
+
+  @override
+  String get commentsHintMention => 'Write a comment… (@ to mention someone)';
+
+  @override
+  String get commentsSend => 'Send';
+
+  @override
+  String get activityTitle => 'Activity';
+
+  @override
+  String get activityShow => 'Show activity';
+
+  @override
+  String get activityHide => 'Hide activity';
+
+  @override
+  String get activityEmpty => 'No activity yet.';
+
+  @override
+  String activityMore(int count) {
+    return 'Show $count more';
+  }
+
+  @override
+  String activityTaskCreated(String actor, String title) {
+    return '$actor created the task \"$title\"';
+  }
+
+  @override
+  String activityTaskUpdated(String actor, String title) {
+    return '$actor edited \"$title\"';
+  }
+
+  @override
+  String activityTaskRenamed(String actor, String old, String title) {
+    return '$actor renamed \"$old\" to \"$title\"';
+  }
+
+  @override
+  String activityTaskClosed(String actor, String title) {
+    return '$actor closed \"$title\" as not relevant';
+  }
+
+  @override
+  String get taskClose => 'Close';
+
+  @override
+  String get taskCloseHint => 'Close without completing (no longer relevant)';
+
+  @override
+  String get taskClosed => 'Closed';
+
+  @override
+  String get taskAssignToMe => 'Assign to me';
+
+  @override
+  String get taskSaved => 'Saved';
+
+  @override
+  String get taskUnsavedTitle => 'Unsaved changes';
+
+  @override
+  String get taskUnsavedMessage => 'You have unsaved changes. Discard them?';
+
+  @override
+  String get taskDiscard => 'Discard';
+
+  @override
+  String get commentPin => 'Pin';
+
+  @override
+  String get commentUnpin => 'Unpin';
+
+  @override
+  String get commentPinned => 'Pinned';
+
+  @override
+  String activityTaskCompleted(String actor, String title) {
+    return '$actor completed \"$title\"';
+  }
+
+  @override
+  String activityTaskReopened(String actor, String title) {
+    return '$actor reopened \"$title\"';
+  }
+
+  @override
+  String activityTaskDeleted(String actor, String title) {
+    return '$actor deleted the task \"$title\"';
+  }
+
+  @override
+  String activityTaskAssigned(String actor, String title, String assignee) {
+    return '$actor assigned \"$title\" to $assignee';
+  }
+
+  @override
+  String activityTaskUnassigned(String actor, String title) {
+    return '$actor removed the assignee of \"$title\"';
+  }
+
+  @override
+  String activityTaskStateChanged(String actor, String title, String state) {
+    return '$actor moved \"$title\" to $state';
+  }
+
+  @override
+  String activityTaskCommented(String actor, String title) {
+    return '$actor commented on \"$title\"';
+  }
+
+  @override
+  String activityNoteCreated(String actor, String title) {
+    return '$actor created the note \"$title\"';
+  }
+
+  @override
+  String activityNoteRenamed(String actor, String old, String title) {
+    return '$actor renamed the note \"$old\" to \"$title\"';
+  }
+
+  @override
+  String activityNoteDeleted(String actor, String title) {
+    return '$actor deleted the note \"$title\"';
+  }
 }

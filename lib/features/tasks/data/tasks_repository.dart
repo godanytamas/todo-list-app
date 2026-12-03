@@ -7,6 +7,8 @@ import '../domain/reminder.dart';
 import '../domain/subtask.dart';
 import '../domain/task_attachment.dart';
 import '../domain/todo_task.dart';
+import '../../activity/data/activity_repository.dart';
+import '../../activity/domain/activity_entry.dart';
 
 /// A projekt tagjai (a feladat `access` mezőjéhez); null, ha a projekt nem
 /// ismert.
@@ -17,7 +19,8 @@ typedef ProjectMembers = List<String>? Function(String projectId);
 /// projektnél a projekt tagjai. A részfeladatok a feladat dokumentumában
 /// vannak, így egy feladat mindig atomikusan frissül.
 class TasksRepository {
-  TasksRepository(UserScopedStore store, {this._members}) : _uid = store.uid {
+  TasksRepository(UserScopedStore store, {this._members, this._activity})
+    : _uid = store.uid {
     _col = store.rootCollection<TodoTask>(
       'tasks',
       fromFirestore: _decode,
@@ -26,6 +29,9 @@ class TasksRepository {
   }
 
   final String _uid;
+
+  /// A projekt tevékenységnaplója (null: nincs napló, pl. tesztben).
+  final ActivityRepository? _activity;
   final ProjectMembers? _members;
   late final TypedCollection<TodoTask> _col;
 
@@ -71,13 +77,52 @@ class TasksRepository {
         ],
       );
 
-  Future<void> save(TodoTask task, {bool isNew = false}) => isNew
-      ? _col.set(task.id, task)
-      : _col.update(task.id, {
-          ..._fields(task),
-          'access': accessFor(task.projectId),
-          'updatedAt': FirestoreConverters.serverTimestamp,
-        });
+  /// Mentés. A [previous] (a szerkesztés előtti állapot) alapján kerül a
+  /// projekt naplójába, mi változott (pl. felelős, cím).
+  Future<void> save(TodoTask task, {bool isNew = false, TodoTask? previous}) {
+    _logSave(task, isNew: isNew, previous: previous);
+    return isNew
+        ? _col.set(task.id, task)
+        : _col.update(task.id, {
+            ..._fields(task),
+            'access': accessFor(task.projectId),
+            'updatedBy': _uid,
+            'updatedAt': FirestoreConverters.serverTimestamp,
+          });
+  }
+
+  void _log(TodoTask t, ActivityAction action, {String? detail}) => _activity
+      ?.log(t.projectId, action, taskId: t.id, title: t.title, detail: detail);
+
+  void _logSave(TodoTask t, {required bool isNew, TodoTask? previous}) {
+    if (_activity == null || t.projectId.isEmpty) return;
+    if (isNew || previous == null || previous.projectId != t.projectId) {
+      _log(t, ActivityAction.taskCreated);
+      return;
+    }
+    var specific = false;
+    if (previous.assigneeId != t.assigneeId) {
+      specific = true;
+      final a = t.assigneeId;
+      _log(
+        t,
+        a == null ? ActivityAction.taskUnassigned : ActivityAction.taskAssigned,
+        detail: a ?? previous.assigneeId,
+      );
+    }
+    if (previous.title != t.title) {
+      specific = true;
+      _log(t, ActivityAction.taskRenamed, detail: previous.title);
+    }
+    if (previous.stateId != t.stateId && !t.isDone && t.stateId != null) {
+      specific = true;
+      _log(t, ActivityAction.taskStateChanged, detail: t.stateId);
+    }
+    // A kész állapot változását a setDone naplózza.
+    if (!specific && previous.isDone == t.isDone) {
+      _log(t, ActivityAction.taskUpdated);
+    }
+  }
 
   /// Áthelyezés a projekt egy állapotába (board): a kész állapotba téve
   /// kipipálja, onnan kivéve visszanyitja a feladatot.
@@ -92,8 +137,12 @@ class TasksRepository {
     }
     await _col.update(task.id, {
       'stateId': stateId,
+      'updatedBy': _uid,
       'updatedAt': FirestoreConverters.serverTimestamp,
     });
+    if (!task.isDone) {
+      _log(task, ActivityAction.taskStateChanged, detail: stateId);
+    }
     if (task.isDone) {
       await setDone(task.copyWith(stateId: () => stateId), false);
     }
@@ -103,7 +152,14 @@ class TasksRepository {
   /// következő előfordulás (új feladat a következő határidővel, kipipálatlan
   /// részfeladatokkal); a pipa visszavonásakor ez törlődik, ha még nincs
   /// kész.
-  Future<void> setDone(TodoTask task, bool done, {DateTime? now}) async {
+  ///
+  /// [closed]: lezárás elkészülés nélkül (már nem releváns).
+  Future<void> setDone(
+    TodoTask task,
+    bool done, {
+    DateTime? now,
+    bool closed = false,
+  }) async {
     final rule = task.recurrence;
     String? nextId = task.nextId;
     if (done && rule != null && nextId == null) {
@@ -131,6 +187,7 @@ class TasksRepository {
     }
     await _col.update(task.id, {
       'isDone': done,
+      'closed': done && closed,
       'completedAt': done ? FirestoreConverters.serverTimestamp : null,
       'completedBy': done ? _uid : null,
       'nextId': nextId,
@@ -138,8 +195,18 @@ class TasksRepository {
         task.copyWith(isDone: done).remindAt,
       ),
       'reminderSent': _reminderSettled(task.copyWith(isDone: done).remindAt),
+      'updatedBy': _uid,
       'updatedAt': FirestoreConverters.serverTimestamp,
     });
+    // A hívók csak tényleges változáskor hívják.
+    _log(
+      task,
+      !done
+          ? ActivityAction.taskReopened
+          : closed
+          ? ActivityAction.taskClosed
+          : ActivityAction.taskCompleted,
+    );
   }
 
   /// A részfeladatok frissítése.
@@ -181,7 +248,11 @@ class TasksRepository {
     return last;
   }
 
-  Future<void> delete(String id) => _col.delete(id);
+  /// Törlés; a [task] megadásával a projekt naplójába is bekerül.
+  Future<void> delete(String id, {TodoTask? task}) {
+    if (task != null) _log(task, ActivityAction.taskDeleted);
+    return _col.delete(id);
+  }
 
   /// A feladat, vagy null, ha nincs (már) hozzáférésem (pl. kiléptem a
   /// projektből).
@@ -205,9 +276,12 @@ class TasksRepository {
     'notes': t.notes,
     'notesDelta': t.notesDelta,
     'isDone': t.isDone,
+    'closed': t.isDone && t.isClosed,
     'isUrgent': t.isUrgent,
     'type': t.type.name,
     'stateId': t.stateId,
+    // Gyors listán nincs felelős.
+    'assigneeId': t.projectId.isEmpty ? null : t.assigneeId,
     'recurrence': t.recurrence?.toMap(),
     'reminder': t.reminder?.toMap(),
     // A szerver (Cloud Function) ez alapján küldi a push értesítést. Csak
@@ -239,6 +313,8 @@ class TasksRepository {
     notes: d['notes'] as String? ?? '',
     notesDelta: d['notesDelta'] as String?,
     isDone: d['isDone'] as bool? ?? false,
+    isClosed:
+        (d['isDone'] as bool? ?? false) && (d['closed'] as bool? ?? false),
     // Régi adatok: a kritikus/magas prioritás sürgősnek számít.
     isUrgent:
         d['isUrgent'] as bool? ??
@@ -266,11 +342,15 @@ class TasksRepository {
     stateId: d['stateId'] as String?,
     attachments: TaskAttachment.listFrom(d['attachments']),
     completedBy: d['completedBy'] as String?,
+    assigneeId: d['assigneeId'] as String?,
+    updatedBy: d['updatedBy'] as String?,
   );
 
   Map<String, dynamic> _to(TodoTask t) => {
     ..._fields(t),
     'access': accessFor(t.projectId),
+    'createdBy': _uid,
+    'updatedBy': _uid,
     'createdAt': FirestoreConverters.serverTimestamp,
     'updatedAt': FirestoreConverters.serverTimestamp,
     'completedAt': null,

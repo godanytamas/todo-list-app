@@ -8,6 +8,8 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/actions_menu.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../activity/application/activity_providers.dart';
+import '../../activity/domain/activity_entry.dart';
 import '../application/note_lock_providers.dart';
 import '../application/notes_providers.dart';
 import '../domain/project_note.dart';
@@ -30,6 +32,9 @@ Future<void> createNote(
   final id = ref
       .read(notesRepositoryProvider)
       .create(projectId: projectId, title: title);
+  ref
+      .read(activityRepositoryProvider)
+      .log(projectId, ActivityAction.noteCreated, noteId: id, title: title);
   context.go(AppRoutes.note(projectId, id));
 }
 
@@ -45,6 +50,17 @@ Future<void> renameNote(
   );
   if (title == null) return;
   unawaited(ref.read(notesRepositoryProvider).rename(note.id, title));
+  if (title != note.title) {
+    ref
+        .read(activityRepositoryProvider)
+        .log(
+          note.projectId,
+          ActivityAction.noteRenamed,
+          noteId: note.id,
+          title: title,
+          detail: note.title,
+        );
+  }
 }
 
 /// Törlés megerősítés után. Igazat ad, ha törölte.
@@ -63,6 +79,14 @@ Future<bool> deleteNote(
   );
   if (!ok) return false;
   unawaited(ref.read(notesRepositoryProvider).delete(note.id));
+  ref
+      .read(activityRepositoryProvider)
+      .log(
+        note.projectId,
+        ActivityAction.noteDeleted,
+        noteId: note.id,
+        title: note.title,
+      );
   if (note.isLocked) {
     // A jegyzetkulcs se maradjon meg (eszközön, letétben).
     unawaited(ref.read(noteKeyStoreProvider).delete(note.id));

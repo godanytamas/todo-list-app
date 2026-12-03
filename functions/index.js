@@ -13,7 +13,11 @@
  * szerkesztése után) nem küldjük ki, csak kiküldöttnek jelöljük.
  */
 const { onSchedule } = require("firebase-functions/v2/scheduler");
-const { onDocumentCreated, onDocumentWritten } = require("firebase-functions/v2/firestore");
+const {
+  onDocumentCreated,
+  onDocumentWritten,
+  onDocumentDeleted,
+} = require("firebase-functions/v2/firestore");
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const crypto = require("crypto");
 const { defineSecret } = require("firebase-functions/params");
@@ -432,12 +436,12 @@ async function deleteInviteNotifications(uid, inviteId) {
 }
 
 /** Értesítés (listába és push) egy felhasználónak. */
-async function notify(uid, { title, body, kind, inviteId = null, projectId = null }) {
+async function notify(uid, { title, body, kind, inviteId = null, projectId = null, taskId = null }) {
   const userRef = db.doc(`users/${uid}`);
   await userRef.collection("notifications").add({
     title,
     body,
-    taskId: null,
+    taskId,
     kind,
     inviteId,
     projectId,
@@ -447,6 +451,7 @@ async function notify(uid, { title, body, kind, inviteId = null, projectId = nul
   const data = { kind };
   if (inviteId) data.inviteId = inviteId;
   if (projectId) data.projectId = projectId;
+  if (taskId) data.taskId = taskId;
   await pushToUser(userRef, { title, body, data }).catch((e) =>
     logger.warn("Push hiba", { error: `${e.message}` }));
 }
@@ -767,3 +772,85 @@ exports.joinLiveNote = onCall({ region: "europe-west1" }, async (req) => {
   await liveDb().ref(`noteAccess/${noteId}`).set(accessMap(snap.get("access")));
   return { ok: true };
 });
+
+/** Megjelenített név: név, különben e-mail. */
+async function displayNameOf(uid) {
+  if (!uid) return "";
+  const info = await memberInfoOf(uid);
+  return info.name || info.email || "";
+}
+
+/**
+ * Megjegyzés egy feladathoz: az @említett tagok (akik hozzáférnek a
+ * feladathoz, és nem a szerző) értesítést kapnak.
+ */
+exports.notifyCommentMentions = onDocumentCreated(
+  { document: "tasks/{taskId}/comments/{commentId}", region: "europe-west1" },
+  async (event) => {
+    const comment = event.data && event.data.data();
+    if (!comment) return;
+    const taskId = event.params.taskId;
+    const taskSnap = await db.doc(`tasks/${taskId}`).get();
+    if (!taskSnap.exists) return;
+    const access = taskSnap.get("access") || [];
+    const mentions = [...new Set(Array.isArray(comment.mentions) ? comment.mentions : [])]
+      .filter((u) => typeof u === "string" && u !== comment.authorId && access.includes(u));
+    if (!mentions.length) return;
+    const author = await displayNameOf(comment.authorId);
+    const taskTitle = taskSnap.get("title") || "";
+    const text = String(comment.text || "");
+    const snippet = text.length > 140 ? `${text.slice(0, 140)}…` : text;
+    await Promise.all(mentions.map(async (uid) => {
+      const info = await memberInfoOf(uid);
+      const hu = (info.locale || "hu").startsWith("hu");
+      await notify(uid, {
+        title: hu
+          ? `${author} megemlített: ${taskTitle}`
+          : `${author} mentioned you: ${taskTitle}`,
+        body: snippet,
+        kind: "mention",
+        projectId: taskSnap.get("projectId") || null,
+        taskId,
+      });
+    }));
+  },
+);
+
+/** Feladat hozzárendelése: az új felelős értesítést kap (ha nem saját maga tette). */
+exports.notifyTaskAssigned = onDocumentWritten(
+  { document: "tasks/{taskId}", region: "europe-west1" },
+  async (event) => {
+    const before = event.data && event.data.before.exists ? event.data.before.data() : null;
+    const after = event.data && event.data.after.exists ? event.data.after.data() : null;
+    if (!after) return;
+    const assignee = after.assigneeId || null;
+    if (!assignee || (before && before.assigneeId === assignee)) return;
+    const actor = after.updatedBy || after.createdBy || null;
+    if (actor === assignee) return;
+    if (!(after.access || []).includes(assignee)) return;
+    const [who, info, project] = await Promise.all([
+      displayNameOf(actor),
+      memberInfoOf(assignee),
+      after.projectId ? db.doc(`projects/${after.projectId}`).get() : null,
+    ]);
+    const hu = (info.locale || "hu").startsWith("hu");
+    const projectName = (project && project.exists && project.get("name")) || "";
+    await notify(assignee, {
+      title: hu ? `Új feladatod: ${after.title || ""}` : `New task for you: ${after.title || ""}`,
+      body: hu
+        ? `${who || "Valaki"} rád bízta${projectName ? ` (${projectName})` : ""}.`
+        : `${who || "Someone"} assigned it to you${projectName ? ` (${projectName})` : ""}.`,
+      kind: "assigned",
+      projectId: after.projectId || null,
+      taskId: event.params.taskId,
+    });
+  },
+);
+
+/** Feladat törlésekor a megjegyzései is törlődnek. */
+exports.cleanupTaskComments = onDocumentDeleted(
+  { document: "tasks/{taskId}", region: "europe-west1" },
+  async (event) => {
+    await db.recursiveDelete(db.collection(`tasks/${event.params.taskId}/comments`));
+  },
+);

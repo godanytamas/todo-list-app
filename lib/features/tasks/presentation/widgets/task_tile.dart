@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/providers/firebase_providers.dart';
+import '../../../sharing/presentation/member_label.dart';
+
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/blob_decoration.dart';
 import '../../../../core/widgets/swipe_to_delete.dart';
@@ -75,7 +78,7 @@ class _TaskTileState extends ConsumerState<TaskTile> {
     final messenger = ScaffoldMessenger.of(context);
     final l10n = context.l10n;
     final files = ref.read(attachmentActionsProvider);
-    unawaited(repo.delete(deleted.id));
+    unawaited(repo.delete(deleted.id, task: deleted));
     messenger.hideCurrentSnackBar();
     final bar = messenger.showSnackBar(
       SnackBar(
@@ -122,9 +125,11 @@ class _TaskTileState extends ConsumerState<TaskTile> {
     final l10n = context.l10n;
 
     final completedAt = task.completedAt ?? DateTime.now();
-    final states = task.projectId.isEmpty
+    final project = task.projectId.isEmpty
         ? null
-        : ref.watch(projectProvider(task.projectId))?.states;
+        : ref.watch(projectProvider(task.projectId));
+    final states = project?.states;
+    final assignee = task.assigneeId;
     final stateId = states == null
         ? null
         : ProjectStates.effectiveId(task, states);
@@ -147,7 +152,28 @@ class _TaskTileState extends ConsumerState<TaskTile> {
           text: stateLabel(midState, l10n),
           color: scheme.primary,
         ),
-      if (widget.showCompletedAt && task.isDone)
+      // A felelős (megosztott projektben).
+      if (assignee != null && project != null)
+        _Meta(
+          key: Key('assigneeMeta-${task.id}'),
+          icon: Icons.person_outline,
+          text: memberLabel(
+            l10n,
+            project,
+            assignee,
+            me: ref.watch(currentUidProvider),
+          ),
+          color: featured == null ? scheme.primary : muted,
+        ),
+      // Lezárva elkészülés nélkül.
+      if (task.isClosed)
+        _Meta(
+          key: Key('closedMeta-${task.id}'),
+          icon: Icons.block,
+          text: l10n.taskClosed,
+          color: muted,
+        ),
+      if (widget.showCompletedAt && task.isCompleted)
         _Meta(
           icon: Icons.task_alt,
           text: l10n.taskCompletedAt(
@@ -204,12 +230,7 @@ class _TaskTileState extends ConsumerState<TaskTile> {
       child: InkWell(
         // A színes kiemelt kártyán marad az alap hover.
         hoverColor: featured == null ? AppTheme.cardHover(context) : null,
-        onTap: () => showTaskEditor(
-          context,
-          projectId: task.projectId,
-          initial: task,
-          onDoneChanged: onDoneChanged,
-        ),
+        onTap: () => openTask(context, task),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(4, 6, 12, 6),
           child: Row(

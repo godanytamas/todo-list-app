@@ -800,7 +800,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get taskArchive => 'Archiválás';
 
   @override
-  String get taskReopen => 'Visszanyitás';
+  String get taskReopen => 'Újranyitás';
 
   @override
   String get notificationsReadShort => 'Olvasott';
@@ -1309,5 +1309,166 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String shareLeaving(String project) {
     return 'Kilépés folyamatban: „$project”…';
+  }
+
+  @override
+  String get commonYou => 'Te';
+
+  @override
+  String get notifKindMention => 'Említés';
+
+  @override
+  String get notifKindAssigned => 'Rád bízott feladat';
+
+  @override
+  String get notifFilterMention => 'Említések';
+
+  @override
+  String get notifFilterAssigned => 'Rám bízott';
+
+  @override
+  String get taskAssignee => 'Felelős';
+
+  @override
+  String get taskAssigneeNone => 'Senki';
+
+  @override
+  String get taskAssignedToMe => 'Rám bízott';
+
+  @override
+  String get taskComments => 'Megjegyzések';
+
+  @override
+  String get commentsEmpty => 'Még nincs megjegyzés.';
+
+  @override
+  String get commentsHint => 'Írj megjegyzést…';
+
+  @override
+  String get commentsHintMention =>
+      'Írj megjegyzést… (@ jellel említhetsz valakit)';
+
+  @override
+  String get commentsSend => 'Küldés';
+
+  @override
+  String get activityTitle => 'Tevékenységnapló';
+
+  @override
+  String get activityShow => 'Tevékenységnapló megjelenítése';
+
+  @override
+  String get activityHide => 'Tevékenységnapló elrejtése';
+
+  @override
+  String get activityEmpty => 'Még nincs tevékenység.';
+
+  @override
+  String activityMore(int count) {
+    return 'További $count megjelenítése';
+  }
+
+  @override
+  String activityTaskCreated(String actor, String title) {
+    return '$actor létrehozta a(z) „$title” feladatot';
+  }
+
+  @override
+  String activityTaskUpdated(String actor, String title) {
+    return '$actor módosította: „$title”';
+  }
+
+  @override
+  String activityTaskRenamed(String actor, String old, String title) {
+    return '$actor átnevezte: „$old” → „$title”';
+  }
+
+  @override
+  String activityTaskClosed(String actor, String title) {
+    return '$actor lezárta (nem releváns): „$title”';
+  }
+
+  @override
+  String get taskClose => 'Lezárás';
+
+  @override
+  String get taskCloseHint => 'Lezárás elkészülés nélkül (már nem releváns)';
+
+  @override
+  String get taskClosed => 'Lezárva';
+
+  @override
+  String get taskAssignToMe => 'Rám bízom';
+
+  @override
+  String get taskSaved => 'Mentve';
+
+  @override
+  String get taskUnsavedTitle => 'Nem mentett módosítások';
+
+  @override
+  String get taskUnsavedMessage =>
+      'Vannak mentetlen módosításaid. Elveted őket?';
+
+  @override
+  String get taskDiscard => 'Elvetés';
+
+  @override
+  String get commentPin => 'Kitűzés';
+
+  @override
+  String get commentUnpin => 'Kitűzés megszüntetése';
+
+  @override
+  String get commentPinned => 'Kitűzve';
+
+  @override
+  String activityTaskCompleted(String actor, String title) {
+    return '$actor elvégezte: „$title”';
+  }
+
+  @override
+  String activityTaskReopened(String actor, String title) {
+    return '$actor újranyitotta: „$title”';
+  }
+
+  @override
+  String activityTaskDeleted(String actor, String title) {
+    return '$actor törölte a(z) „$title” feladatot';
+  }
+
+  @override
+  String activityTaskAssigned(String actor, String title, String assignee) {
+    return '$actor kiosztotta: „$title” → $assignee';
+  }
+
+  @override
+  String activityTaskUnassigned(String actor, String title) {
+    return '$actor levette a felelőst: „$title”';
+  }
+
+  @override
+  String activityTaskStateChanged(String actor, String title, String state) {
+    return '$actor áthelyezte: „$title” → $state';
+  }
+
+  @override
+  String activityTaskCommented(String actor, String title) {
+    return '$actor megjegyzést írt: „$title”';
+  }
+
+  @override
+  String activityNoteCreated(String actor, String title) {
+    return '$actor létrehozta a(z) „$title” jegyzetet';
+  }
+
+  @override
+  String activityNoteRenamed(String actor, String old, String title) {
+    return '$actor átnevezte a jegyzetet: „$old” → „$title”';
+  }
+
+  @override
+  String activityNoteDeleted(String actor, String title) {
+    return '$actor törölte a(z) „$title” jegyzetet';
   }
 }

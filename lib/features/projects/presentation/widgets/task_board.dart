@@ -104,6 +104,8 @@ class TaskBoard extends ConsumerWidget {
       data: (all) {
         final byState = {for (final s in states) s.id: <TodoTask>[]};
         for (final t in all) {
+          // A lezárt (nem releváns) feladat nem látszik a táblán.
+          if (t.isClosed) continue;
           byState[ProjectStates.effectiveId(t, states)]!.add(t);
         }
         for (final list in byState.values) {

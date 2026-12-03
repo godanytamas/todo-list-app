@@ -1,7 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
-import 'package:flutter/services.dart' show SystemNavigator;
 import 'package:file_picker/file_picker.dart';
 import 'package:go_router/go_router.dart';
 
@@ -13,6 +12,9 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../../../../core/widgets/adaptive_pickers.dart';
+import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/adaptive_dropdown.dart';
+import '../../../../core/widgets/breakpoints.dart';
 import '../../../../core/widgets/dialogs.dart';
 import '../../../projects/application/projects_providers.dart';
 import '../../application/attachments.dart';
@@ -34,8 +36,13 @@ import 'tag_input.dart';
 import 'task_location_picker.dart';
 import 'task_kind.dart';
 import '../../../projects/domain/project_state.dart';
+import '../../../../core/providers/firebase_providers.dart';
+import '../../../activity/presentation/activity_list.dart';
+import '../../../comments/presentation/task_comments.dart';
+import '../../../sharing/presentation/member_label.dart';
 
-/// Feladat létrehozása / szerkesztése.
+/// Feladat létrehozása (kis felugró: cím és típus) vagy egy meglévő
+/// feladat adatlapjának megnyitása (teljes képernyő).
 Future<void> showTaskEditor(
   BuildContext context, {
   required String projectId,
@@ -43,95 +50,326 @@ Future<void> showTaskEditor(
   String initialTitle = '',
   void Function(TodoTask task, bool done)? onDoneChanged,
 }) async {
-  // Weben a megnyitott feladatnak saját URL-je van (`/task/:id`), amíg a
-  // szerkesztő nyitva van; bezáráskor visszaáll az oldal címe.
-  final back = kIsWeb && initial != null
-      ? GoRouter.maybeOf(context)?.routerDelegate.currentConfiguration.uri
-      : null;
-  if (back != null) {
-    SystemNavigator.routeInformationUpdated(
-      uri: Uri(path: '/task/${initial!.id}'),
-      replace: true,
-    );
+  if (initial != null) {
+    openTask(context, initial);
+    return;
   }
-  await showAdaptiveSheet<void>(
+  await showAdaptiveForm<void>(
     context,
-    builder: (_) => TaskEditorSheet(
-      projectId: projectId,
-      initial: initial,
-      initialTitle: initialTitle,
-      onDoneChanged: onDoneChanged,
-    ),
+    builder: (_) =>
+        NewTaskSheet(projectId: projectId, initialTitle: initialTitle),
   );
-  if (back != null && !back.path.startsWith('/task/')) {
-    SystemNavigator.routeInformationUpdated(uri: back, replace: true);
-  }
 }
 
-class TaskEditorSheet extends ConsumerStatefulWidget {
-  const TaskEditorSheet({
+/// A feladat adatlapja teljes képernyőn (`/task/:id`).
+///
+/// Az oldal helyére vált (mint a jegyzetek), így a fejléc animál; a
+/// vissza gomb oda tér vissza, ahonnan megnyitották.
+void openTask(BuildContext context, TodoTask task) {
+  final router = GoRouter.of(context);
+  final here = router.routerDelegate.currentConfiguration.uri.toString();
+  if (!here.startsWith('/task/')) taskReturnTo = here;
+  router.go(AppRoutes.task(task.id));
+}
+
+/// Ahonnan az adatlapot megnyitották (null: közvetlen link).
+String? taskReturnTo;
+
+/// Vissza az adatlapról: oda, ahonnan jöttünk, különben a feladat helyére.
+void leaveTask(BuildContext context, TodoTask task) {
+  final to =
+      taskReturnTo ??
+      (task.projectId.isEmpty
+          ? AppRoutes.home
+          : AppRoutes.project(task.projectId));
+  taskReturnTo = null;
+  GoRouter.of(context).go(to);
+}
+
+/// Új feladat: csak a cím és (projektben) a típus. Létrehozás után a
+/// listában jelenik meg, a többi adat az adatlapon szerkeszthető.
+class NewTaskSheet extends ConsumerStatefulWidget {
+  const NewTaskSheet({
     super.key,
     required this.projectId,
-    this.initial,
     this.initialTitle = '',
-    this.onDoneChanged,
   });
 
   final String projectId;
-  final TodoTask? initial;
   final String initialTitle;
-  final void Function(TodoTask task, bool done)? onDoneChanged;
+
+  @override
+  ConsumerState<NewTaskSheet> createState() => _NewTaskSheetState();
+}
+
+class _NewTaskSheetState extends ConsumerState<NewTaskSheet> {
+  late final _title = TextEditingController(text: widget.initialTitle);
+  TaskType _type = TaskType.task;
+  bool _titleError = false;
+
+  @override
+  void dispose() {
+    _title.dispose();
+    super.dispose();
+  }
+
+  void _create() {
+    final title = _title.text.trim();
+    if (title.isEmpty) {
+      setState(() => _titleError = true);
+      return;
+    }
+    final repo = ref.read(tasksRepositoryProvider);
+    final task = TodoTask(
+      id: repo.newId(),
+      projectId: widget.projectId,
+      title: title,
+      type: widget.projectId.isEmpty ? TaskType.task : _type,
+    );
+    unawaited(repo.save(task, isNew: true));
+    Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final errorBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+      borderSide: BorderSide(color: scheme.error, width: 1.5),
+    );
+    return AdaptiveForm(
+      title: Text(l10n.taskNew),
+      content: SizedBox(
+        width: 480,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              key: const Key('taskTitleField'),
+              controller: _title,
+              autofocus: true,
+              textCapitalization: TextCapitalization.sentences,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _create(),
+              onChanged: (_) {
+                if (_titleError) setState(() => _titleError = false);
+              },
+              decoration: InputDecoration(
+                hintText: l10n.taskTitleHint,
+                errorText: _titleError ? l10n.taskTitleRequired : null,
+                errorBorder: errorBorder,
+                focusedErrorBorder: errorBorder,
+              ),
+              style: AppTheme.taskFieldStyle(context),
+            ),
+            // Típus csak projekt feladatnál.
+            if (widget.projectId.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final t in TaskType.values)
+                    ChoiceChip(
+                      key: Key('taskType-${t.name}'),
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      avatar: Icon(
+                        taskTypeIcon(t),
+                        size: 16,
+                        color: _type == t
+                            ? AppTheme.chipForeground(context, true)
+                            : taskTypeColor(t, scheme),
+                      ),
+                      label: Text(taskTypeLabel(t, l10n)),
+                      labelStyle: TextStyle(
+                        color: AppTheme.chipForeground(context, _type == t),
+                      ),
+                      showCheckmark: false,
+                      selected: _type == t,
+                      onSelected: (_) => setState(() => _type = t),
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.commonCancel),
+        ),
+        FilledButton(
+          key: const Key('taskCreate'),
+          onPressed: _create,
+          child: Text(l10n.commonCreate),
+        ),
+      ],
+    );
+  }
+}
+
+/// Egy feladat adatlapja (a [TaskScreen] törzse): balra a cím, leírás,
+/// részfeladatok, csatolmányok, megjegyzések; széles képernyőn jobbra a
+/// tulajdonságok. A módosítások a Mentés gombbal mentődnek; az
+/// „Elvégezve”, „Lezárás” és „Újranyitás” azonnal.
+/// Kilépés előtti ellenőrzés: ha van mentetlen módosítás, rákérdez.
+class TaskEditorGuard {
+  Future<bool> Function()? _confirm;
+
+  /// Igaz, ha el lehet hagyni az oldalt (nincs mentetlen módosítás, vagy
+  /// a felhasználó elvetette).
+  Future<bool> confirmLeave() => _confirm?.call() ?? Future.value(true);
+}
+
+class TaskEditorSheet extends ConsumerStatefulWidget {
+  const TaskEditorSheet({super.key, required this.task, this.guard});
+
+  final TodoTask task;
+  final TaskEditorGuard? guard;
 
   @override
   ConsumerState<TaskEditorSheet> createState() => _TaskEditorSheetState();
 }
 
 class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
-  late final _title = TextEditingController(
-    text: widget.initial?.title ?? widget.initialTitle,
-  );
+  late final _title = TextEditingController(text: widget.task.title);
   late final _notes = NotesController(
-    deltaJson: widget.initial?.notesDelta,
-    plainText: widget.initial?.notes ?? '',
+    deltaJson: widget.task.notesDelta,
+    plainText: widget.task.notes,
   );
 
   /// A feladat helye: projekt azonosító (üres: gyors lista).
-  late String _projectId = widget.initial?.projectId ?? widget.projectId;
+  late String _projectId = widget.task.projectId;
   final _newSubtask = TextEditingController();
 
-  late bool _urgent = widget.initial?.isUrgent ?? false;
-  late Recurrence? _recurrence = widget.initial?.recurrence;
-  late Reminder? _reminder = widget.initial?.reminder;
-  late DateTime? _due = widget.initial?.dueDate;
-  late bool _hasTime = widget.initial?.hasDueTime ?? false;
-  late List<String> _tags = [...?widget.initial?.tags];
-  late List<Subtask> _subtasks = [...?widget.initial?.subtasks];
+  late bool _urgent = widget.task.isUrgent;
+  late Recurrence? _recurrence = widget.task.recurrence;
+  late Reminder? _reminder = widget.task.reminder;
+  late DateTime? _due = widget.task.dueDate;
+  late bool _hasTime = widget.task.hasDueTime;
+  late List<String> _tags = [...widget.task.tags];
+  late List<Subtask> _subtasks = [...widget.task.subtasks];
 
-  /// A feladat azonosítója (új feladatnál előre, a csatolmányok helyéhez).
-  late final String _taskId =
-      widget.initial?.id ?? ref.read(tasksRepositoryProvider).newId();
-  late List<TaskAttachment> _attachments = [...?widget.initial?.attachments];
+  String get _taskId => widget.task.id;
+  late List<TaskAttachment> _attachments = [...widget.task.attachments];
 
-  /// Ebben a szerkesztésben feltöltött, illetve eltávolított fájlok: mentés
+  /// A legutóbbi mentés óta feltöltött, illetve eltávolított fájlok: mentés
   /// nélkül bezárva a feltöltöttek törlődnek, mentéskor az eltávolítottak.
   final _uploaded = <TaskAttachment>[];
   final _removed = <TaskAttachment>[];
   int _uploading = 0;
   String? _attachError;
-  bool _saved = false;
   late final AttachmentActions _files = ref.read(attachmentActionsProvider);
-  late bool _isDone = widget.initial?.isDone ?? false;
-  late TaskType _type = widget.initial?.type ?? TaskType.task;
+  late bool _isDone = widget.task.isDone;
+  late bool _closed = widget.task.isClosed;
+  late TaskType _type = widget.task.type;
 
   /// A választott köztes állapot (a kész állapotot az [_isDone] jelzi).
-  late String? _stateId = widget.initial?.stateId;
+  late String? _stateId = widget.task.stateId;
+  late String? _assigneeId = widget.task.assigneeId;
   bool _titleError = false;
 
-  bool get _isNew => widget.initial == null;
+  /// A mentett állapot lenyomata; ettől eltérve van mentetlen módosítás.
+  late String _baseline;
+  bool _wasDirty = false;
+
+  /// Elvetette a módosításokat (kilépéskor).
+  bool _discarded = false;
+
+  /// A szerkeszthető mezők lenyomata (az azonnal mentődő állapot nélkül).
+  String _signature() => jsonEncode({
+    'title': _title.text.trim(),
+    'notes': _notes.deltaJson,
+    'urgent': _urgent,
+    'recurrence': _recurrence?.toMap(),
+    'reminder': _due == null ? null : _reminder?.toMap(),
+    'due': _due?.toIso8601String(),
+    'time': _due != null && _hasTime,
+    'tags': _tags,
+    'subtasks': [
+      for (final x in _subtasks) [x.id, x.title.trim(), x.isDone],
+    ],
+    'attachments': [for (final a in _attachments) a.id],
+    'type': _type.name,
+    'assignee': _assigneeId,
+    'project': _projectId,
+  });
+
+  bool get _dirty => !_discarded && _signature() != _baseline;
+
+  /// Gépelés közben csak akkor építjük újra, ha a mentetlen állapot vált.
+  void _onEdit() {
+    final dirty = _dirty;
+    if (dirty != _wasDirty && mounted) setState(() => _wasDirty = dirty);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _baseline = _signature();
+    _title.addListener(_onEdit);
+    _notes.quillController.addListener(_onEdit);
+    widget.guard?._confirm = _confirmDiscard;
+  }
+
+  /// Mentetlen módosításnál rákérdez; igaz, ha el lehet hagyni az oldalt.
+  Future<bool> _confirmDiscard() async {
+    if (!_dirty) return true;
+    final l10n = context.l10n;
+    final ok = await showConfirmDialog(
+      context,
+      title: l10n.taskUnsavedTitle,
+      message: l10n.taskUnsavedMessage,
+      confirmLabel: l10n.taskDiscard,
+      cancelLabel: l10n.commonCancel,
+    );
+    if (ok && mounted) setState(() => _discarded = true);
+    return ok;
+  }
+
+  /// Elvégezve / lezárva / újranyitva: azonnal mentődik.
+  void _setDone(bool done, {bool closed = false}) {
+    setState(() {
+      _isDone = done;
+      _closed = done && closed;
+    });
+    unawaited(
+      ref
+          .read(tasksRepositoryProvider)
+          .setDone(widget.task, done, closed: closed),
+    );
+  }
+
+  /// Áthelyezés egy munkafolyamat-állapotba (a legördülőből): azonnal
+  /// mentődik, mint a táblán.
+  void _moveTo(String stateId, String doneStateId) {
+    final repo = ref.read(tasksRepositoryProvider);
+    final task = widget.task;
+    final toDone = stateId == doneStateId;
+    setState(() {
+      _isDone = toDone;
+      _closed = false;
+      if (!toDone) _stateId = stateId;
+    });
+    if (toDone) {
+      if (!task.isDone || task.isClosed) unawaited(repo.setDone(task, true));
+    } else {
+      unawaited(repo.moveToState(task, stateId, isDoneState: false));
+    }
+  }
+
+  /// Vissza az előző oldalra (vagy a feladat helyére).
+  void _leave() => leaveTask(context, widget.task);
 
   @override
   void dispose() {
-    if (!_saved && _uploaded.isNotEmpty) _files.deleteAll(_uploaded);
+    if (widget.guard?._confirm == _confirmDiscard) {
+      widget.guard?._confirm = null;
+    }
+    if (_uploaded.isNotEmpty) _files.deleteAll(_uploaded);
     _title.dispose();
     _notes.dispose();
     _newSubtask.dispose();
@@ -315,13 +553,8 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
       _hasTime = false;
     }
     final projectId = _projectId;
-    final isNew = _isNew;
-    final wasDone = widget.initial?.isDone ?? false;
-    final onDoneChanged = widget.onDoneChanged;
-    final base =
-        widget.initial ??
-        TodoTask(id: _taskId, projectId: widget.projectId, title: title);
-    final draft = base.copyWith(
+    final wasDone = widget.task.isDone;
+    final draft = widget.task.copyWith(
       projectId: projectId,
       // Gyors listán nincs típus és állapot.
       type: projectId.isEmpty ? TaskType.task : _type,
@@ -330,6 +563,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
       notes: _notes.plainText,
       notesDelta: () => _notes.deltaJson,
       isDone: _isDone,
+      isClosed: _closed,
       isUrgent: _urgent,
       recurrence: () => _recurrence,
       reminder: () => _due == null ? null : _reminder,
@@ -337,6 +571,16 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
       hasDueTime: _due != null && _hasTime,
       tags: _tags,
       attachments: _attachments,
+      // Csak a (cél)projekt tagja lehet felelős.
+      assigneeId: () {
+        final members = ref.read(projectProvider(projectId))?.members;
+        final a = _assigneeId;
+        return projectId.isEmpty ||
+                a == null ||
+                !(members?.contains(a) ?? false)
+            ? null
+            : a;
+      },
       subtasks: [
         for (final x in _subtasks)
           if (x.title.trim().isNotEmpty) x.copyWith(title: x.title.trim()),
@@ -344,15 +588,23 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     );
 
     // Írás a helyi cache-be azonnal; a szinkron a háttérben fut.
-    unawaited(repo.save(draft, isNew: isNew));
+    unawaited(repo.save(draft, previous: widget.task));
     if (draft.isDone != wasDone) {
-      onDoneChanged?.call(draft, draft.isDone);
-      unawaited(repo.setDone(draft, draft.isDone));
+      unawaited(repo.setDone(draft, draft.isDone, closed: _closed));
     }
     unawaited(tags.ensure(draft.tags, known: knownTags));
-    _saved = true;
-    _files.deleteAll(_removed);
-    Navigator.pop(context);
+    _uploaded.clear();
+    _files.deleteAll([..._removed]);
+    _removed.clear();
+    setState(() {
+      _baseline = _signature();
+      _wasDirty = false;
+    });
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(context.l10n.taskSaved), persist: false),
+      );
   }
 
   Future<void> _delete() async {
@@ -362,10 +614,15 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
       message: context.l10n.taskDeleteMessage,
     );
     if (!ok || !mounted) return;
-    unawaited(ref.read(tasksRepositoryProvider).delete(widget.initial!.id));
-    _saved = true;
+    unawaited(
+      ref
+          .read(tasksRepositoryProvider)
+          .delete(widget.task.id, task: widget.task),
+    );
+    _uploaded.clear();
     _files.deleteAll([..._attachments, ..._removed]);
-    Navigator.pop(context);
+    setState(() => _discarded = true);
+    _leave();
   }
 
   @override
@@ -376,6 +633,15 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     final done = _subtasks.where((s) => s.isDone).length;
     final l10n = context.l10n;
     // A projekt munkafolyamat-állapotai (gyors listán nincs).
+    final project = _projectId.isEmpty
+        ? null
+        : ref.watch(projectProvider(_projectId));
+    final me = ref.watch(currentUidProvider);
+    // A lehetséges felelősök: a projekt tagjai (én elöl).
+    final assignees = [
+      if (me != null && (project?.members.contains(me) ?? false)) me,
+      for (final m in otherMembers(project, me)) m.uid,
+    ];
     final states = _projectId.isEmpty
         ? null
         : ref.watch(projectProvider(_projectId))?.states;
@@ -396,400 +662,607 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
       borderSide: BorderSide(color: scheme.error, width: 1.5),
     );
 
-    // A választók, kapcsolók koppintására a fókusz nem marad (és nem tér
-    // vissza) a szövegmezőkben, így a billentyűzet sem ugrik fel.
-    return TapOutsideUnfocus(
-      child: Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.viewInsetsOf(context).bottom,
+    final main = <Widget>[
+      TextField(
+        key: const Key('taskTitleField'),
+        controller: _title,
+
+        textCapitalization: TextCapitalization.sentences,
+        onChanged: (_) {
+          if (_titleError) setState(() => _titleError = false);
+        },
+        decoration: InputDecoration(
+          hintText: l10n.taskTitleHint,
+          errorText: _titleError ? l10n.taskTitleRequired : null,
+          errorBorder: errorBorder,
+          focusedErrorBorder: errorBorder,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        style: AppTheme.taskFieldStyle(context),
+      ),
+      const SizedBox(height: 12),
+      NotesEditor(controller: _notes),
+      _Section(
+        title: _subtasks.isEmpty
+            ? l10n.taskSubtasks
+            : l10n.taskSubtasksProgress(
+                done,
+                _subtasks.length,
+                (done / _subtasks.length * 100).round(),
+              ),
+      ),
+      for (final s in _subtasks)
+        Row(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 8, 0),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      _isNew ? l10n.taskNew : l10n.taskEdit,
-                      style: theme.textTheme.titleLarge,
-                    ),
-                  ),
-                  if (!_isNew)
-                    TextButton.icon(
-                      key: const Key('taskDoneToggle'),
-                      onPressed: () => setState(() => _isDone = !_isDone),
-                      icon: Icon(
-                        _isDone
-                            ? Icons.check_circle
-                            : Icons.radio_button_unchecked,
-                        color: _isDone ? AppColors.success : null,
-                      ),
-                      label: Text(l10n.taskDone),
-                    ),
-                ],
+            Checkbox(
+              value: s.isDone,
+              onChanged: (v) => setState(() {
+                _subtasks = [
+                  for (final x in _subtasks)
+                    x.id == s.id ? x.copyWith(isDone: v ?? false) : x,
+                ];
+              }),
+            ),
+            // A részfeladat címe helyben szerkeszthető.
+            Expanded(
+              child: _SubtaskTitleField(
+                key: ValueKey('subtaskTitle-${s.id}'),
+                initial: s.title,
+                done: s.isDone,
+                onChanged: (v) {
+                  _subtasks = [
+                    for (final x in _subtasks)
+                      x.id == s.id ? x.copyWith(title: v) : x,
+                  ];
+                  _onEdit();
+                },
               ),
             ),
-            Flexible(
-              child: ListView(
-                key: const Key('taskEditorList'),
-                shrinkWrap: true,
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-                children: [
-                  TextField(
-                    key: const Key('taskTitleField'),
-                    controller: _title,
-                    autofocus: _isNew,
-                    textCapitalization: TextCapitalization.sentences,
-                    onChanged: (_) {
-                      if (_titleError) setState(() => _titleError = false);
-                    },
-                    decoration: InputDecoration(
-                      hintText: l10n.taskTitleHint,
-                      errorText: _titleError ? l10n.taskTitleRequired : null,
-                      errorBorder: errorBorder,
-                      focusedErrorBorder: errorBorder,
-                    ),
-                    style: AppTheme.taskFieldStyle(context),
-                  ),
-                  const SizedBox(height: 12),
-                  NotesEditor(controller: _notes),
-                  _Section(
-                    title: _subtasks.isEmpty
-                        ? l10n.taskSubtasks
-                        : l10n.taskSubtasksProgress(
-                            done,
-                            _subtasks.length,
-                            (done / _subtasks.length * 100).round(),
-                          ),
-                  ),
-                  for (final s in _subtasks)
-                    Row(
-                      children: [
-                        Checkbox(
-                          value: s.isDone,
-                          onChanged: (v) => setState(() {
-                            _subtasks = [
-                              for (final x in _subtasks)
-                                x.id == s.id
-                                    ? x.copyWith(isDone: v ?? false)
-                                    : x,
-                            ];
-                          }),
-                        ),
-                        // A részfeladat címe helyben szerkeszthető.
-                        Expanded(
-                          child: _SubtaskTitleField(
-                            key: ValueKey('subtaskTitle-${s.id}'),
-                            initial: s.title,
-                            done: s.isDone,
-                            onChanged: (v) => _subtasks = [
-                              for (final x in _subtasks)
-                                x.id == s.id ? x.copyWith(title: v) : x,
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: l10n.commonRemove,
-                          icon: const Icon(Icons.close, size: 18),
-                          onPressed: () => setState(() {
-                            _subtasks = _subtasks
-                                .where((x) => x.id != s.id)
-                                .toList();
-                          }),
-                        ),
-                      ],
-                    ),
-                  TextField(
-                    controller: _newSubtask,
-                    textCapitalization: TextCapitalization.sentences,
-                    style: AppTheme.taskFieldStyle(context),
-                    decoration: InputDecoration(
-                      hintText: l10n.taskNewSubtask,
-                      prefixIcon: const Icon(Icons.add),
-                      suffixIcon: IconButton(
-                        icon: const Icon(Icons.keyboard_return),
-                        onPressed: _addSubtask,
-                      ),
-                    ),
-                    onSubmitted: (_) => _addSubtask(),
-                  ),
-                  const SizedBox(height: 16),
-                  // Csak maga a kapcsoló kattintható, a sor nem.
-                  Row(
-                    children: [
-                      Icon(
-                        _urgent
-                            ? Icons.flag_rounded
-                            : Icons.outlined_flag_rounded,
-                        color: _urgent ? AppColors.urgent : null,
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              l10n.taskUrgent,
-                              style: theme.textTheme.bodyLarge,
-                            ),
-                            Text(
-                              l10n.taskUrgentHint,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Switch(
-                        key: const Key('urgentSwitch'),
-                        value: _urgent,
-                        onChanged: (v) => setState(() => _urgent = v),
-                      ),
-                    ],
-                  ),
-                  _Section(title: l10n.taskDue),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      // Ha van dátum, csak az látszik; törlés után visszajönnek
-                      // a gyors gombok.
-                      if (_due == null) ...[
-                        ActionChip(
-                          materialTapTargetSize:
-                              MaterialTapTargetSize.shrinkWrap,
-                          label: Text(l10n.taskToday),
-                          onPressed: () => _setQuickDate(0),
-                        ),
-                        ActionChip(
-                          materialTapTargetSize:
-                              MaterialTapTargetSize.shrinkWrap,
-                          label: Text(l10n.taskTomorrow),
-                          onPressed: () => _setQuickDate(1),
-                        ),
-                      ],
-                      InputChip(
-                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        key: const Key('dueDateChip'),
-                        avatar: Icon(
-                          Icons.event_outlined,
-                          size: 18,
-                          color: AppTheme.chipForeground(context, _due != null),
-                        ),
-                        labelStyle: TextStyle(
-                          color: AppTheme.chipForeground(context, _due != null),
-                        ),
-                        deleteIconColor: AppTheme.chipForeground(
-                          context,
-                          _due != null,
-                        ),
-                        label: Text(
-                          _due == null
-                              ? l10n.taskDate
-                              : AppDates.friendly(_due!, l10n),
-                        ),
-                        selected: _due != null,
-                        showCheckmark: false,
-                        onPressed: _pickDate,
-                        onDeleted: _due == null
-                            ? null
-                            : () => setState(() {
-                                _due = null;
-                                _hasTime = false;
-                              }),
-                      ),
-                      InputChip(
-                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        avatar: Icon(
-                          Icons.schedule,
-                          size: 18,
-                          color: AppTheme.chipForeground(
-                            context,
-                            _hasTime && _due != null,
-                          ),
-                        ),
-                        labelStyle: TextStyle(
-                          color: AppTheme.chipForeground(
-                            context,
-                            _hasTime && _due != null,
-                          ),
-                        ),
-                        deleteIconColor: AppTheme.chipForeground(
-                          context,
-                          _hasTime && _due != null,
-                        ),
-                        label: Text(
-                          _hasTime && _due != null
-                              ? TimeOfDay.fromDateTime(_due!).format(context)
-                              : l10n.taskTime,
-                        ),
-                        selected: _hasTime && _due != null,
-                        showCheckmark: false,
-                        onPressed: _pickTime,
-                        onDeleted: _hasTime
-                            ? () => setState(() {
-                                _hasTime = false;
-                                final d = _due;
-                                if (d != null) _due = AppDates.startOfDay(d);
-                              })
-                            : null,
-                      ),
-                      ReminderPicker(
-                        value: _reminder,
-                        enabled: _due != null,
-                        onChanged: (r) => setState(() => _reminder = r),
-                      ),
-                    ],
-                  ),
-                  _Section(title: l10n.taskRecurrence),
-                  RecurrencePicker(
-                    value: _recurrence,
-                    startWeekday: _due?.weekday,
-                    onChanged: (r) => setState(() => _recurrence = r),
-                  ),
-                  _Section(title: l10n.taskTags),
-                  TagInput(
-                    selected: _tags,
-                    saved: savedTags.map((t) => t.name).toList(),
-                    onChanged: (tags) => setState(() => _tags = tags),
-                  ),
-                  // Típus csak projekt feladatnál (a gyors listán nincs).
-                  if (_projectId.isNotEmpty) ...[
-                    _Section(title: l10n.taskType),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final t in TaskType.values)
-                          ChoiceChip(
-                            key: Key('taskType-${t.name}'),
-                            materialTapTargetSize:
-                                MaterialTapTargetSize.shrinkWrap,
-                            avatar: Icon(
-                              taskTypeIcon(t),
-                              size: 16,
-                              color: _type == t
-                                  ? AppTheme.chipForeground(context, true)
-                                  : taskTypeColor(t, scheme),
-                            ),
-                            label: Text(taskTypeLabel(t, l10n)),
-                            labelStyle: TextStyle(
-                              color: AppTheme.chipForeground(
-                                context,
-                                _type == t,
-                              ),
-                            ),
-                            showCheckmark: false,
-                            selected: _type == t,
-                            onSelected: (_) => setState(() => _type = t),
-                          ),
-                      ],
-                    ),
-                  ],
-                  if (states != null) ...[
-                    _Section(title: l10n.taskState),
-                    // A munkafolyamat állapotai egy sorban, görgethetően.
-                    SingleChildScrollView(
-                      key: const Key('taskStates'),
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        spacing: 8,
-                        children: [
-                          for (final st in states)
-                            ChoiceChip(
-                              key: Key('taskState-${st.id}'),
-                              materialTapTargetSize:
-                                  MaterialTapTargetSize.shrinkWrap,
-                              label: Text(stateLabel(st, l10n)),
-                              labelStyle: TextStyle(
-                                color: AppTheme.chipForeground(
-                                  context,
-                                  currentState == st.id,
-                                ),
-                              ),
-                              showCheckmark: false,
-                              selected: currentState == st.id,
-                              onSelected: (_) => setState(() {
-                                if (st.id == states.last.id) {
-                                  _isDone = true;
-                                } else {
-                                  _isDone = false;
-                                  _stateId = st.id;
-                                }
-                              }),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                  _Section(title: l10n.taskLocation),
-                  TaskLocationPicker(
-                    value: _projectId,
-                    onChanged: (v) => setState(() => _projectId = v),
-                  ),
-                  _Section(
-                    title: _attachments.isEmpty
-                        ? l10n.taskAttachments
-                        : '${l10n.taskAttachments} (${_attachments.length})',
-                  ),
-                  AttachmentsSection(
-                    attachments: _attachments,
-                    uploading: _uploading,
-                    error: _attachError,
-                    onAdd: () => unawaited(_attach()),
-                    onDrop: (files) => unawaited(_addFiles(files)),
-                    onOpen: (a) => unawaited(_openAttachment(a)),
-                    onRemove: _removeAttachment,
-                  ),
-                  if (!_isNew) ...[
-                    const SizedBox(height: 24),
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: TextButton.icon(
-                        key: const Key('taskDelete'),
-                        style: TextButton.styleFrom(
-                          foregroundColor: scheme.error,
-                        ),
-                        onPressed: _delete,
-                        icon: const Icon(Icons.delete_outline),
-                        label: Text(l10n.taskDeleteTitle),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
+            IconButton(
+              tooltip: l10n.commonRemove,
+              icon: const Icon(Icons.close, size: 18),
+              onPressed: () => setState(() {
+                _subtasks = _subtasks.where((x) => x.id != s.id).toList();
+              }),
             ),
-            SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+          ],
+        ),
+      TextField(
+        controller: _newSubtask,
+        textCapitalization: TextCapitalization.sentences,
+        style: AppTheme.taskFieldStyle(context),
+        decoration: InputDecoration(
+          hintText: l10n.taskNewSubtask,
+          prefixIcon: const Icon(Icons.add),
+          suffixIcon: IconButton(
+            icon: const Icon(Icons.keyboard_return),
+            onPressed: _addSubtask,
+          ),
+        ),
+        onSubmitted: (_) => _addSubtask(),
+      ),
+      _Section(
+        title: _attachments.isEmpty
+            ? l10n.taskAttachments
+            : '${l10n.taskAttachments} (${_attachments.length})',
+      ),
+      AttachmentsSection(
+        attachments: _attachments,
+        uploading: _uploading,
+        error: _attachError,
+        onAdd: () => unawaited(_attach()),
+        onDrop: (files) => unawaited(_addFiles(files)),
+        onOpen: (a) => unawaited(_openAttachment(a)),
+        onRemove: _removeAttachment,
+      ),
+      // Megjegyzések (csak meglévő projekt feladaton).
+      if (widget.task.projectId.isNotEmpty &&
+          _projectId == widget.task.projectId) ...[
+        // Megjegyzések és tevékenységek: a fejlécben lehet váltani.
+        _Discussion(task: widget.task),
+      ],
+    ];
+    final deleteButton = Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: TextButton.icon(
+        key: const Key('taskDelete'),
+        style: TextButton.styleFrom(foregroundColor: scheme.error),
+        onPressed: _delete,
+        icon: const Icon(Icons.delete_outline),
+        label: Text(l10n.taskDeleteTitle),
+      ),
+    );
+    final side = <Widget>[
+      const SizedBox(height: 16),
+      // Csak maga a kapcsoló kattintható, a sor nem.
+      Row(
+        children: [
+          Icon(
+            _urgent ? Icons.flag_rounded : Icons.outlined_flag_rounded,
+            color: _urgent ? AppColors.urgent : null,
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.taskUrgent, style: theme.textTheme.bodyLarge),
+                Text(
+                  l10n.taskUrgentHint,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Switch(
+            key: const Key('urgentSwitch'),
+            value: _urgent,
+            onChanged: (v) => setState(() => _urgent = v),
+          ),
+        ],
+      ),
+      // Típus csak projekt feladatnál (a gyors listán nincs).
+      if (_projectId.isNotEmpty) ...[
+        _Section(title: l10n.taskType),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final t in TaskType.values)
+              ChoiceChip(
+                key: Key('taskType-${t.name}'),
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                avatar: Icon(
+                  taskTypeIcon(t),
+                  size: 16,
+                  color: _type == t
+                      ? AppTheme.chipForeground(context, true)
+                      : taskTypeColor(t, scheme),
+                ),
+                label: Text(taskTypeLabel(t, l10n)),
+                labelStyle: TextStyle(
+                  color: AppTheme.chipForeground(context, _type == t),
+                ),
+                showCheckmark: false,
+                selected: _type == t,
+                onSelected: (_) => setState(() => _type = t),
+              ),
+          ],
+        ),
+      ],
+      if (assignees.length > 1) ...[
+        _Section(title: l10n.taskAssignee),
+        // Egyszerre egy felelős: legördülő (mobilon alsó lap).
+        AdaptiveDropdown<String>(
+          key: ValueKey('taskAssignee-$_assigneeId'),
+          fieldKey: const Key('taskAssignee'),
+          value: _assigneeId ?? '',
+          sheetTitle: l10n.taskAssignee,
+          items: [
+            DropdownMenuItem(value: '', child: Text(l10n.taskAssigneeNone)),
+            for (final uid in assignees)
+              DropdownMenuItem(
+                value: uid,
                 child: Row(
                   children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: Text(l10n.commonCancel),
-                      ),
+                    MemberAvatar(
+                      label:
+                          project?.memberInfo[uid]?.label ??
+                          memberLabel(l10n, project, uid, me: me),
+                      size: 22,
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: FilledButton(
-                        onPressed: _save,
-                        child: Text(
-                          _isNew ? l10n.commonCreate : l10n.commonSave,
-                        ),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Text(
+                        memberLabel(l10n, project, uid, me: me),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ],
                 ),
               ),
+          ],
+          onChanged: (v) =>
+              setState(() => _assigneeId = (v == null || v.isEmpty) ? null : v),
+        ),
+        if (me != null && _assigneeId != me)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              key: const Key('taskAssignToMe'),
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                minimumSize: const Size(0, 36),
+              ),
+              onPressed: () => setState(() => _assigneeId = me),
+              child: Text(l10n.taskAssignToMe),
+            ),
+          ),
+      ],
+      _Section(title: l10n.taskDue),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          // Ha van dátum, csak az látszik; törlés után visszajönnek
+          // a gyors gombok.
+          if (_due == null) ...[
+            ActionChip(
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              label: Text(l10n.taskToday),
+              onPressed: () => _setQuickDate(0),
+            ),
+            ActionChip(
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              label: Text(l10n.taskTomorrow),
+              onPressed: () => _setQuickDate(1),
             ),
           ],
+          InputChip(
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            key: const Key('dueDateChip'),
+            avatar: Icon(
+              Icons.event_outlined,
+              size: 18,
+              color: AppTheme.chipForeground(context, _due != null),
+            ),
+            labelStyle: TextStyle(
+              color: AppTheme.chipForeground(context, _due != null),
+            ),
+            deleteIconColor: AppTheme.chipForeground(context, _due != null),
+            label: Text(
+              _due == null ? l10n.taskDate : AppDates.friendly(_due!, l10n),
+            ),
+            selected: _due != null,
+            showCheckmark: false,
+            onPressed: _pickDate,
+            onDeleted: _due == null
+                ? null
+                : () => setState(() {
+                    _due = null;
+                    _hasTime = false;
+                  }),
+          ),
+          InputChip(
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            avatar: Icon(
+              Icons.schedule,
+              size: 18,
+              color: AppTheme.chipForeground(context, _hasTime && _due != null),
+            ),
+            labelStyle: TextStyle(
+              color: AppTheme.chipForeground(context, _hasTime && _due != null),
+            ),
+            deleteIconColor: AppTheme.chipForeground(
+              context,
+              _hasTime && _due != null,
+            ),
+            label: Text(
+              _hasTime && _due != null
+                  ? TimeOfDay.fromDateTime(_due!).format(context)
+                  : l10n.taskTime,
+            ),
+            selected: _hasTime && _due != null,
+            showCheckmark: false,
+            onPressed: _pickTime,
+            onDeleted: _hasTime
+                ? () => setState(() {
+                    _hasTime = false;
+                    final d = _due;
+                    if (d != null) _due = AppDates.startOfDay(d);
+                  })
+                : null,
+          ),
+          ReminderPicker(
+            value: _reminder,
+            enabled: _due != null,
+            onChanged: (r) => setState(() => _reminder = r),
+          ),
+        ],
+      ),
+      _Section(title: l10n.taskRecurrence),
+      RecurrencePicker(
+        value: _recurrence,
+        startWeekday: _due?.weekday,
+        onChanged: (r) => setState(() => _recurrence = r),
+      ),
+      _Section(title: l10n.taskTags),
+      TagInput(
+        selected: _tags,
+        saved: savedTags.map((t) => t.name).toList(),
+        onChanged: (tags) => setState(() => _tags = tags),
+      ),
+      // Projekthez rendelt feladat nem helyezhető át; a gyors listáról
+      // projektbe tehető.
+      if (widget.task.projectId.isEmpty) ...[
+        _Section(title: l10n.taskLocation),
+        TaskLocationPicker(
+          value: _projectId,
+          onChanged: (v) => setState(() => _projectId = v),
+        ),
+      ],
+    ];
+
+    final saveButton = FilledButton(
+      key: const Key('taskSave'),
+      // Csak módosítás után aktív.
+      onPressed: _dirty ? _save : null,
+      child: Text(l10n.commonSave),
+    );
+    // Állapot (munkafolyamat) legördülőből; azonnal mentődik.
+    final stateSelector = states == null || currentState == null
+        ? null
+        : Builder(
+            builder: (context) => AdaptiveDropdown<String>(
+              key: ValueKey('taskState-$currentState'),
+              fieldKey: const Key('taskState'),
+              value: currentState,
+              sheetTitle: l10n.taskState,
+              decoration: const InputDecoration(
+                isDense: true,
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+              ),
+              items: [
+                for (final st in states)
+                  DropdownMenuItem(
+                    value: st.id,
+                    child: Text(
+                      stateLabel(st, l10n),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              onChanged: (id) {
+                if (id != null) _moveTo(id, states.last.id);
+              },
+            ),
+          );
+
+    // A választók, kapcsolók koppintására a fókusz nem marad (és nem tér
+    // vissza) a szövegmezőkben, így a billentyűzet sem ugrik fel.
+    final dirty = _dirty;
+    return PopScope(
+      // Mentetlen módosításnál (pl. rendszer vissza gomb) rákérdez.
+      canPop: !dirty,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        if (await _confirmDiscard() && mounted) _leave();
+      },
+      child: TapOutsideUnfocus(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // Két oszlop csak ott, ahol a középső rész sem szűkül össze
+            // (tableten egy oszlop).
+            final twoColumns = constraints.maxWidth >= 960;
+            final pad = Breakpoints.isWide(context) ? 24.0 : 16.0;
+            final status = _TaskStatusBar(
+              // Kész vagy lezárt feladatnál nincs állapotválasztó.
+              state: _isDone ? null : stateSelector,
+              done: _isDone,
+              closed: _closed,
+              onComplete: () => _setDone(true),
+              onClose: () => _setDone(true, closed: true),
+              onReopen: () => _setDone(false),
+              trailing: twoColumns
+                  ? FilledButton(
+                      key: const Key('taskSave'),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(96, 32),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      onPressed: _dirty ? _save : null,
+                      child: Text(l10n.commonSave),
+                    )
+                  : null,
+            );
+            final sidePanel = Container(
+              key: const Key('taskProperties'),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: scheme.outlineVariant),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [...side, const SizedBox(height: 16), deleteButton],
+              ),
+            );
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    key: const Key('taskEditorList'),
+                    padding: EdgeInsets.fromLTRB(pad, 12, pad, 32),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1180),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            status,
+                            const SizedBox(height: 16),
+                            if (twoColumns)
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: main,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 32),
+                                  // Tulajdonságok oldalsávja.
+                                  SizedBox(width: 340, child: sidePanel),
+                                ],
+                              )
+                            else ...[
+                              ...main.take(3),
+                              ...side,
+                              ...main.skip(3),
+                              const SizedBox(height: 24),
+                              deleteButton,
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                if (!twoColumns)
+                  SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        pad,
+                        8,
+                        pad,
+                        8 + MediaQuery.viewInsetsOf(context).bottom,
+                      ),
+                      child: SizedBox(
+                        height: AppTheme.buttonHeight,
+                        child: saveButton,
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
       ),
+    );
+  }
+}
+
+/// Állapotsor az adatlap tetején: nyitott feladatnál „Elvégezve” és
+/// „Lezárás” (nem releváns), lezárt / kész feladatnál az állapot és
+/// „Újranyitás”.
+class _TaskStatusBar extends StatelessWidget {
+  const _TaskStatusBar({
+    this.state,
+    required this.done,
+    required this.closed,
+    required this.onComplete,
+    required this.onClose,
+    required this.onReopen,
+    this.trailing,
+  });
+
+  /// Az állapot legördülő (projekt feladatnál).
+  final Widget? state;
+  final bool done;
+  final bool closed;
+  final VoidCallback onComplete;
+  final VoidCallback onClose;
+  final VoidCallback onReopen;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    // A gombok olyan magasak, mint mellettük az állapot legördülő.
+    // A sor magasságát a legördülő adja, a gombok kitöltik.
+    final compact = OutlinedButton.styleFrom(
+      minimumSize: const Size(0, 32),
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      visualDensity: VisualDensity.compact,
+    );
+    final actions = <Widget>[
+      if (!done) ...[
+        OutlinedButton.icon(
+          key: const Key('taskComplete'),
+          style: compact,
+          onPressed: onComplete,
+          icon: const Icon(
+            Icons.check_circle_outline,
+            color: AppColors.success,
+          ),
+          label: Text(l10n.taskDone),
+        ),
+        Tooltip(
+          message: l10n.taskCloseHint,
+          child: OutlinedButton.icon(
+            key: const Key('taskClose'),
+            style: compact,
+            onPressed: onClose,
+            icon: Icon(Icons.block, color: scheme.onSurfaceVariant),
+            label: Text(l10n.taskClose),
+          ),
+        ),
+      ] else ...[
+        // Címke: a sor magasságát kitöltve, akkora, mint az Újranyitás.
+        DecoratedBox(
+          key: const Key('taskStatusChip'),
+          decoration: BoxDecoration(
+            color: closed
+                ? scheme.surfaceContainerHighest
+                : AppColors.success.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  closed ? Icons.block : Icons.check_circle,
+                  size: 18,
+                  color: closed ? scheme.onSurfaceVariant : AppColors.success,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  closed ? l10n.taskClosed : l10n.taskDone,
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+              ],
+            ),
+          ),
+        ),
+        TextButton.icon(
+          key: const Key('taskReopen'),
+          style: TextButton.styleFrom(
+            minimumSize: const Size(0, 32),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          onPressed: onReopen,
+          icon: const Icon(Icons.replay),
+          label: Text(l10n.taskReopen),
+        ),
+      ],
+    ];
+    Widget row(List<Widget> children) => IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: children,
+      ),
+    );
+    final wide = trailing != null;
+    if (wide || state == null) {
+      return row([
+        if (state case final st?) SizedBox(width: 220, child: st),
+        ...actions,
+        const Spacer(),
+        ?trailing,
+      ]);
+    }
+    // Keskenyen: az állapot teljes szélességben, alatta a gombok.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        state!,
+        const SizedBox(height: 8),
+        row([for (final a in actions) Expanded(child: a)]),
+      ],
     );
   }
 }
@@ -804,6 +1277,79 @@ class _Section extends StatelessWidget {
     padding: const EdgeInsets.only(top: 20, bottom: 8),
     child: Text(title, style: Theme.of(context).textTheme.labelLarge),
   );
+}
+
+/// Megjegyzések vagy tevékenységek ugyanazon a helyen; a cím melletti
+/// gombbal lehet oda-vissza váltani.
+class _Discussion extends StatefulWidget {
+  const _Discussion({required this.task});
+
+  final TodoTask task;
+
+  @override
+  State<_Discussion> createState() => _DiscussionState();
+}
+
+class _DiscussionState extends State<_Discussion> {
+  bool _activity = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    Widget tab(String label, bool selected, VoidCallback onTap, Key key) =>
+        TextButton(
+          key: key,
+          style: TextButton.styleFrom(
+            minimumSize: const Size(0, 32),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            backgroundColor: selected
+                ? scheme.primary.withValues(alpha: 0.1)
+                : null,
+            foregroundColor: selected
+                ? scheme.primary
+                : scheme.onSurfaceVariant,
+          ),
+          onPressed: selected ? null : onTap,
+          child: Text(
+            label,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: selected ? scheme.primary : scheme.onSurfaceVariant,
+            ),
+          ),
+        );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 16, bottom: 8),
+          child: Row(
+            spacing: 4,
+            children: [
+              tab(
+                l10n.taskComments,
+                !_activity,
+                () => setState(() => _activity = false),
+                const Key('discussionComments'),
+              ),
+              tab(
+                l10n.activityTitle,
+                _activity,
+                () => setState(() => _activity = true),
+                const Key('discussionActivity'),
+              ),
+            ],
+          ),
+        ),
+        if (_activity)
+          TaskActivity(task: widget.task)
+        else
+          TaskComments(task: widget.task),
+      ],
+    );
+  }
 }
 
 /// Részfeladat címe szerkeszthető mezőként; kipipálva áthúzva.

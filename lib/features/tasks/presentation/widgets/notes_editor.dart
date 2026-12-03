@@ -42,11 +42,23 @@ class NotesController {
       ? null
       : jsonEncode(quillController.document.toDelta().toJson());
 
+  /// A tartalom törlése (pl. elküldött megjegyzés után).
+  void clear() => quillController.clear();
+
   void dispose() => quillController.dispose();
 }
 
 class NotesEditor extends StatefulWidget {
-  const NotesEditor({super.key, required this.controller});
+  const NotesEditor({
+    super.key,
+    required this.controller,
+    this.placeholder,
+    this.minLines = 3,
+    this.toolbarKey = const Key('taskNotesToolbar'),
+    this.editorKey,
+    this.focusNode,
+    this.footer,
+  });
 
   static const padding = 16.0;
 
@@ -55,17 +67,33 @@ class NotesEditor extends StatefulWidget {
 
   final NotesController controller;
 
+  /// Helykitöltő szöveg (alapból a feladat jegyzetéé).
+  final String? placeholder;
+
+  /// Ennyi sor magas üresen.
+  final int minLines;
+
+  final Key toolbarKey;
+  final Key? editorKey;
+
+  /// Külső fókusz (pl. a megjegyzésküldés után vissza kell adni).
+  final FocusNode? focusNode;
+
+  /// A szerkesztő alatt, a dobozon belül (pl. küldés gomb).
+  final Widget? footer;
+
   @override
   State<NotesEditor> createState() => _NotesEditorState();
 }
 
 class _NotesEditorState extends State<NotesEditor> {
-  final _focus = FocusNode();
+  FocusNode? _ownFocus;
+  FocusNode get _focus => widget.focusNode ?? (_ownFocus ??= FocusNode());
   final _scroll = ScrollController();
 
   @override
   void dispose() {
-    _focus.dispose();
+    _ownFocus?.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -88,7 +116,7 @@ class _NotesEditorState extends State<NotesEditor> {
         children: [
           // Ugyanaz az eszköztár, mint a jegyzeteknél.
           RichTextToolbar(
-            key: const Key('taskNotesToolbar'),
+            key: widget.toolbarKey,
             controller: controller,
             focusNode: _focus,
             padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -97,18 +125,20 @@ class _NotesEditorState extends State<NotesEditor> {
           // Legfeljebb 8 sor magas, utána görgethető.
           ConstrainedBox(
             constraints: BoxConstraints(
-              minHeight: 3 * line + 2 * NotesEditor.padding,
+              minHeight: widget.minLines * line + 2 * NotesEditor.padding,
               maxHeight:
                   NotesEditor.maxLines * (line + 8) + 2 * NotesEditor.padding,
             ),
             child: RichTextEditor(
+              editorKey: widget.editorKey,
               controller: controller,
               focusNode: _focus,
               scrollController: _scroll,
-              placeholder: context.l10n.taskNotesHint,
+              placeholder: widget.placeholder ?? context.l10n.taskNotesHint,
               padding: const EdgeInsets.all(NotesEditor.padding),
             ),
           ),
+          ?widget.footer,
         ],
       ),
     );

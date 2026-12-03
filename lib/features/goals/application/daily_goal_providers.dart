@@ -31,7 +31,7 @@ final _tasksDoneTodayProvider = StreamProvider<int>((ref) {
   return ref
       .watch(tasksRepositoryProvider)
       .watchCompletedSince(_today())
-      .map((tasks) => tasks.where((t) => t.isDone).length);
+      .map((tasks) => tasks.where((t) => t.isCompleted).length);
 });
 
 final _subtasksDoneTodayProvider = StreamProvider<int>((ref) {

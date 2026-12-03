@@ -1,21 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
-import '../../../core/router/app_router.dart';
+import '../../../core/widgets/breakpoints.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../goals/presentation/daily_goal_chip.dart';
-import '../../home/presentation/home_screen.dart';
 import '../../navigation/presentation/app_shell.dart';
-import '../../projects/presentation/project_detail_screen.dart';
+import '../../projects/application/projects_providers.dart';
+import '../../projects/presentation/widgets/project_breadcrumb.dart';
 import '../application/tasks_providers.dart';
-import '../domain/todo_task.dart';
 import 'widgets/task_editor_sheet.dart';
 
-/// A feladat címe (`/task/:taskId`): a feladat helye (projekt, vagy a
-/// főoldal a gyors listás feladatnál) nyílik meg, rajta a feladat
-/// adatlapjával. Bezáráskor a cím a helyére vált.
+/// Egy feladat adatlapja teljes képernyőn (`/task/:taskId`). A fejléc
+/// mutatja, hol vagy (vissza • Projekt / Feladat).
 class TaskLinkScreen extends ConsumerStatefulWidget {
   const TaskLinkScreen({super.key, required this.taskId});
 
@@ -26,47 +23,72 @@ class TaskLinkScreen extends ConsumerStatefulWidget {
 }
 
 class _TaskLinkScreenState extends ConsumerState<TaskLinkScreen> {
-  bool _opened = false;
-
-  static String _location(TodoTask t) =>
-      t.projectId.isEmpty ? AppRoutes.home : AppRoutes.project(t.projectId);
-
-  void _open(TodoTask task) {
-    if (_opened) return;
-    _opened = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted) return;
-      final router = GoRouter.of(context);
-      await showTaskEditor(context, projectId: task.projectId, initial: task);
-      if (!mounted) return;
-      final here = router.routerDelegate.currentConfiguration.uri.path;
-      if (here == AppRoutes.task(widget.taskId)) {
-        router.go(_location(task));
-      }
-    });
-  }
+  /// Mentetlen módosításnál a vissza gomb előbb rákérdez.
+  final _guard = TaskEditorGuard();
 
   @override
   Widget build(BuildContext context) {
-    final async = ref.watch(taskByIdProvider(widget.taskId));
+    final taskId = widget.taskId;
+    final l10n = context.l10n;
+    final async = ref.watch(taskByIdProvider(taskId));
     final task = async.value;
     if (task == null) {
-      if (async.isLoading) {
-        return const Scaffold(body: Center(child: CircularProgressIndicator()));
-      }
       return Scaffold(
         appBar: AppBar(
           leading: shellMenuButton(context),
           actions: appBarActions(),
         ),
-        body: EmptyState(
-          icon: Icons.search_off,
-          title: context.l10n.notificationsTaskMissing,
-        ),
+        body: async.isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : EmptyState(
+                icon: Icons.search_off,
+                title: l10n.notificationsTaskMissing,
+              ),
       );
     }
-    _open(task);
-    if (task.projectId.isEmpty) return const HomeScreen();
-    return ProjectDetailScreen(projectId: task.projectId);
+    final project = task.projectId.isEmpty
+        ? null
+        : ref.watch(projectProvider(task.projectId));
+    Future<void> back() async {
+      if (!await _guard.confirmLeave() || !context.mounted) return;
+      leaveTask(context, task);
+    }
+
+    final title = task.title.isEmpty ? l10n.taskEdit : task.title;
+    return Scaffold(
+      appBar: AppBar(
+        leading: shellMenuButton(context),
+        // A vissza gomb a fejléc címében van (mint a jegyzeteknél).
+        automaticallyImplyLeading: false,
+        titleSpacing: Breakpoints.isWide(context) ? null : 8,
+        title: project != null
+            ? ProjectBreadcrumb(
+                project: project,
+                subtitle: title,
+                onBack: back,
+                // Alkalmazáson belülről nyitva a vissza gomb beúszik.
+                animateIn: taskReturnTo != null,
+              )
+            : Row(
+                children: [
+                  IconButton(
+                    key: const Key('taskBack'),
+                    tooltip: MaterialLocalizations.of(context)
+                        .backButtonTooltip,
+                    icon: const Icon(Icons.arrow_back),
+                    onPressed: back,
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(child: Text(title, overflow: TextOverflow.ellipsis)),
+                ],
+              ),
+        actions: appBarActions(),
+      ),
+      body: TaskEditorSheet(
+        key: ValueKey('task-${task.id}'),
+        task: task,
+        guard: _guard,
+      ),
+    );
   }
 }

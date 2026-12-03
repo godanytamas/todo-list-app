@@ -10,7 +10,13 @@ enum NotificationKind {
   system,
 
   /// Meghívás egy megosztott projektbe.
-  invite;
+  invite,
+
+  /// Megemlítettek egy feladat megjegyzésében.
+  mention,
+
+  /// Rám bíztak egy feladatot.
+  assigned;
 
   /// A tárolt `kind` mezőből; régi bejegyzésnél a feladat alapján.
   static NotificationKind parse(Object? value, {String? taskId}) =>
@@ -19,6 +25,8 @@ enum NotificationKind {
         'recurring' => recurring,
         'system' => system,
         'invite' => invite,
+        'mention' => mention,
+        'assigned' => assigned,
         _ => taskId == null ? system : scheduled,
       };
 }

@@ -2377,6 +2377,264 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Leaving \"{project}\"…'**
   String shareLeaving(String project);
+
+  /// No description provided for @commonYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get commonYou;
+
+  /// No description provided for @notifKindMention.
+  ///
+  /// In en, this message translates to:
+  /// **'Mention'**
+  String get notifKindMention;
+
+  /// No description provided for @notifKindAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned to you'**
+  String get notifKindAssigned;
+
+  /// No description provided for @notifFilterMention.
+  ///
+  /// In en, this message translates to:
+  /// **'Mentions'**
+  String get notifFilterMention;
+
+  /// No description provided for @notifFilterAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned'**
+  String get notifFilterAssigned;
+
+  /// No description provided for @taskAssignee.
+  ///
+  /// In en, this message translates to:
+  /// **'Assignee'**
+  String get taskAssignee;
+
+  /// No description provided for @taskAssigneeNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody'**
+  String get taskAssigneeNone;
+
+  /// No description provided for @taskAssignedToMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned to me'**
+  String get taskAssignedToMe;
+
+  /// No description provided for @taskComments.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments'**
+  String get taskComments;
+
+  /// No description provided for @commentsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No comments yet.'**
+  String get commentsEmpty;
+
+  /// No description provided for @commentsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a comment…'**
+  String get commentsHint;
+
+  /// No description provided for @commentsHintMention.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a comment… (@ to mention someone)'**
+  String get commentsHintMention;
+
+  /// No description provided for @commentsSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get commentsSend;
+
+  /// No description provided for @activityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get activityTitle;
+
+  /// No description provided for @activityShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show activity'**
+  String get activityShow;
+
+  /// No description provided for @activityHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide activity'**
+  String get activityHide;
+
+  /// No description provided for @activityEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No activity yet.'**
+  String get activityEmpty;
+
+  /// No description provided for @activityMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {count} more'**
+  String activityMore(int count);
+
+  /// No description provided for @activityTaskCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'{actor} created the task \"{title}\"'**
+  String activityTaskCreated(String actor, String title);
+
+  /// No description provided for @activityTaskUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'{actor} edited \"{title}\"'**
+  String activityTaskUpdated(String actor, String title);
+
+  /// No description provided for @activityTaskRenamed.
+  ///
+  /// In en, this message translates to:
+  /// **'{actor} renamed \"{old}\" to \"{title}\"'**
+  String activityTaskRenamed(String actor, String old, String title);
+
+  /// No description provided for @activityTaskClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'{actor} closed \"{title}\" as not relevant'**
+  String activityTaskClosed(String actor, String title);
+
+  /// No description provided for @taskClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get taskClose;
+
+  /// No description provided for @taskCloseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Close without completing (no longer relevant)'**
+  String get taskCloseHint;
+
+  /// No description provided for @taskClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get taskClosed;
+
+  /// No description provided for @taskAssignToMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign to me'**
+  String get taskAssignToMe;
+
+  /// No description provided for @taskSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get taskSaved;
+
+  /// No description provided for @taskUnsavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsaved changes'**
+  String get taskUnsavedTitle;
+
+  /// No description provided for @taskUnsavedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You have unsaved changes. Discard them?'**
+  String get taskUnsavedMessage;
+
+  /// No description provided for @taskDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get taskDiscard;
+
+  /// No description provided for @commentPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin'**
+  String get commentPin;
+
+  /// No description provided for @commentUnpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin'**
+  String get commentUnpin;
+
+  /// No description provided for @commentPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get commentPinned;
+
+  /// No description provided for @activityTaskCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'{actor} completed \"{title}\"'**
+  String activityTaskCompleted(String actor, String title);
+
+  /// No description provided for @activityTaskReopened.
+  ///
+  /// In en, this message translates to:
+  /// **'{actor} reopened \"{title}\"'**
+  String activityTaskReopened(String actor, String title);
+
+  /// No description provided for @activityTaskDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'{actor} deleted the task \"{title}\"'**
+  String activityTaskDeleted(String actor, String title);
+
+  /// No description provided for @activityTaskAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'{actor} assigned \"{title}\" to {assignee}'**
+  String activityTaskAssigned(String actor, String title, String assignee);
+
+  /// No description provided for @activityTaskUnassigned.
+  ///
+  /// In en, this message translates to:
+  /// **'{actor} removed the assignee of \"{title}\"'**
+  String activityTaskUnassigned(String actor, String title);
+
+  /// No description provided for @activityTaskStateChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{actor} moved \"{title}\" to {state}'**
+  String activityTaskStateChanged(String actor, String title, String state);
+
+  /// No description provided for @activityTaskCommented.
+  ///
+  /// In en, this message translates to:
+  /// **'{actor} commented on \"{title}\"'**
+  String activityTaskCommented(String actor, String title);
+
+  /// No description provided for @activityNoteCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'{actor} created the note \"{title}\"'**
+  String activityNoteCreated(String actor, String title);
+
+  /// No description provided for @activityNoteRenamed.
+  ///
+  /// In en, this message translates to:
+  /// **'{actor} renamed the note \"{old}\" to \"{title}\"'**
+  String activityNoteRenamed(String actor, String old, String title);
+
+  /// No description provided for @activityNoteDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'{actor} deleted the note \"{title}\"'**
+  String activityNoteDeleted(String actor, String title);
 }
 
 class _AppLocalizationsDelegate
