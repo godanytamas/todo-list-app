@@ -643,7 +643,13 @@ class AppLocalizationsHu extends AppLocalizations {
   String get timeInvalid => 'Adj meg érvényes időpontot (00:00–23:59).';
 
   @override
-  String get settingsGoals => 'Napi cél';
+  String get settingsGoals => 'Alkalmazás';
+
+  @override
+  String get settingsDailyGoalSection => 'Napi cél';
+
+  @override
+  String get projectSettingsGeneral => 'Projekt';
 
   @override
   String get goalDailyTitle => 'Napi feladatszám';
@@ -1041,6 +1047,14 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
+  String projectArchiveTypeName(String name) {
+    return 'A megerősítéshez írd be a projekt nevét: $name';
+  }
+
+  @override
+  String get projectDangerZone => 'Veszélyes zóna';
+
+  @override
   String get noteNew => 'Új jegyzet';
 
   @override
@@ -1291,4 +1305,9 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get inviteSwitchAccount => 'Bejelentkezés másik fiókkal';
+
+  @override
+  String shareLeaving(String project) {
+    return 'Kilépés folyamatban: „$project”…';
+  }
 }

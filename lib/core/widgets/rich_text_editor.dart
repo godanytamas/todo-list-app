@@ -408,12 +408,15 @@ class RichTextEditor extends StatelessWidget {
                 null,
               ),
               // A felsorolás jele és száma a szöveg első sorával egy
-              // magasságban.
+              // magasságban. A kipipált és a nem kipipált elem külön
+              // blokkba kerül, ezért a blokkok közti térköz (2 + 2) egyezik
+              // a blokkon belüli sorközzel (2 + 2): pipáláskor nem ugrik a
+              // sor.
               lists: quill.DefaultListBlockStyle(
                 body,
                 quill.HorizontalSpacing.zero,
-                const quill.VerticalSpacing(4, 4),
-                const quill.VerticalSpacing(0, 4),
+                const quill.VerticalSpacing(2, 2),
+                const quill.VerticalSpacing(2, 2),
                 null,
                 null,
               ),

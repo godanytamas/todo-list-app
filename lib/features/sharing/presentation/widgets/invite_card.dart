@@ -19,13 +19,22 @@ class InviteCard extends ConsumerStatefulWidget {
 }
 
 class _InviteCardState extends ConsumerState<InviteCard> {
-  bool _busy = false;
+  /// A folyamatban lévő válasz (true: elfogadás, false: elutasítás).
+  bool? _pending;
+
+  bool get _busy => _pending != null;
 
   Future<void> _respond(bool accept) async {
-    setState(() => _busy = true);
+    setState(() => _pending = accept);
     await respondToInviteFlow(context, ref, widget.invite, accept: accept);
-    if (mounted) setState(() => _busy = false);
+    if (mounted) setState(() => _pending = null);
   }
+
+  Widget _spinner(Color color) => SizedBox.square(
+    key: const Key('inviteBusy'),
+    dimension: 18,
+    child: CircularProgressIndicator(strokeWidth: 2, color: color),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -94,13 +103,17 @@ class _InviteCardState extends ConsumerState<InviteCard> {
                 TextButton(
                   key: Key('inviteDecline-${i.id}'),
                   onPressed: _busy ? null : () => unawaited(_respond(false)),
-                  child: Text(l10n.inviteDecline),
+                  child: _pending == false
+                      ? _spinner(scheme.primary)
+                      : Text(l10n.inviteDecline),
                 ),
                 const SizedBox(width: 8),
                 FilledButton(
                   key: Key('inviteAccept-${i.id}'),
                   onPressed: _busy ? null : () => unawaited(_respond(true)),
-                  child: Text(l10n.inviteAccept),
+                  child: _pending == true
+                      ? _spinner(scheme.primary)
+                      : Text(l10n.inviteAccept),
                 ),
               ],
             ),

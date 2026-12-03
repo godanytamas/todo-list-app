@@ -324,7 +324,9 @@
     }
   },
   "timeInvalid": "Enter a valid time (00:00–23:59).",
-  "settingsGoals": "Daily goal",
+  "settingsGoals": "Application",
+  "settingsDailyGoalSection": "Daily goal",
+  "projectSettingsGeneral": "Project",
   "goalDailyTitle": "Tasks per day",
   "goalDailyHint": "Completed tasks and subtasks both count. Shown in the top-right corner.",
   "searchDue": "Due",
@@ -554,6 +556,15 @@
       }
     }
   },
+  "projectArchiveTypeName": "Type the project name to confirm: {name}",
+  "@projectArchiveTypeName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "projectDangerZone": "Danger zone",
   "@noteDeleteMessage": {
     "placeholders": {
       "name": {
@@ -733,5 +744,13 @@
       }
     }
   },
-  "inviteSwitchAccount": "Sign in with another account"
+  "inviteSwitchAccount": "Sign in with another account",
+  "shareLeaving": "Leaving \"{project}\"…",
+  "@shareLeaving": {
+    "placeholders": {
+      "project": {
+        "type": "String"
+      }
+    }
+  }
 }

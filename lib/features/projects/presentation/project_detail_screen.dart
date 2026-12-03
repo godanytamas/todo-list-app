@@ -2,19 +2,18 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons_200.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/firebase_providers.dart';
 import '../../../core/router/app_router.dart';
-import '../../../core/widgets/actions_menu.dart';
 import '../../../core/widgets/breakpoints.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../goals/presentation/daily_goal_chip.dart';
 import '../../navigation/presentation/app_shell.dart';
 import '../../notes/application/notes_providers.dart';
 import '../../notes/presentation/widgets/note_card.dart';
-import '../../sharing/presentation/project_sharing_actions.dart';
 import '../../tasks/application/tasks_providers.dart';
 import '../../tasks/presentation/widgets/task_editor_sheet.dart';
 import '../../tasks/presentation/widgets/task_list_view.dart';
@@ -22,8 +21,6 @@ import '../application/projects_providers.dart';
 import '../domain/project.dart';
 import 'widgets/project_archive.dart';
 import 'widgets/project_breadcrumb.dart';
-import 'widgets/project_editor_dialog.dart';
-import 'widgets/project_states_editor.dart';
 import 'widgets/task_board.dart';
 
 /// Projekt: felül a jegyzetek, alattuk a projekt feladatai (lista vagy
@@ -32,22 +29,6 @@ class ProjectDetailScreen extends ConsumerWidget {
   const ProjectDetailScreen({super.key, required this.projectId});
 
   final String projectId;
-
-  Future<void> _edit(BuildContext context, WidgetRef ref, Project p) async {
-    final draft = await showProjectEditor(context, initial: p);
-    if (draft == null) return;
-    unawaited(
-      ref
-          .read(projectsRepositoryProvider)
-          .update(
-            p.copyWith(
-              name: draft.name,
-              colorValue: draft.colorValue,
-              iconKey: draft.iconKey,
-            ),
-          ),
-    );
-  }
 
   Future<void> _toggleArchive(
     BuildContext context,
@@ -133,89 +114,15 @@ class ProjectDetailScreen extends ConsumerWidget {
           onBack: () => context.go(AppRoutes.project(projectId)),
         ),
         actions: appBarActions([
-          // Telefonon egy menübe kerülnek, hogy a fejléc elférjen.
-          if (wide) ...[
-            if (owner)
-              IconButton(
-                tooltip: l10n.commonEdit,
-                icon: const Icon(Icons.edit_outlined),
-                onPressed: () => _edit(context, ref, project),
-              ),
-            IconButton(
-              key: const Key('projectStates'),
-              tooltip: l10n.projectStates,
-              icon: const Icon(Icons.view_column_outlined),
-              onPressed: () => editProjectStates(context, ref, project),
-            ),
-            IconButton(
-              key: const Key('projectSettings'),
-              tooltip: l10n.projectSettings,
-              icon: Icon(
-                project.isShared
-                    ? Icons.group_outlined
-                    : Icons.person_add_alt_outlined,
-              ),
-              onPressed: () => context.go(AppRoutes.projectSettings(projectId)),
-            ),
-            if (owner)
-              IconButton(
-                tooltip: project.archived
-                    ? l10n.projectUnarchive
-                    : l10n.projectArchive,
-                icon: Icon(
-                  project.archived
-                      ? Icons.unarchive_outlined
-                      : Icons.archive_outlined,
-                ),
-                onPressed: () => _toggleArchive(context, ref, project),
-              ),
-          ] else
-            ActionsMenuButton(
-              key: const Key('projectMenu'),
-              actions: [
-                if (owner)
-                  MenuAction(
-                    key: const Key('projectEdit'),
-                    icon: Icons.edit_outlined,
-                    label: l10n.commonEdit,
-                    onSelected: () => _edit(context, ref, project),
-                  ),
-                MenuAction(
-                  key: const Key('projectStates'),
-                  icon: Icons.view_column_outlined,
-                  label: l10n.projectStates,
-                  onSelected: () =>
-                      unawaited(editProjectStates(context, ref, project)),
-                ),
-                MenuAction(
-                  key: const Key('projectSettings'),
-                  icon: Icons.group_outlined,
-                  label: l10n.projectSettings,
-                  onSelected: () =>
-                      context.go(AppRoutes.projectSettings(projectId)),
-                ),
-                if (owner)
-                  MenuAction(
-                    key: const Key('projectArchiveToggle'),
-                    icon: project.archived
-                        ? Icons.unarchive_outlined
-                        : Icons.archive_outlined,
-                    label: project.archived
-                        ? l10n.projectUnarchive
-                        : l10n.projectArchive,
-                    onSelected: () => _toggleArchive(context, ref, project),
-                  )
-                else
-                  MenuAction(
-                    key: const Key('projectLeave'),
-                    icon: Icons.logout,
-                    label: l10n.shareLeave,
-                    destructive: true,
-                    onSelected: () =>
-                        unawaited(leaveProjectFlow(context, ref, project)),
-                  ),
-              ],
-            ),
+          // Egyetlen fogaskerék: a projekt beállításai (szerkesztés,
+          // közreműködők, állapotok, archiválás).
+          IconButton(
+            key: const Key('projectSettings'),
+            tooltip: l10n.projectSettings,
+            color: theme.colorScheme.primary,
+            icon: const Icon(LucideIcons200.settings),
+            onPressed: () => context.go(AppRoutes.projectSettings(projectId)),
+          ),
         ]),
       ),
       floatingActionButton: project.archived

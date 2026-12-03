@@ -186,7 +186,9 @@
   "authLastName": "Vezetéknév",
   "syncWriteFailed": "Nem sikerült menteni a felhőbe ({code}). Ez a változás lehet, hogy csak ezen az eszközön látszik.",
   "timeInvalid": "Adj meg érvényes időpontot (00:00–23:59).",
-  "settingsGoals": "Napi cél",
+  "settingsGoals": "Alkalmazás",
+  "settingsDailyGoalSection": "Napi cél",
+  "projectSettingsGeneral": "Projekt",
   "goalDailyTitle": "Napi feladatszám",
   "goalDailyHint": "A feladatok és a részfeladatok is beleszámítanak. A jobb felső sarokban látszik.",
   "searchDue": "Határidő",
@@ -332,6 +334,8 @@
   "projectArchiveTitle": "Projekt archiválása",
   "projectArchiveMessage": "A(z) „{name}” projekt a lista aljára kerül, a feladatai nem jelennek meg a főoldalon és a keresésben. Bármikor visszaállíthatod.",
   "projectArchiveOpenTasks": "Figyelem: a projektben még {count} nyitott feladat van!",
+  "projectArchiveTypeName": "A megerősítéshez írd be a projekt nevét: {name}",
+  "projectDangerZone": "Veszélyes zóna",
   "noteNew": "Új jegyzet",
   "noteTitleHint": "Jegyzet címe",
   "noteRenameTitle": "Jegyzet átnevezése",
@@ -402,5 +406,6 @@
   "inviteAlreadyAccepted": "Ezt a meghívót már elfogadták.",
   "inviteOpenProject": "Projekt megnyitása",
   "inviteWrongAccount": "Ez a meghívó a(z) {email} címre szól, de te {current} fiókkal vagy bejelentkezve. Az elfogadáshoz a meghívott címmel jelentkezz be.",
-  "inviteSwitchAccount": "Bejelentkezés másik fiókkal"
+  "inviteSwitchAccount": "Bejelentkezés másik fiókkal",
+  "shareLeaving": "Kilépés folyamatban: „{project}”…"
 }

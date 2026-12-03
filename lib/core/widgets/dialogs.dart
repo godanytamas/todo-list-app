@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
+import '../theme/app_theme.dart';
 import 'breakpoints.dart';
 
 /// Megerősítő párbeszédablak. Igazzal tér vissza, ha jóváhagyták.
@@ -19,7 +20,11 @@ Future<bool> showConfirmDialog(
       title: Text(title),
       content: Text(message),
       actions: [
+        // Ugyanolyan magas, mint a jóváhagyó gomb.
         TextButton(
+          style: TextButton.styleFrom(
+            minimumSize: const Size(64, AppTheme.buttonHeight),
+          ),
           onPressed: () => Navigator.pop(context, false),
           child: Text(cancelLabel ?? context.l10n.commonCancel),
         ),
@@ -92,15 +97,22 @@ class _TextInputDialogState extends State<_TextInputDialog> {
   @override
   Widget build(BuildContext context) => AdaptiveForm(
     title: Text(widget.title),
-    content: TextField(
-      controller: _controller,
-      autofocus: true,
-      decoration: InputDecoration(hintText: widget.hint),
-      textCapitalization: TextCapitalization.sentences,
-      onSubmitted: (_) => _submit(),
+    // Szélesebb, mint pl. az új projekt ablaka (hosszabb címekhez).
+    content: SizedBox(
+      width: 512,
+      child: TextField(
+        controller: _controller,
+        autofocus: true,
+        decoration: InputDecoration(hintText: widget.hint),
+        textCapitalization: TextCapitalization.sentences,
+        onSubmitted: (_) => _submit(),
+      ),
     ),
     actions: [
       TextButton(
+        style: TextButton.styleFrom(
+          minimumSize: const Size(64, AppTheme.buttonHeight),
+        ),
         onPressed: () => Navigator.pop(context),
         child: Text(context.l10n.commonCancel),
       ),

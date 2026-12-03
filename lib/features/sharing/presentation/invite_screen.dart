@@ -75,9 +75,12 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
     final theme = Theme.of(context);
 
     Widget busyLabel(String text) => _busy
-        ? const SizedBox.square(
+        ? SizedBox.square(
             dimension: 20,
-            child: CircularProgressIndicator(strokeWidth: 2),
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: theme.colorScheme.primary,
+            ),
           )
         : Text(text);
 

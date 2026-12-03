@@ -655,7 +655,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get timeInvalid => 'Enter a valid time (00:00–23:59).';
 
   @override
-  String get settingsGoals => 'Daily goal';
+  String get settingsGoals => 'Application';
+
+  @override
+  String get settingsDailyGoalSection => 'Daily goal';
+
+  @override
+  String get projectSettingsGeneral => 'Project';
 
   @override
   String get goalDailyTitle => 'Tasks per day';
@@ -1083,6 +1089,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String projectArchiveTypeName(String name) {
+    return 'Type the project name to confirm: $name';
+  }
+
+  @override
+  String get projectDangerZone => 'Danger zone';
+
+  @override
   String get noteNew => 'New note';
 
   @override
@@ -1334,4 +1348,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get inviteSwitchAccount => 'Sign in with another account';
+
+  @override
+  String shareLeaving(String project) {
+    return 'Leaving \"$project\"…';
+  }
 }

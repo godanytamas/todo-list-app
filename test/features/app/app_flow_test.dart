@@ -1831,7 +1831,9 @@ void main() {
     container.read(appRouterProvider).go(AppRoutes.project('p1'));
     await tester.pumpAndSettle();
 
-    // Új állapot a kettő közé.
+    // Új állapot a kettő közé (a projekt beállításaiban).
+    await tester.tap(find.byKey(const Key('projectSettings')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('projectStates')));
     await tester.pumpAndSettle();
     expect(find.text('Teendő'), findsWidgets);
@@ -1847,6 +1849,8 @@ void main() {
       ['Teendő', 'Folyamatban', 'Kész'],
     );
     final doing = states[1]['id'] as String;
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
+    await tester.pumpAndSettle();
 
     // Board nézet: oszlopok az állapotok szerint.
     await tester.tap(
@@ -2027,16 +2031,31 @@ void main() {
     final container = await _pumpApp(tester, db);
     container.read(appRouterProvider).go(AppRoutes.project('p1'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Archiválás'));
+    // A fogaskerék a projekt beállításaira visz, ott van az archiválás.
+    await tester.tap(find.byKey(const Key('projectSettings')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('projectArchiveToggle')));
     await tester.pumpAndSettle();
     // Megerősítés, figyelmeztetés a nyitott feladatokra.
     expect(find.textContaining('3 nyitott feladat'), findsOneWidget);
     await tester.tap(find.text('Mégse'));
     await tester.pumpAndSettle();
     expect((await db.doc('projects/p1').get()).data()!['archived'], isFalse);
-    await tester.tap(find.byTooltip('Archiválás'));
+    await tester.tap(find.byKey(const Key('projectArchiveToggle')));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Archiválás'));
+    // A név begépelése nélkül nem archiválható.
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const Key('archiveConfirm')))
+          .onPressed,
+      isNull,
+    );
+    await tester.enterText(
+      find.byKey(const Key('archiveConfirmName')),
+      'Otthon',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('archiveConfirm')));
     await tester.pumpAndSettle();
     expect((await db.doc('projects/p1').get()).data()!['archived'], isTrue);
     // A projektlista alján, lenyitva látszik és visszaállítható.

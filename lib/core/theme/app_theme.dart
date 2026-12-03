@@ -6,6 +6,9 @@ import 'app_colors.dart';
 /// nagy, vastag címek, erősen lekerekített kártyák és vezérlők, világos
 /// szürke háttéren fehér felületek. Minden szín az [AppColors]-ból jön.
 abstract final class AppTheme {
+  /// A gombok (és a mellettük álló mezők) magassága.
+  static const double buttonHeight = 52;
+
   static ThemeData light() => _build(Brightness.light);
   static ThemeData dark() => _build(Brightness.dark);
 
@@ -22,10 +25,10 @@ abstract final class AppTheme {
   /// illő világos szín (a chip téma a címke színét nem állapot szerint
   /// adja, ezért a kiválasztható chipek ezt használják).
   /// A feladat adatlapjának fő mezői (cím, részfeladat, ismétlődés, hely):
-  /// 18 px, w500.
+  /// 16 px, w500.
   static TextStyle? taskFieldStyle(BuildContext context) =>
       Theme.of(context).textTheme.bodyLarge
-          ?.copyWith(fontSize: 18, fontWeight: FontWeight.w500);
+          ?.copyWith(fontSize: 16, fontWeight: FontWeight.w500);
 
   /// Kártya (pl. feladat) hover színe: ugyanaz, mint a kitöltött mező
   /// hover állapota, így a kártya nem olvad bele a háttérbe.
@@ -111,7 +114,7 @@ abstract final class AppTheme {
 
     final control = BorderRadius.circular(controlRadius);
     final card = BorderRadius.circular(cardRadius);
-    const buttonSize = Size(64, 52);
+    const buttonSize = Size(64, buttonHeight);
     const buttonText = TextStyle(
       fontFamily: fontFamily,
       fontSize: 15,

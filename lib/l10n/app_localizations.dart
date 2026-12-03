@@ -1217,8 +1217,20 @@ abstract class AppLocalizations {
   /// No description provided for @settingsGoals.
   ///
   /// In en, this message translates to:
-  /// **'Daily goal'**
+  /// **'Application'**
   String get settingsGoals;
+
+  /// No description provided for @settingsDailyGoalSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily goal'**
+  String get settingsDailyGoalSection;
+
+  /// No description provided for @projectSettingsGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'Project'**
+  String get projectSettingsGeneral;
 
   /// No description provided for @goalDailyTitle.
   ///
@@ -1922,6 +1934,18 @@ abstract class AppLocalizations {
   /// **'Note: this project still has {count} open tasks!'**
   String projectArchiveOpenTasks(int count);
 
+  /// No description provided for @projectArchiveTypeName.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the project name to confirm: {name}'**
+  String projectArchiveTypeName(String name);
+
+  /// No description provided for @projectDangerZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Danger zone'**
+  String get projectDangerZone;
+
   /// No description provided for @noteNew.
   ///
   /// In en, this message translates to:
@@ -2347,6 +2371,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign in with another account'**
   String get inviteSwitchAccount;
+
+  /// No description provided for @shareLeaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaving \"{project}\"…'**
+  String shareLeaving(String project);
 }
 
 class _AppLocalizationsDelegate

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -103,10 +104,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (_, state) =>
             RegisterScreen(initialEmail: state.uri.queryParameters['email']),
       ),
+      // Weben és asztali gépen (pl. értesítésről) csúszás nélkül vált.
       GoRoute(
         path: '/invite/:inviteId',
-        builder: (_, state) =>
-            InviteScreen(inviteId: state.pathParameters['inviteId']!),
+        pageBuilder: (_, state) {
+          final child = InviteScreen(
+            inviteId: state.pathParameters['inviteId']!,
+          );
+          return _instantTransitions
+              ? NoTransitionPage(key: state.pageKey, child: child)
+              : MaterialPage(key: state.pageKey, child: child);
+        },
       ),
       GoRoute(
         path: AppRoutes.forgotPassword,
@@ -234,6 +242,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
+
+/// Web és asztali platform: az oldalak animáció nélkül váltanak.
+bool get _instantTransitions =>
+    kIsWeb ||
+    switch (defaultTargetPlatform) {
+      TargetPlatform.macOS ||
+      TargetPlatform.windows ||
+      TargetPlatform.linux => true,
+      _ => false,
+    };
 
 Page<void> _projectPage(GoRouterState state) {
   final projectId = state.pathParameters['projectId']!;

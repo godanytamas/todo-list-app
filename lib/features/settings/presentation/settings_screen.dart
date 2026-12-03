@@ -30,7 +30,7 @@ enum SettingsSection {
 
   IconData get icon => switch (this) {
     profile => Icons.person_outline,
-    goals => Icons.track_changes_outlined,
+    goals => Icons.tune_outlined,
     notifications => Icons.notifications_outlined,
     appearance => Icons.palette_outlined,
     about => Icons.info_outline,
