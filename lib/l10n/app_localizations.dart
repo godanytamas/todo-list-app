@@ -293,7 +293,7 @@ abstract class AppLocalizations {
   /// No description provided for @projectArchive.
   ///
   /// In en, this message translates to:
-  /// **'Archive'**
+  /// **'Archive project'**
   String get projectArchive;
 
   /// No description provided for @projectUnarchive.

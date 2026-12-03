@@ -32,7 +32,7 @@
   "projectNameHint": "Projekt neve",
   "projectColor": "Szín",
   "projectIcon": "Ikon",
-  "projectArchive": "Archiválás",
+  "projectArchive": "Project archiválása",
   "projectUnarchive": "Visszaállítás",
   "projectArchivedSnack": "Projekt archiválva",
   "projectRestoredSnack": "Projekt visszaállítva",

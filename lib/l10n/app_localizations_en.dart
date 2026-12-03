@@ -113,7 +113,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get projectIcon => 'Icon';
 
   @override
-  String get projectArchive => 'Archive';
+  String get projectArchive => 'Archive project';
 
   @override
   String get projectUnarchive => 'Restore';

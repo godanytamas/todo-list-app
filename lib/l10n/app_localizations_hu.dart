@@ -113,7 +113,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get projectIcon => 'Ikon';
 
   @override
-  String get projectArchive => 'Archiválás';
+  String get projectArchive => 'Project archiválása';
 
   @override
   String get projectUnarchive => 'Visszaállítás';

@@ -56,7 +56,7 @@
   "projectNameHint": "Project name",
   "projectColor": "Color",
   "projectIcon": "Icon",
-  "projectArchive": "Archive",
+  "projectArchive": "Archive project",
   "projectUnarchive": "Restore",
   "projectArchivedSnack": "Project archived",
   "projectRestoredSnack": "Project restored",
