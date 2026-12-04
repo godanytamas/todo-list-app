@@ -28,10 +28,7 @@ class NotesController {
     } catch (_) {
       doc = quill.Document()..insert(0, plainText);
     }
-    return quill.QuillController(
-      document: doc,
-      selection: const TextSelection.collapsed(offset: 0),
-    );
+    return plainPasteController(document: doc);
   }
 
   String get plainText =>

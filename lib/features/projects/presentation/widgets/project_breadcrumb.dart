@@ -66,6 +66,16 @@ class _ProjectBreadcrumbState extends State<ProjectBreadcrumb>
     // Az előző állapotot a felülírás előtt olvassuk ki.
     _lastSubtitle =
         widget.subtitle ?? (_sameProject ? _prevSubtitle : null) ?? '';
+    // Az eltűnt alcím ne maradjon (láthatatlanul) a fában: se a
+    // képernyőolvasó, se a keresés ne találja meg.
+    _controller.addStatusListener((status) {
+      if (status == AnimationStatus.dismissed &&
+          widget.subtitle == null &&
+          _lastSubtitle.isNotEmpty &&
+          mounted) {
+        setState(() => _lastSubtitle = '');
+      }
+    });
     if (widget.subtitle != null) {
       _controller.forward();
     } else {

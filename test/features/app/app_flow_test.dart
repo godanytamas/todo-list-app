@@ -12,6 +12,7 @@ import 'package:alpha_todo/features/settings/presentation/settings_screen.dart';
 import 'package:alpha_todo/features/navigation/presentation/app_sidebar.dart';
 import 'package:alpha_todo/features/tasks/presentation/widgets/quick_add_field.dart';
 import 'package:alpha_todo/features/tasks/presentation/widgets/task_editor_sheet.dart';
+import 'package:alpha_todo/features/projects/presentation/widgets/project_breadcrumb.dart';
 import 'package:alpha_todo/features/tasks/presentation/widgets/task_location_picker.dart';
 import 'package:alpha_todo/features/projects/presentation/widgets/task_board.dart';
 import 'package:alpha_todo/features/auth/presentation/widgets/auth_layout.dart';
@@ -112,6 +113,17 @@ Future<FakeFirebaseFirestore> _seed() async {
   return db;
 }
 
+/// A feladat adatlapjának mentése. A Mentés gomb csak módosítás után (a
+/// következő képkockán) aktív, és széles képernyőn az adatlap tetején van,
+/// ezért előbb láthatóvá görgetjük.
+Future<void> _saveTask(WidgetTester tester) async {
+  await tester.pump();
+  final save = find.byKey(const Key('taskSave'));
+  await tester.ensureVisible(save);
+  await tester.pumpAndSettle();
+  await tester.tap(save);
+}
+
 Future<ProviderContainer> _pumpApp(
   WidgetTester tester,
   FakeFirebaseFirestore db, {
@@ -167,6 +179,8 @@ Future<ProviderContainer> _pumpApp(
 void main() {
   // Tesztben kevés PBKDF2 kör, hogy gyors legyen.
   setUpAll(() => NoteCrypto.iterations = 1000);
+  // Az adatlap „honnan nyitották” állapota globális: tesztenként tiszta.
+  setUp(() => taskReturnTo = null);
 
   testWidgets('oldalmenü: Főoldal, Projektek + projektek, Beállítások', (
     tester,
@@ -630,35 +644,33 @@ void main() {
     );
   });
 
-  testWidgets('hely választó: projektből a gyors listára', (tester) async {
+  testWidgets('hely választó: gyors listáról projektbe; projektből nem', (
+    tester,
+  ) async {
     final db = await _seed();
     final container = await _pumpApp(tester, db);
-    container.read(appRouterProvider).go(AppRoutes.project('p1'));
+    final router = container.read(appRouterProvider);
+    // Projekthez rendelt feladatnál nincs hely választó.
+    router.go(AppRoutes.task('t4'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Fűnyírás'));
+    expect(find.byType(TaskLocationPicker), findsNothing);
+    // A gyors listáról projektbe tehető.
+    router.go(AppRoutes.task('t5'));
     await tester.pumpAndSettle();
-    final scrollable = find
-        .descendant(
-          of: find.byType(TaskEditorSheet),
-          matching: find.byType(Scrollable),
-        )
-        .first;
+    final picker = find.byType(TaskLocationPicker);
     await tester.scrollUntilVisible(
-      find.byType(TaskLocationPicker),
+      picker,
       200,
-      scrollable: scrollable,
+      scrollable: _editorScrollable(),
     );
-    await tester.drag(scrollable, const Offset(0, -400));
+    await tester.tap(picker);
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(TaskLocationPicker));
+    await tester.tap(find.text('Otthon').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Gyors lista (projekt nélkül)').last);
+    await _saveTask(tester);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Mentés'));
-    await tester.pumpAndSettle();
-    final raw = (await db.doc('tasks/t4').get()).data()!;
-    expect(raw['projectId'], '');
-    expect(raw.containsKey('listId'), isFalse);
+    final raw = (await db.doc('tasks/t5').get()).data()!;
+    expect(raw['projectId'], 'p1');
   });
 
   testWidgets('sürgős feladatok külön szegmensben, elöl', (tester) async {
@@ -670,66 +682,96 @@ void main() {
     expect(find.text('Kenyér'), findsOneWidget);
   });
 
-  testWidgets('feladat adatlap: határidő, kész pipa a fejlécben, törlés alul', (
-    tester,
-  ) async {
-    final db = await _seed();
-    final container = await _pumpApp(tester, db);
-    container.read(appRouterProvider).go(AppRoutes.project('p1'));
-    await tester.pumpAndSettle();
+  testWidgets(
+    'új feladat: csak cím és típus; adatlap: határidő, kész, törlés',
+    (tester) async {
+      final db = await _seed();
+      final container = await _pumpApp(tester, db);
+      container.read(appRouterProvider).go(AppRoutes.project('p1'));
+      await tester.pumpAndSettle();
 
-    // Új feladat: nincs kész pipa és törlés gomb.
-    await tester.tap(find.byType(FloatingActionButton));
-    await tester.pumpAndSettle();
-    final sheet = find.byType(TaskEditorSheet);
-    Finder inSheet(Finder f) => find.descendant(of: sheet, matching: f);
-    expect(inSheet(find.byKey(const Key('taskDoneToggle'))), findsNothing);
-    expect(inSheet(find.byKey(const Key('taskDelete'))), findsNothing);
+      // Új feladat: kis lap címmel és típussal, nincs kész és törlés gomb.
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+      final sheet = find.byType(NewTaskSheet);
+      expect(sheet, findsOneWidget);
+      expect(find.byKey(const Key('taskComplete')), findsNothing);
+      expect(find.byKey(const Key('taskDelete')), findsNothing);
+      // Üres címmel hiba a mezőnél.
+      await tester.tap(find.byKey(const Key('taskCreate')));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('taskTitleField')))
+            .decoration
+            ?.errorText,
+        isNotNull,
+      );
+      await tester.enterText(
+        find.byKey(const Key('taskTitleField')),
+        'Locsolás',
+      );
+      await tester.tap(find.byKey(const Key('taskType-bug')));
+      await tester.tap(find.byKey(const Key('taskCreate')));
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing);
+      final created =
+          (await db
+                  .collection('tasks')
+                  .where('title', isEqualTo: 'Locsolás')
+                  .get())
+              .docs
+              .single
+              .data();
+      expect(created['projectId'], 'p1');
+      expect(created['type'], 'bug');
 
-    // Ma → csak a kiválasztott dátum látszik, x-re visszajönnek a gombok.
-    await tester.tap(inSheet(find.text('Holnap')));
-    await tester.pumpAndSettle();
-    expect(inSheet(find.text('Ma')), findsNothing);
-    final dateChip = inSheet(find.byKey(const Key('dueDateChip')));
-    expect(
-      find.descendant(of: dateChip, matching: find.text('Holnap')),
-      findsOneWidget,
-    );
-    await tester.tap(
-      find.descendant(of: dateChip, matching: find.byIcon(Icons.clear)),
-    );
-    await tester.pumpAndSettle();
-    expect(inSheet(find.text('Ma')), findsOneWidget);
-    expect(inSheet(find.text('Holnap')), findsOneWidget);
+      // Meglévő feladat adatlapja: Elvégezve gomb fent, törlés alul.
+      await tester.tap(find.text('Fűnyírás'));
+      await tester.pumpAndSettle();
+      final editor = find.byType(TaskEditorSheet);
+      Finder inEditor(Finder f) => find.descendant(of: editor, matching: f);
+      expect(inEditor(find.byKey(const Key('taskComplete'))), findsOneWidget);
 
-    // Sürgős: a sor szövegére kattintva nem kapcsol.
-    await tester.tap(inSheet(find.text('Sürgős')));
-    await tester.pump();
-    expect(
-      tester.widget<Switch>(find.byKey(const Key('urgentSwitch'))).value,
-      isFalse,
-    );
-    await tester.tap(find.byKey(const Key('urgentSwitch')));
-    await tester.pump();
-    expect(
-      tester.widget<Switch>(find.byKey(const Key('urgentSwitch'))).value,
-      isTrue,
-    );
-    await tester.tap(find.text('Mégse'));
-    await tester.pumpAndSettle();
+      // Holnap → csak a kiválasztott dátum látszik, x-re visszajönnek a
+      // gombok.
+      await tester.tap(inEditor(find.text('Holnap')));
+      await tester.pumpAndSettle();
+      expect(inEditor(find.text('Ma')), findsNothing);
+      final dateChip = inEditor(find.byKey(const Key('dueDateChip')));
+      expect(
+        find.descendant(of: dateChip, matching: find.text('Holnap')),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.descendant(of: dateChip, matching: find.byIcon(Icons.clear)),
+      );
+      await tester.pumpAndSettle();
+      expect(inEditor(find.text('Ma')), findsOneWidget);
+      expect(inEditor(find.text('Holnap')), findsOneWidget);
 
-    // Meglévő feladat: kész pipa a fejlécben, törlés az űrlap alján.
-    await tester.tap(find.text('Fűnyírás'));
-    await tester.pumpAndSettle();
-    expect(inSheet(find.byKey(const Key('taskDoneToggle'))), findsOneWidget);
-    expect(inSheet(find.byType(CheckboxListTile)), findsNothing);
-    await tester.scrollUntilVisible(
-      inSheet(find.byKey(const Key('taskDelete'))),
-      200,
-      scrollable: inSheet(find.byType(Scrollable)).first,
-    );
-    expect(inSheet(find.byKey(const Key('taskDelete'))), findsOneWidget);
-  });
+      // Sürgős: a sor szövegére kattintva nem kapcsol, a kapcsolóra igen.
+      await tester.tap(inEditor(find.text('Sürgős')));
+      await tester.pump();
+      expect(
+        tester.widget<Switch>(find.byKey(const Key('urgentSwitch'))).value,
+        isFalse,
+      );
+      await tester.tap(find.byKey(const Key('urgentSwitch')));
+      await tester.pump();
+      expect(
+        tester.widget<Switch>(find.byKey(const Key('urgentSwitch'))).value,
+        isTrue,
+      );
+
+      await tester.scrollUntilVisible(
+        inEditor(find.byKey(const Key('taskDelete'))),
+        200,
+        scrollable: _editorScrollable(),
+      );
+      expect(inEditor(find.byKey(const Key('taskDelete'))), findsOneWidget);
+    },
+  );
 
   testWidgets('oldalmenü: nyitott feladatok száma jelvényben', (tester) async {
     final db = await _seed();
@@ -788,9 +830,14 @@ void main() {
   testWidgets('telefonon a dátum és az időpont alsó panelen', (tester) async {
     final db = await _seed();
     final container = await _pumpApp(tester, db, size: const Size(400, 800));
-    container.read(appRouterProvider).go(AppRoutes.project('p1'));
+    container.read(appRouterProvider).go(AppRoutes.task('t1'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(FloatingActionButton));
+    final dateChip = find.byKey(const Key('dueDateChip'));
+    await tester.scrollUntilVisible(
+      dateChip,
+      200,
+      scrollable: _editorScrollable(),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Dátum'));
@@ -800,10 +847,7 @@ void main() {
     await tester.tap(find.byKey(const Key('pickerConfirm')));
     await tester.pumpAndSettle();
     expect(
-      find.descendant(
-        of: find.byKey(const Key('dueDateChip')),
-        matching: find.text('Ma'),
-      ),
+      find.descendant(of: dateChip, matching: find.text('Ma')),
       findsOneWidget,
     );
 
@@ -937,39 +981,37 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tej'));
     await tester.pumpAndSettle();
-    final sheet = find.byType(TaskEditorSheet);
-    Finder inSheet(Finder f) => find.descendant(of: sheet, matching: f);
+    // A fejléc mutatja, hol van a feladat: Otthon / Tej.
+    expect(
+      find.descendant(
+        of: find.byType(ProjectBreadcrumb),
+        matching: find.text('Otthon'),
+      ),
+      findsOneWidget,
+    );
+    // Projekthez rendelt feladat nem helyezhető át.
+    expect(find.byType(TaskLocationPicker), findsNothing);
+    // Széles képernyőn a tulajdonságok oldalsávban: sürgős, majd határidő.
+    final side = find.byKey(const Key('taskProperties'));
+    Finder inSide(Finder f) => find.descendant(of: side, matching: f);
     double y(Finder f) => tester.getTopLeft(f).dy;
-    // Cím, jegyzet, részfeladatok, sürgős, határidő.
+    expect(inSide(find.text('Sürgős')), findsOneWidget);
     expect(
-      y(inSheet(find.text('Részfeladatok'))),
-      lessThan(y(inSheet(find.text('Sürgős')))),
+      y(inSide(find.text('Sürgős'))),
+      lessThan(y(inSide(find.text('Határidő / emlékeztető')))),
     );
-    expect(
-      y(inSheet(find.text('Sürgős'))),
-      lessThan(y(inSheet(find.text('Határidő / emlékeztető')))),
-    );
+    // A részfeladatok a bal oldali fő részben vannak.
+    expect(inSide(find.text('Részfeladatok')), findsNothing);
+    expect(find.text('Részfeladatok'), findsOneWidget);
     // Üres cím: hiba a mező alatt, nincs snackbar.
     await tester.enterText(find.byKey(const Key('taskTitleField')), '');
-    await tester.tap(find.text('Mentés'));
+    await _saveTask(tester);
     await tester.pumpAndSettle();
     expect(find.byType(SnackBar), findsNothing);
     final field = tester.widget<TextField>(
       find.byKey(const Key('taskTitleField')),
     );
     expect(field.decoration?.errorText, isNotNull);
-    await tester.scrollUntilVisible(
-      find.byType(TaskLocationPicker),
-      200,
-      scrollable: inSheet(find.byType(Scrollable)).first,
-    );
-    expect(
-      find.descendant(
-        of: find.byType(TaskLocationPicker),
-        matching: find.text('Otthon'),
-      ),
-      findsOneWidget,
-    );
   });
 
   testWidgets('beállítások almenü betűmérete egyezik a főmenüével', (
@@ -990,21 +1032,13 @@ void main() {
   ) async {
     final db = await _seed();
     final container = await _pumpApp(tester, db);
-    container.read(appRouterProvider).go(AppRoutes.project('p1'));
+    container.read(appRouterProvider).go(AppRoutes.task('t1'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(FloatingActionButton));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('taskTitleField')), 'Fogorvos');
     final picker = find.byKey(const Key('reminderPicker'));
     await tester.scrollUntilVisible(
       picker,
       200,
-      scrollable: find
-          .descendant(
-            of: find.byType(TaskEditorSheet),
-            matching: find.byType(Scrollable),
-          )
-          .first,
+      scrollable: _editorScrollable(),
     );
     expect(tester.widget<PopupMenuButton<int>>(picker).enabled, isFalse);
     await tester.tap(find.text('Holnap'));
@@ -1015,17 +1049,10 @@ void main() {
     await tester.tap(find.text('1 nappal előtte').last);
     await tester.pumpAndSettle();
     expect(find.text('1 nappal előtte'), findsOneWidget);
-    await tester.tap(find.text('Létrehozás'));
+    await _saveTask(tester);
     await tester.pumpAndSettle();
 
-    final saved =
-        (await db
-                .collection('tasks')
-                .where('title', isEqualTo: 'Fogorvos')
-                .get())
-            .docs
-            .single
-            .data();
+    final saved = (await db.doc('tasks/t1').get()).data()!;
     expect(saved['reminder'], {'minutesBefore': 24 * 60});
     final now = DateTime.now();
     final remindAt = DateTime(now.year, now.month, now.day, 9);
@@ -1173,7 +1200,7 @@ void main() {
     await tester.tap(find.text('Tej'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('taskTitleField')), 'Tej 2');
-    await tester.tap(find.text('Mentés'));
+    await _saveTask(tester);
     await tester.pumpAndSettle();
     final saved = (await db.doc('tasks/t1').get()).data()!;
     expect(saved['title'], 'Tej 2');
@@ -1196,7 +1223,7 @@ void main() {
       find.byKey(const ValueKey('subtaskTitle-s1')),
       'Zsírszegény',
     );
-    await tester.tap(find.text('Mentés'));
+    await _saveTask(tester);
     await tester.pumpAndSettle();
     final saved = (await db.doc('tasks/t1').get()).data()!;
     expect((saved['subtasks'] as List).single['title'], 'Zsírszegény');
@@ -1419,7 +1446,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('selectedTag-piac')), findsOneWidget);
     expect(find.byKey(const Key('tagField')), findsOneWidget);
-    await tester.tap(find.text('Mentés'));
+    await _saveTask(tester);
     await tester.pumpAndSettle();
     final saved = (await db.doc('tasks/t1').get()).data()!;
     expect(saved['tags'], ['bolt', 'reggeli', 'kert', 'piac']);
@@ -1455,7 +1482,7 @@ void main() {
     await tester.tap(find.byKey(const Key('tagSheetDone')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('selectedTag-piac')), findsOneWidget);
-    await tester.tap(find.text('Mentés'));
+    await _saveTask(tester);
     await tester.pumpAndSettle();
     final saved = (await db.doc('tasks/t1').get()).data()!;
     expect(saved['tags'], ['bolt', 'reggeli', 'kert', 'piac']);
@@ -1483,7 +1510,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('sheetOption-1')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('sheetOption-1')), findsNothing);
-    await tester.tap(find.text('Mentés'));
+    await _saveTask(tester);
     await tester.pumpAndSettle();
     final saved = (await db.doc('tasks/t1').get()).data()!;
     expect((saved['recurrence'] as Map)['unit'], 'day');
@@ -1931,17 +1958,22 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tej'));
     await tester.pumpAndSettle();
+    // Állapot a fejléc alatti legördülőből (azonnal mentődik).
+    await tester.tap(find.byKey(const Key('taskState')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Folyamatban').last);
+    await tester.pumpAndSettle();
     final bug = find.byKey(const Key('taskType-bug'));
     await tester.scrollUntilVisible(bug, 200, scrollable: _editorScrollable());
     await tester.tap(bug);
-    await tester.tap(find.byKey(const Key('taskState-doing')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Mentés'));
+    await _saveTask(tester);
     await tester.pumpAndSettle();
     final t1 = (await db.doc('tasks/t1').get()).data()!;
     expect(t1['type'], 'bug');
     expect(t1['stateId'], 'doing');
-    // A soron a típus és a köztes állapot is látszik.
+    // Vissza a projektre: a soron a típus és a köztes állapot is látszik.
+    await tester.tap(find.byKey(const Key('breadcrumbBack')));
+    await tester.pumpAndSettle();
     expect(find.text('Hiba'), findsOneWidget);
     expect(find.text('Folyamatban'), findsOneWidget);
   });
@@ -2091,7 +2123,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(TaskEditorSheet), findsOneWidget);
     expect(find.text('Kenyér'), findsWidgets);
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    // A fejléc vissza gombja a feladat projektjére visz.
+    await tester.tap(find.byKey(const Key('breadcrumbBack')));
     await tester.pumpAndSettle();
     expect(find.byType(TaskEditorSheet), findsNothing);
     expect(path(), '/project/p1');
@@ -2156,7 +2189,7 @@ void main() {
     expect(find.text('terv.pdf'), findsNothing);
     // Mentés nélkül nem törlődik; mentéskor igen.
     expect(files.deleted, isEmpty);
-    await tester.tap(find.text('Mentés'));
+    await _saveTask(tester);
     await tester.pumpAndSettle();
     expect(files.deleted, ['users/u1/tasks/t1/a1-terv.pdf']);
     final raw = (await db.doc('tasks/t1').get()).data()!;
@@ -2190,7 +2223,7 @@ void main() {
     expect(find.byKey(const Key('taskAttachError')), findsOneWidget);
     expect(files.uploaded, hasLength(1));
     expect(files.uploaded.single, endsWith('-kep.png'));
-    await tester.tap(find.text('Mentés'));
+    await _saveTask(tester);
     await tester.pumpAndSettle();
     final raw = (await db.doc('tasks/t1').get()).data()!;
     expect((raw['attachments'] as List).single['name'], 'kep.png');

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -17,6 +18,77 @@ Future<void> openExternalLink(String url) async {
   if (uri != null) {
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
+}
+
+/// Szöveges szerkesztő vezérlő, amelybe a beillesztett szöveg a forrás
+/// formázása nélkül, sima bekezdés szövegként kerül (lásd
+/// [insertPlainText]).
+quill.QuillController plainPasteController({
+  required quill.Document document,
+  TextSelection selection = const TextSelection.collapsed(offset: 0),
+}) {
+  late final quill.QuillController controller;
+  controller = quill.QuillController(
+    document: document,
+    selection: selection,
+    // A beillesztés felülírása csak ezen a (kísérleti) ponton lehetséges.
+    // ignore: experimental_member_use
+    config: quill.QuillControllerConfig(
+      // ignore: experimental_member_use
+      clipboardConfig: quill.QuillClipboardConfig(
+        // ignore: experimental_member_use
+        onClipboardPaste: () => _pastePlain(controller),
+      ),
+    ),
+  );
+  return controller;
+}
+
+Future<bool> _pastePlain(quill.QuillController controller) async {
+  final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
+  if (controller.readOnly || !controller.selection.isValid) return true;
+  if (text != null && text.isNotEmpty) insertPlainText(controller, text);
+  return true;
+}
+
+/// A [text] beillesztése a kijelölés helyére formázás nélkül: se a forrás
+/// stílusa (betűtípus, méret, szín, félkövér…), se a kurzor előtti szöveg
+/// stílusa nem öröklődik; a szöveg a bekezdés („p”) stílusát kapja. A
+/// sor jellege (például ha listaelembe illesztünk) marad, és a felismert
+/// linkek kattinthatók maradnak.
+void insertPlainText(quill.QuillController controller, String text) {
+  final clean = text.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
+  if (clean.isEmpty) return;
+  final sel = controller.selection;
+  final start = sel.start;
+  controller
+    ..toggledStyle = const quill.Style()
+    ..replaceText(
+      start,
+      sel.end - start,
+      clean,
+      TextSelection.collapsed(offset: start + clean.length),
+    );
+  final end = math.min(start + clean.length, controller.document.length - 1);
+  final keys = <String>{
+    for (final op in controller.document.toDelta().slice(start, end).toList())
+      ...?op.attributes?.keys.where(
+        (k) =>
+            quill.Attribute.inlineKeys.contains(k) &&
+            k != quill.Attribute.link.key,
+      ),
+  };
+  for (final key in keys) {
+    controller.formatText(
+      start,
+      end - start,
+      quill.Attribute.fromKeyValue(key, null),
+    );
+  }
+  controller.updateSelection(
+    TextSelection.collapsed(offset: end),
+    quill.ChangeSource.local,
+  );
 }
 
 /// A mezők háttérszíne: az eszköztár és a kódblokk is ezt használja.

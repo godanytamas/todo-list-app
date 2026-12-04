@@ -1355,8 +1355,11 @@ class _DiscussionState extends State<_Discussion> {
       children: [
         Padding(
           padding: const EdgeInsets.only(top: 16, bottom: 8),
-          child: Row(
+          // Keskeny képernyőn (vagy nagy betűmérettel) a második fül új
+          // sorba kerül, nem lóg ki.
+          child: Wrap(
             spacing: 4,
+            runSpacing: 4,
             children: [
               tab(
                 l10n.taskComments,
