@@ -130,6 +130,8 @@ class _ActivityTile extends ConsumerWidget {
     ActivityAction.noteCreated => Icons.note_add_outlined,
     ActivityAction.noteRenamed => Icons.drive_file_rename_outline,
     ActivityAction.noteDeleted => Icons.delete_outline,
+    ActivityAction.noteArchived => Icons.archive_outlined,
+    ActivityAction.noteRestored => Icons.unarchive_outlined,
   };
 
   @override
@@ -165,6 +167,8 @@ class _ActivityTile extends ConsumerWidget {
         title,
       ),
       ActivityAction.noteDeleted => l10n.activityNoteDeleted(actor, title),
+      ActivityAction.noteArchived => l10n.activityNoteArchived(actor, title),
+      ActivityAction.noteRestored => l10n.activityNoteRestored(actor, title),
     };
     final isNote = e.noteId != null && e.taskId == null;
     // Kiemelt jelvény a szereplőnek (pl. „Te”) és a felelősnek.

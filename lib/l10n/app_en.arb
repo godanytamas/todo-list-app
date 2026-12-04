@@ -622,6 +622,7 @@
   "notifKindInvite": "Project invitation",
   "notifFilterInvite": "Invitations",
   "projectSettings": "Settings",
+  "projectSettingsTooltip": "Project settings",
   "shareCollaborators": "Collaborators",
   "shareOwnerHint": "Invite people by email. They can edit the project's tasks and notes once they accept.",
   "shareMemberHint": "This project was shared with you. Only the owner can invite or remove collaborators.",
@@ -983,5 +984,23 @@
         "type": "String"
       }
     }
-  }
+  },
+  "noteArchive": "Archive",
+  "noteArchivedSnack": "Note archived",
+  "noteRestore": "Restore",
+  "noteRestoredSnack": "Note restored",
+  "noteDeleteForever": "Delete permanently",
+  "notesArchivedLink": "Archived notes ({count})",
+  "@notesArchivedLink": {"placeholders": {"count": {"type": "int"}}},
+  "notesArchivedTitle": "Archived notes",
+  "notesArchivedEmpty": "No archived notes in this project",
+  "noteArchivedBanner": "This note is archived.",
+  "activityNoteArchived": "{actor} archived the note \"{title}\"",
+  "@activityNoteArchived": {"placeholders": {"actor": {"type": "String"}, "title": {"type": "String"}}},
+  "activityNoteRestored": "{actor} restored the note \"{title}\"",
+  "@activityNoteRestored": {"placeholders": {"actor": {"type": "String"}, "title": {"type": "String"}}},
+  "commentReply": "Reply",
+  "commentReplyHint": "Write a reply…",
+  "notesColArchived": "Archived",
+  "noteColName": "Note"
 }

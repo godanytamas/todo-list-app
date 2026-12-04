@@ -1191,6 +1191,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get projectSettings => 'Settings';
 
   @override
+  String get projectSettingsTooltip => 'Project settings';
+
+  @override
   String get shareCollaborators => 'Collaborators';
 
   @override
@@ -1549,4 +1552,55 @@ class AppLocalizationsEn extends AppLocalizations {
   String activityNoteDeleted(String actor, String title) {
     return '$actor deleted the note \"$title\"';
   }
+
+  @override
+  String get noteArchive => 'Archive';
+
+  @override
+  String get noteArchivedSnack => 'Note archived';
+
+  @override
+  String get noteRestore => 'Restore';
+
+  @override
+  String get noteRestoredSnack => 'Note restored';
+
+  @override
+  String get noteDeleteForever => 'Delete permanently';
+
+  @override
+  String notesArchivedLink(int count) {
+    return 'Archived notes ($count)';
+  }
+
+  @override
+  String get notesArchivedTitle => 'Archived notes';
+
+  @override
+  String get notesArchivedEmpty => 'No archived notes in this project';
+
+  @override
+  String get noteArchivedBanner => 'This note is archived.';
+
+  @override
+  String activityNoteArchived(String actor, String title) {
+    return '$actor archived the note \"$title\"';
+  }
+
+  @override
+  String activityNoteRestored(String actor, String title) {
+    return '$actor restored the note \"$title\"';
+  }
+
+  @override
+  String get commentReply => 'Reply';
+
+  @override
+  String get commentReplyHint => 'Write a reply…';
+
+  @override
+  String get notesColArchived => 'Archived';
+
+  @override
+  String get noteColName => 'Note';
 }

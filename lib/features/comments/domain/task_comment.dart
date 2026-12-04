@@ -7,6 +7,7 @@ class TaskComment {
     this.content,
     this.mentions = const [],
     this.pinned = false,
+    this.parentId,
     this.createdAt,
   });
 
@@ -25,4 +26,10 @@ class TaskComment {
 
   /// Kitűzve: mindig felül, kiemelve.
   final bool pinned;
+
+  /// Válasznál a megjegyzés azonosítója, amelyre válaszol (egy szint: a
+  /// válaszra adott válasz is az eredeti megjegyzéshez tartozik).
+  final String? parentId;
+
+  bool get isReply => parentId != null;
 }

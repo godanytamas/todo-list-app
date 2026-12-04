@@ -2108,6 +2108,12 @@ abstract class AppLocalizations {
   /// **'Settings'**
   String get projectSettings;
 
+  /// No description provided for @projectSettingsTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Project settings'**
+  String get projectSettingsTooltip;
+
   /// No description provided for @shareCollaborators.
   ///
   /// In en, this message translates to:
@@ -2701,6 +2707,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actor} deleted the note \"{title}\"'**
   String activityNoteDeleted(String actor, String title);
+
+  /// No description provided for @noteArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get noteArchive;
+
+  /// No description provided for @noteArchivedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Note archived'**
+  String get noteArchivedSnack;
+
+  /// No description provided for @noteRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get noteRestore;
+
+  /// No description provided for @noteRestoredSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Note restored'**
+  String get noteRestoredSnack;
+
+  /// No description provided for @noteDeleteForever.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete permanently'**
+  String get noteDeleteForever;
+
+  /// No description provided for @notesArchivedLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived notes ({count})'**
+  String notesArchivedLink(int count);
+
+  /// No description provided for @notesArchivedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived notes'**
+  String get notesArchivedTitle;
+
+  /// No description provided for @notesArchivedEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No archived notes in this project'**
+  String get notesArchivedEmpty;
+
+  /// No description provided for @noteArchivedBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'This note is archived.'**
+  String get noteArchivedBanner;
+
+  /// No description provided for @activityNoteArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'{actor} archived the note \"{title}\"'**
+  String activityNoteArchived(String actor, String title);
+
+  /// No description provided for @activityNoteRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'{actor} restored the note \"{title}\"'**
+  String activityNoteRestored(String actor, String title);
+
+  /// No description provided for @commentReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply'**
+  String get commentReply;
+
+  /// No description provided for @commentReplyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a reply…'**
+  String get commentReplyHint;
+
+  /// No description provided for @notesColArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get notesColArchived;
+
+  /// No description provided for @noteColName.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get noteColName;
 }
 
 class _AppLocalizationsDelegate

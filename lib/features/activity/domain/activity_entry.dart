@@ -43,7 +43,9 @@ enum ActivityAction {
   taskCommented,
   noteCreated,
   noteRenamed,
-  noteDeleted;
+  noteDeleted,
+  noteArchived,
+  noteRestored;
 
   static ActivityAction parse(Object? v) => ActivityAction.values.firstWhere(
     (a) => a.name == v,

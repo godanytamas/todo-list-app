@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:alpha_todo/app.dart';
 import 'package:alpha_todo/core/l10n/l10n.dart';
@@ -11,6 +12,7 @@ import 'package:alpha_todo/features/home/presentation/widgets/coffee_illustratio
 import 'package:alpha_todo/features/settings/presentation/settings_screen.dart';
 import 'package:alpha_todo/features/navigation/presentation/app_sidebar.dart';
 import 'package:alpha_todo/features/tasks/presentation/widgets/quick_add_field.dart';
+import 'package:alpha_todo/features/notes/presentation/widgets/note_card.dart';
 import 'package:alpha_todo/features/tasks/presentation/widgets/task_editor_sheet.dart';
 import 'package:alpha_todo/features/projects/presentation/widgets/project_breadcrumb.dart';
 import 'package:alpha_todo/features/tasks/presentation/widgets/task_location_picker.dart';
@@ -39,7 +41,6 @@ import 'package:alpha_todo/features/notes/domain/note_lock.dart';
 import 'package:alpha_todo/core/crypto/note_crypto.dart';
 
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
@@ -197,7 +198,20 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Beállítások'), findsOneWidget);
+    // Alul a bejelentkezett felhasználó (ikon + név) nyitja a beállításokat.
+    final user = find.byKey(const Key('navUser'));
+    expect(
+      find.descendant(of: user, matching: find.text('Teszt Elek')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: user,
+        matching: find.byIcon(Icons.account_circle_outlined),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Beállítások'), findsNothing);
   });
 
   testWidgets('desktopon a beállítások almenüként nyílnak, az első nyitva', (
@@ -206,7 +220,7 @@ void main() {
     final db = await _seed();
     final container = await _pumpApp(tester, db);
 
-    await tester.tap(find.text('Beállítások'));
+    await tester.tap(find.byKey(const Key('navUser')));
     await tester.pumpAndSettle();
     // Almenü + a megnyitott Profilom oldal címe.
     expect(find.text('Profilom'), findsNWidgets(2));
@@ -282,7 +296,7 @@ void main() {
     await _pumpApp(tester, db, locale: const Locale('en'));
     expect(find.text('Summary'), findsOneWidget);
     expect(find.text('PROJECTS'), findsOneWidget);
-    expect(find.text('Settings'), findsOneWidget);
+    expect(find.text('Teszt Elek'), findsOneWidget);
     expect(find.text('Quick list'), findsOneWidget);
     // Üres szekció (nincs mai feladat) nem jelenik meg.
     expect(find.text("Today's tasks"), findsNothing);
@@ -642,6 +656,145 @@ void main() {
       find.descendant(of: carousel, matching: find.text('Bevásárlás')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('megjegyzésre válasz: behúzva, a megjegyzés alatt', (
+    tester,
+  ) async {
+    final db = await _seed();
+    final now = DateTime.now();
+    await db.doc('tasks/t1/comments/c1').set({
+      'authorId': 'u1',
+      'text': 'Első megjegyzés',
+      'createdAt': now.subtract(const Duration(minutes: 5)),
+    });
+    await db.doc('tasks/t1/comments/c2').set({
+      'authorId': 'u1',
+      'text': 'Második megjegyzés',
+      'createdAt': now.subtract(const Duration(minutes: 1)),
+    });
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go(AppRoutes.task('t1'));
+    await tester.pumpAndSettle();
+
+    final reply = find.byKey(const Key('commentReply-c1'));
+    await tester.ensureVisible(reply);
+    await tester.pumpAndSettle();
+    await tester.tap(reply);
+    await tester.pumpAndSettle();
+    final composer = find.byKey(const Key('replyComposer-c1'));
+    expect(composer, findsOneWidget);
+    // Mégse: bezárja a mezőt.
+    await tester.ensureVisible(find.byKey(const Key('replyCancel')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('replyCancel')));
+    await tester.pumpAndSettle();
+    expect(composer, findsNothing);
+
+    await tester.ensureVisible(reply);
+    await tester.pumpAndSettle();
+    await tester.tap(reply);
+    await tester.pumpAndSettle();
+    tester
+        .widget<quill.QuillEditor>(find.byKey(const Key('replyField')))
+        .controller
+        .replaceText(
+          0,
+          0,
+          'Ez egy válasz',
+          const TextSelection.collapsed(offset: 13),
+        );
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('replySend')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('replySend')));
+    await tester.pumpAndSettle();
+    expect(composer, findsNothing);
+
+    final docs = (await db.collection('tasks/t1/comments').get()).docs;
+    final saved = docs.singleWhere((d) => d.data()['parentId'] != null);
+    expect(saved.data()['parentId'], 'c1');
+    expect(saved.data()['text'], contains('Ez egy válasz'));
+
+    // A válasz a c1 alatt, behúzva; a c2 (újabb) felül marad.
+    final replies = find.byKey(const Key('commentReplies-c1'));
+    final replyTile = find.byKey(Key('comment-${saved.id}'));
+    expect(find.descendant(of: replies, matching: replyTile), findsOneWidget);
+    final root = tester.getRect(find.byKey(const Key('comment-c1')));
+    expect(tester.getRect(replyTile).left, greaterThan(root.left + 20));
+    expect(tester.getRect(replyTile).top, greaterThanOrEqualTo(root.bottom));
+    expect(
+      tester.getRect(find.byKey(const Key('comment-c2'))).top,
+      lessThan(root.top),
+    );
+    // Választ nem lehet kitűzni; a válaszra adott válasz is ide kerül.
+    expect(find.byKey(Key('commentPin-${saved.id}')), findsNothing);
+    await tester.ensureVisible(find.byKey(Key('commentReply-${saved.id}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Key('commentReply-${saved.id}')));
+    await tester.pumpAndSettle();
+    expect(composer, findsOneWidget);
+  });
+
+  testWidgets('desktopon a jegyzetsáv nyilakkal léptethető, ha túlcsordul', (
+    tester,
+  ) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db);
+    final router = container.read(appRouterProvider);
+    router.go(AppRoutes.project('p1'));
+    await tester.pumpAndSettle();
+    double opacity(String key) => tester
+        .widget<AnimatedOpacity>(
+          find.ancestor(
+            of: find.byKey(Key(key)),
+            matching: find.byType(AnimatedOpacity),
+          ),
+        )
+        .opacity;
+    // Kevés jegyzetnél nincs nyíl.
+    expect(
+      tester
+          .widget<ListView>(find.byKey(const Key('noteCarousel')))
+          .scrollDirection,
+      Axis.horizontal,
+    );
+    expect(opacity('notesScrollBack'), 0);
+    expect(opacity('notesScrollForward'), 0);
+
+    for (var i = 0; i < 12; i++) {
+      await db.collection('notes').doc('x$i').set({
+        'projectId': 'p1',
+        'access': ['u1'],
+        'title': 'Jegyzet $i',
+        'createdAt': DateTime.now().add(Duration(seconds: i)),
+      });
+    }
+    await tester.pumpAndSettle();
+    expect(opacity('notesScrollBack'), 0);
+    expect(opacity('notesScrollForward'), 1);
+
+    await tester.tap(find.byKey(const Key('notesScrollForward')));
+    await tester.pumpAndSettle();
+    expect(opacity('notesScrollBack'), 1);
+    final scrollable = tester.state<ScrollableState>(
+      find
+          .descendant(
+            of: find.byKey(const Key('noteCarousel')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(scrollable.position.pixels, greaterThan(0));
+
+    // A végére léptetve az előre nyíl eltűnik.
+    for (var i = 0; i < 5; i++) {
+      if (opacity('notesScrollForward') == 0) break;
+      await tester.tap(find.byKey(const Key('notesScrollForward')));
+      await tester.pumpAndSettle();
+    }
+    expect(opacity('notesScrollForward'), 0);
+    expect(scrollable.position.pixels, scrollable.position.maxScrollExtent);
   });
 
   testWidgets('hely választó: gyors listáról projektbe; projektből nem', (
@@ -1019,7 +1172,7 @@ void main() {
   ) async {
     final db = await _seed();
     await _pumpApp(tester, db);
-    await tester.tap(find.text('Beállítások'));
+    await tester.tap(find.byKey(const Key('navUser')));
     await tester.pumpAndSettle();
     double fontSize(Finder f) =>
         tester.renderObject<RenderParagraph>(f).text.style?.fontSize ??
@@ -1995,12 +2148,131 @@ void main() {
       ),
       findsOneWidget,
     );
-    // A törlés megerősítése is alsó lapon jelenik meg.
-    await tester.tap(find.byKey(const Key('noteDelete')));
+    // Törlés helyett archiválás (megerősítés nélkül, visszavonható).
+    expect(find.byKey(const Key('noteDelete')), findsNothing);
+    await tester.tap(find.byKey(const Key('noteArchive')));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.byKey(const Key('noteCard-n1')), findsNothing);
+
+    // Az archívumban a végleges törlés megerősítése is alsó lapon jelenik
+    // meg.
+    await tester.tap(find.byKey(const Key('archivedNotesLink')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('noteDeleteForever-n1')));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
     expect(find.byType(BottomSheet), findsOneWidget);
     expect(find.text('Mégse'), findsOneWidget);
+  });
+
+  for (final size in [const Size(1280, 800), const Size(390, 844)]) {
+    testWidgets(
+      'jegyzetkártya: a cím legfeljebb 2 soros (${size.width.toInt()} px)',
+      (tester) async {
+        final db = await _seed();
+        await db.collection('notes').doc('n1').update({
+          'title':
+              'Nagyon hosszú jegyzetcím, ami biztosan nem fér el egy '
+              'sorban, sőt kettőben sem',
+        });
+        final container = await _pumpApp(tester, db, size: size);
+        container.read(appRouterProvider).go(AppRoutes.project('p1'));
+        await tester.pumpAndSettle();
+        final title = find.byKey(const Key('noteTitle-n1'));
+        expect(tester.widget<Text>(title).maxLines, 2);
+        // Két sor látszik (a többi „…”), és a kártyán belül marad.
+        final para = tester.renderObject<RenderParagraph>(title);
+        expect(para.didExceedMaxLines, isTrue);
+        expect(tester.getSize(title).height, greaterThan(30));
+        final card = tester.getRect(find.byKey(const Key('noteCard-n1')));
+        expect(
+          card.contains(tester.getRect(title).bottomLeft - const Offset(0, 1)),
+          isTrue,
+        );
+        expect(card.width, noteCardWidth);
+      },
+    );
+  }
+
+  testWidgets('jegyzet archiválása, visszaállítása és végleges törlése', (
+    tester,
+  ) async {
+    final db = await _seed();
+    // Egy másik projekt archivált jegyzete nem jelenik meg ebben a
+    // projektben.
+    await db.collection('notes').doc('n9').set({
+      'projectId': 'p2',
+      'access': ['u1'],
+      'title': 'Másik projekté',
+      'archived': true,
+      'createdAt': DateTime.now(),
+    });
+    final container = await _pumpApp(tester, db);
+    final router = container.read(appRouterProvider);
+    router.go(AppRoutes.project('p1'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('archivedNotesLink')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('noteMenu-n1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('noteArchive')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('noteCard-n1')), findsNothing);
+    expect(find.text('Jegyzet archiválva'), findsOneWidget);
+    expect((await db.collection('notes').doc('n1').get())['archived'], true);
+    expect(find.text('Archivált jegyzetek (1)'), findsOneWidget);
+
+    // Az archívum projektenként: csak ennek a projektnek a jegyzete.
+    await tester.tap(find.byKey(const Key('archivedNotesLink')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('archivedNote-n1')), findsOneWidget);
+    expect(find.text('Másik projekté'), findsNothing);
+
+    // Megnyitva sáv jelzi, hogy archivált; onnan is visszaállítható.
+    await tester.tap(find.text('Bevásárlás'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('noteArchivedBanner')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('noteBannerRestore')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('noteArchivedBanner')), findsNothing);
+    expect((await db.collection('notes').doc('n1').get())['archived'], false);
+
+    router.go(AppRoutes.project('p1'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('noteCard-n1')), findsOneWidget);
+    expect(find.byKey(const Key('archivedNotesLink')), findsNothing);
+
+    // Újra archiválva az archívumból visszaállítható…
+    await tester.tap(find.byKey(const Key('noteMenu-n1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('noteArchive')));
+    await tester.pumpAndSettle();
+    router.go(AppRoutes.archivedNotes('p1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('noteRestore-n1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('archivedNote-n1')), findsNothing);
+    expect(
+      find.text('Ebben a projektben nincs archivált jegyzet'),
+      findsOneWidget,
+    );
+
+    // …vagy véglegesen törölhető.
+    router.go(AppRoutes.project('p1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('noteMenu-n1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('noteArchive')));
+    await tester.pumpAndSettle();
+    router.go(AppRoutes.archivedNotes('p1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('noteDeleteForever-n1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Törlés').last);
+    await tester.pumpAndSettle();
+    expect((await db.collection('notes').doc('n1').get()).exists, false);
+    expect(find.byKey(const Key('archivedNote-n1')), findsNothing);
   });
 
   testWidgets('a feloldott jegyzet visszazár: elnavigáláskor és 5 perc után', (
@@ -2256,6 +2528,49 @@ void main() {
       throwsA(isA<AttachmentTooLarge>()),
     );
   });
+
+  for (final (id, label) in [('t1', 'projekt'), ('t5', 'gyorslista')]) {
+    for (final size in [const Size(1280, 800), const Size(400, 800)]) {
+      for (final platform in [TargetPlatform.android, TargetPlatform.macOS]) {
+        testWidgets('adatlap: az állapotsor minden eleme egyforma magas '
+            '($label, ${size.width.toInt()} px, ${platform.name})', (
+          tester,
+        ) async {
+          debugDefaultTargetPlatformOverride = platform;
+          try {
+            final db = await _seed();
+            final container = await _pumpApp(tester, db, size: size);
+            container.read(appRouterProvider).go(AppRoutes.task(id));
+            await tester.pumpAndSettle();
+            double height(Key key) => tester.getSize(find.byKey(key)).height;
+            const h = taskStatusBarHeight;
+            expect(height(const Key('taskComplete')), h);
+            expect(height(const Key('taskClose')), h);
+            if (id == 't1' && size.width > 900) {
+              expect(height(const Key('taskState')), h);
+            }
+            if (size.width > 900) {
+              // A Mentés az állapotsor jobb szélén (nem középen).
+              final save = find.byKey(const Key('taskSave'));
+              expect(height(const Key('taskSave')), h);
+              final bar = tester.getRect(
+                find.ancestor(of: save, matching: find.byType(SizedBox)).first,
+              );
+              expect(tester.getRect(save).right, closeTo(bar.right, 1));
+            }
+            final done = find.byKey(const Key('taskComplete'));
+            await tester.ensureVisible(done);
+            await tester.tap(done);
+            await tester.pumpAndSettle();
+            expect(height(const Key('taskReopen')), h);
+            expect(height(const Key('taskStatusChip')), h);
+          } finally {
+            debugDefaultTargetPlatformOverride = null;
+          }
+        });
+      }
+    }
+  }
 }
 
 /// A megnyitott jegyzet szövege.

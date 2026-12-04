@@ -70,6 +70,12 @@ class NotesRepository {
 
   Future<void> delete(String id) => _col.delete(id);
 
+  /// Archiválás, illetve ([archived] = false) visszaállítás.
+  Future<void> setArchived(String id, bool archived) => _col.update(id, {
+    'archived': archived,
+    'archivedAt': archived ? FirestoreConverters.serverTimestamp : null,
+  });
+
   Future<void> deleteByProject(String projectId) => _col.deleteWhere(
     (q) => _mine(q).where('projectId', isEqualTo: projectId),
   );
@@ -188,6 +194,8 @@ class NotesRepository {
     updatedAt: FirestoreConverters.toDateTime(d['updatedAt']),
     liveRev: (d['liveRev'] as num?)?.toInt() ?? 0,
     liveEpoch: d['liveEpoch'] as String? ?? '',
+    archived: d['archived'] == true,
+    archivedAt: FirestoreConverters.toDateTime(d['archivedAt']),
   );
 
   Map<String, dynamic> _to(ProjectNote n) => {
@@ -199,6 +207,7 @@ class NotesRepository {
     'preview': n.preview,
     'enc': null,
     'lock': null,
+    'archived': false,
     'createdAt': FirestoreConverters.serverTimestamp,
     'updatedAt': FirestoreConverters.serverTimestamp,
   };

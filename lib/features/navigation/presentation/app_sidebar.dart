@@ -17,6 +17,7 @@ import '../../search/presentation/tag_cloud.dart';
 import '../../projects/presentation/widgets/project_appearance.dart';
 import '../../projects/presentation/widgets/project_editor_dialog.dart';
 import '../../tasks/application/tasks_providers.dart';
+import '../../profile/application/user_profile.dart';
 
 /// Oldalmenü: logó, Főoldal, Projektek (a projektjeimmel), Beállítások.
 class AppSidebar extends ConsumerWidget {
@@ -41,6 +42,15 @@ class AppSidebar extends ConsumerWidget {
     final counts = ref.watch(openCountsProvider);
     final tags = ref.watch(tagUsageProvider);
     final unread = ref.watch(unreadNotificationsProvider);
+    // A menü alján a bejelentkezett felhasználó neve (ha nincs, az e-mail).
+    final user = ref.watch(authStateProvider).value;
+    final profile = ref.watch(userProfileProvider).value ?? const UserProfile();
+    final lang = Localizations.localeOf(context).languageCode;
+    final userName =
+        (profile.isEmpty
+                ? (user?.displayName ?? '').trim()
+                : profile.fullName(lang))
+            .ifEmpty(user?.email ?? '');
 
     void go(String path) {
       onNavigated?.call();
@@ -216,9 +226,10 @@ class AppSidebar extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.only(bottom: 8, top: 4),
           child: _NavItem(
-            icon: Icons.settings_outlined,
-            selectedIcon: Icons.settings,
-            label: l10n.navSettings,
+            key: const Key('navUser'),
+            icon: Icons.account_circle_outlined,
+            selectedIcon: Icons.account_circle,
+            label: userName.isEmpty ? l10n.navSettings : userName,
             selected: location.startsWith(AppRoutes.settings),
             onTap: () => go(AppRoutes.settings),
           ),
@@ -268,6 +279,7 @@ class _SectionHeader extends StatelessWidget {
 
 class _NavItem extends StatelessWidget {
   const _NavItem({
+    super.key,
     this.icon,
     this.selectedIcon,
     this.leading,
@@ -339,4 +351,8 @@ class _NavItem extends StatelessWidget {
       ),
     );
   }
+}
+
+extension on String {
+  String ifEmpty(String other) => isEmpty ? other : this;
 }

@@ -12,11 +12,43 @@ final notesRepositoryProvider = Provider<NotesRepository>(
   ),
 );
 
-/// Egy projekt jegyzetei, létrehozás szerinti sorrendben.
-final projectNotesProvider = StreamProvider.family<List<ProjectNote>, String>(
-  (ref, projectId) =>
-      ref.watch(notesRepositoryProvider).watchByProject(projectId),
-);
+/// Egy projekt összes jegyzete (az archiváltakkal együtt), létrehozás
+/// szerinti sorrendben.
+final _allProjectNotesProvider =
+    StreamProvider.family<List<ProjectNote>, String>(
+      (ref, projectId) =>
+          ref.watch(notesRepositoryProvider).watchByProject(projectId),
+    );
+
+/// Egy projekt (nem archivált) jegyzetei, létrehozás szerinti sorrendben.
+final projectNotesProvider =
+    Provider.family<AsyncValue<List<ProjectNote>>, String>(
+      (ref, projectId) => ref
+          .watch(_allProjectNotesProvider(projectId))
+          .whenData(
+            (l) => [
+              for (final n in l)
+                if (!n.archived) n,
+            ],
+          ),
+    );
+
+/// Egy projekt archivált jegyzetei, a legutóbb archivált elöl.
+final archivedNotesProvider =
+    Provider.family<AsyncValue<List<ProjectNote>>, String>(
+      (ref, projectId) =>
+          ref.watch(_allProjectNotesProvider(projectId)).whenData((l) {
+            final list = [
+              for (final n in l)
+                if (n.archived) n,
+            ];
+            final far = DateTime(9999);
+            list.sort(
+              (a, b) => (b.archivedAt ?? far).compareTo(a.archivedAt ?? far),
+            );
+            return list;
+          }),
+    );
 
 /// Minden jegyzet azonosító szerint.
 final allNotesByIdProvider = StreamProvider<Map<String, ProjectNote>>(

@@ -1008,11 +1008,14 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
               fieldKey: const Key('taskState'),
               value: currentState,
               sheetTitle: l10n.taskState,
+              // Pontosan [taskStatusBarHeight] magas, mint mellette a
+              // gombok (a sűrűség platformtól függetlenül rögzített).
               decoration: const InputDecoration(
                 isDense: true,
+                visualDensity: VisualDensity.standard,
                 contentPadding: EdgeInsets.symmetric(
                   horizontal: 12,
-                  vertical: 10,
+                  vertical: 8,
                 ),
               ),
               items: [
@@ -1060,7 +1063,9 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                   ? FilledButton(
                       key: const Key('taskSave'),
                       style: FilledButton.styleFrom(
-                        minimumSize: const Size(96, 32),
+                        minimumSize: const Size(96, taskStatusBarHeight),
+                        maximumSize: const Size.fromHeight(taskStatusBarHeight),
+                        visualDensity: VisualDensity.standard,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
                       onPressed: _dirty ? _save : null,
@@ -1171,6 +1176,13 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
   }
 }
 
+/// Az adatlap állapotsorának magassága: ennyi minden gomb és a legördülő.
+const taskStatusBarHeight = 40.0;
+
+/// Vízszintesen tömör, függőlegesen rögzített sűrűség (a magasságot a
+/// [taskStatusBarHeight] adja, platformtól függetlenül).
+const _statusDensity = VisualDensity(horizontal: -2, vertical: 0);
+
 /// Állapotsor az adatlap tetején: nyitott feladatnál „Elvégezve” és
 /// „Lezárás” (nem releváns), lezárt / kész feladatnál az állapot és
 /// „Újranyitás”.
@@ -1198,13 +1210,15 @@ class _TaskStatusBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
-    // A gombok olyan magasak, mint mellettük az állapot legördülő.
-    // A sor magasságát a legördülő adja, a gombok kitöltik.
+    // Minden elem (állapot legördülő, Elvégezve, Lezárás, címke,
+    // Újranyitás, Mentés) egyformán [taskStatusBarHeight] magas, nyitott és
+    // kész / lezárt feladatnál is.
     final compact = OutlinedButton.styleFrom(
-      minimumSize: const Size(0, 32),
+      minimumSize: const Size(0, taskStatusBarHeight),
+      maximumSize: const Size.fromHeight(taskStatusBarHeight),
       padding: const EdgeInsets.symmetric(horizontal: 14),
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      visualDensity: VisualDensity.compact,
+      visualDensity: _statusDensity,
     );
     final actions = <Widget>[
       if (!done) ...[
@@ -1216,7 +1230,7 @@ class _TaskStatusBar extends StatelessWidget {
             Icons.check_circle_outline,
             color: AppColors.success,
           ),
-          label: Text(l10n.taskDone),
+          label: Text(l10n.taskDone, overflow: TextOverflow.ellipsis),
         ),
         Tooltip(
           message: l10n.taskCloseHint,
@@ -1225,7 +1239,7 @@ class _TaskStatusBar extends StatelessWidget {
             style: compact,
             onPressed: onClose,
             icon: Icon(Icons.block, color: scheme.onSurfaceVariant),
-            label: Text(l10n.taskClose),
+            label: Text(l10n.taskClose, overflow: TextOverflow.ellipsis),
           ),
         ),
       ] else ...[
@@ -1249,9 +1263,12 @@ class _TaskStatusBar extends StatelessWidget {
                   color: closed ? scheme.onSurfaceVariant : AppColors.success,
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  closed ? l10n.taskClosed : l10n.taskDone,
-                  style: Theme.of(context).textTheme.labelLarge,
+                Flexible(
+                  child: Text(
+                    closed ? l10n.taskClosed : l10n.taskDone,
+                    style: Theme.of(context).textTheme.labelLarge,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ],
             ),
@@ -1260,16 +1277,20 @@ class _TaskStatusBar extends StatelessWidget {
         TextButton.icon(
           key: const Key('taskReopen'),
           style: TextButton.styleFrom(
-            minimumSize: const Size(0, 32),
+            minimumSize: const Size(0, taskStatusBarHeight),
+            maximumSize: const Size.fromHeight(taskStatusBarHeight),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            visualDensity: _statusDensity,
           ),
           onPressed: onReopen,
           icon: const Icon(Icons.replay),
-          label: Text(l10n.taskReopen),
+          label: Text(l10n.taskReopen, overflow: TextOverflow.ellipsis),
         ),
       ],
     ];
-    Widget row(List<Widget> children) => IntrinsicHeight(
+    Widget row(List<Widget> children) => SizedBox(
+      height: taskStatusBarHeight,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 8,
@@ -1280,8 +1301,15 @@ class _TaskStatusBar extends StatelessWidget {
     if (wide || state == null) {
       return row([
         if (state case final st?) SizedBox(width: 220, child: st),
-        ...actions,
-        const Spacer(),
+        // A gombok balra; keskeny kijelzőn összehúzódhatnak (a felirat
+        // rövidül). A maradék hely utánuk van, így a Mentés a jobb szélen.
+        Expanded(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 8,
+            children: [for (final a in actions) Flexible(child: a)],
+          ),
+        ),
         ?trailing,
       ]);
     }

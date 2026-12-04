@@ -127,7 +127,7 @@ class ProjectRow extends StatelessWidget {
     // Vékony vonalú fogaskerék, mint a projekt fejlécében.
     final settings = IconButton(
       key: Key('projectSettings-${project.id}'),
-      tooltip: l10n.projectSettings,
+      tooltip: l10n.projectSettingsTooltip,
       color: scheme.primary,
       icon: const Icon(LucideIcons200.settings),
       onPressed: onSettings,

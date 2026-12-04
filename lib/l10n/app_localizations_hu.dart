@@ -1150,6 +1150,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get projectSettings => 'Beállítások';
 
   @override
+  String get projectSettingsTooltip => 'Projektbeállítások';
+
+  @override
   String get shareCollaborators => 'Közreműködők';
 
   @override
@@ -1508,4 +1511,55 @@ class AppLocalizationsHu extends AppLocalizations {
   String activityNoteDeleted(String actor, String title) {
     return '$actor törölte a(z) „$title” jegyzetet';
   }
+
+  @override
+  String get noteArchive => 'Archiválás';
+
+  @override
+  String get noteArchivedSnack => 'Jegyzet archiválva';
+
+  @override
+  String get noteRestore => 'Visszaállítás';
+
+  @override
+  String get noteRestoredSnack => 'Jegyzet visszaállítva';
+
+  @override
+  String get noteDeleteForever => 'Végleges törlés';
+
+  @override
+  String notesArchivedLink(int count) {
+    return 'Archivált jegyzetek ($count)';
+  }
+
+  @override
+  String get notesArchivedTitle => 'Archivált jegyzetek';
+
+  @override
+  String get notesArchivedEmpty => 'Ebben a projektben nincs archivált jegyzet';
+
+  @override
+  String get noteArchivedBanner => 'Ez a jegyzet archivált.';
+
+  @override
+  String activityNoteArchived(String actor, String title) {
+    return '$actor archiválta a(z) „$title” jegyzetet';
+  }
+
+  @override
+  String activityNoteRestored(String actor, String title) {
+    return '$actor visszaállította a(z) „$title” jegyzetet';
+  }
+
+  @override
+  String get commentReply => 'Válasz';
+
+  @override
+  String get commentReplyHint => 'Írj választ…';
+
+  @override
+  String get notesColArchived => 'Archiválva';
+
+  @override
+  String get noteColName => 'Jegyzet';
 }

@@ -185,45 +185,28 @@ class ProjectSettingsScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 28),
-              const SizedBox(height: 40),
               // 4. Veszélyes zóna: archiválás (tulajdonos) vagy kilépés.
               Text(
                 l10n.projectDangerZone,
                 key: const Key('projectDangerZone'),
                 style: heading,
               ),
-              const SizedBox(height: 12),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: !owner
-                    ? _LeaveButton(project: project)
-                    : project.archived
-                    ? OutlinedButton.icon(
-                        key: const Key('projectArchiveToggle'),
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(64, 40),
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                        ),
-                        icon: const Icon(Icons.unarchive_outlined),
-                        label: Text(l10n.projectUnarchive),
-                        onPressed: () =>
-                            unawaited(_toggleArchive(context, ref, project)),
-                      )
-                    : FilledButton.icon(
-                        key: const Key('projectArchiveToggle'),
-                        // Normál (alacsonyabb) méret, piros.
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size(64, 40),
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          backgroundColor: theme.colorScheme.error,
-                          foregroundColor: theme.colorScheme.onError,
-                        ),
-                        icon: const Icon(Icons.archive_outlined),
-                        label: Text(l10n.projectArchive),
-                        onPressed: () =>
-                            unawaited(_toggleArchive(context, ref, project)),
-                      ),
-              ),
+              const SizedBox(height: 8),
+              if (!owner)
+                _LeaveButton(project: project)
+              else
+                // Mint a profilban a kijelentkezés: kártya, piros felirat.
+                _ActionCard(
+                  key: const Key('projectArchiveToggle'),
+                  icon: project.archived
+                      ? Icons.unarchive_outlined
+                      : Icons.archive_outlined,
+                  label: project.archived
+                      ? l10n.projectUnarchive
+                      : l10n.projectArchive,
+                  danger: !project.archived,
+                  onTap: () => unawaited(_toggleArchive(context, ref, project)),
+                ),
             ],
           ),
         ),
@@ -296,35 +279,13 @@ class _LeaveButtonState extends ConsumerState<_LeaveButton> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    if (_busy) {
-      return SizedBox(
-        key: const Key('projectLeaveBusy'),
-        height: 40,
-        width: 48,
-        child: Center(
-          child: SizedBox.square(
-            dimension: 22,
-            child: CircularProgressIndicator(
-              strokeWidth: 2.5,
-              color: scheme.primary,
-            ),
-          ),
-        ),
-      );
-    }
-    // Veszélyes művelet: piros, normál méretű gomb (mint az archiválás).
-    return FilledButton.icon(
+    // Veszélyes művelet: mint a profilban a kijelentkezés.
+    return _ActionCard(
       key: const Key('projectLeave'),
-      style: FilledButton.styleFrom(
-        minimumSize: const Size(64, 40),
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        backgroundColor: scheme.error,
-        foregroundColor: scheme.onError,
-      ),
-      icon: const Icon(Icons.logout),
-      label: Text(context.l10n.shareLeave),
-      onPressed: () => unawaited(
+      icon: Icons.logout,
+      label: context.l10n.shareLeave,
+      busy: _busy,
+      onTap: () => unawaited(
         leaveProjectFlow(
           context,
           ref,
@@ -333,6 +294,49 @@ class _LeaveButtonState extends ConsumerState<_LeaveButton> {
             if (mounted) setState(() => _busy = busy);
           },
         ),
+      ),
+    );
+  }
+}
+
+/// Egysoros, kártyába tett művelet (pl. archiválás, kilépés), ugyanolyan,
+/// mint a profil oldalon a kijelentkezés.
+class _ActionCard extends StatelessWidget {
+  const _ActionCard({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.danger = true,
+    this.busy = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool danger;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final color = danger ? scheme.error : scheme.primary;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: ListTile(
+        leading: Icon(icon, color: color),
+        title: Text(label, style: TextStyle(color: color)),
+        trailing: busy
+            ? SizedBox.square(
+                key: const Key('projectLeaveBusy'),
+                dimension: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: color,
+                ),
+              )
+            : null,
+        onTap: busy ? null : onTap,
       ),
     );
   }

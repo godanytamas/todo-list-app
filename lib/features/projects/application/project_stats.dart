@@ -43,6 +43,7 @@ final projectStatsProvider = Provider<Map<String, ProjectStats>>((ref) {
     for (final p in projects) p.id: _latest(p.updatedAt, p.createdAt),
   };
   for (final n in notes.values) {
+    if (n.archived) continue;
     noteCount[n.projectId] = (noteCount[n.projectId] ?? 0) + 1;
     updated[n.projectId] = _latest(
       updated[n.projectId],

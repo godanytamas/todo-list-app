@@ -77,27 +77,80 @@ class NoteScreen extends ConsumerWidget {
         actions: appBarActions([
           ActionsMenuButton(
             key: const Key('noteScreenMenu'),
-            actions: noteMenuActions(context, ref, note, onDeleted: back),
+            actions: noteMenuActions(
+              context,
+              ref,
+              note,
+              onDeleted: () => context.go(AppRoutes.archivedNotes(projectId)),
+              onArchived: back,
+            ),
           ),
         ]),
       ),
-      body: closed
-          ? SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: LockedNoteView(note: note),
-            )
-          : note.isLocked
-          ? _NoteEditor(
-              // Feloldáskor (vagy másik jegyzetre váltva) új szerkesztő.
-              key: ValueKey('editor-${note.id}-locked'),
-              note: note,
-              noteKey: key,
-            )
-          : _LiveNoteEditor(
-              // Új korszaknál (zárolás/feloldás után) új közös munkamenet.
-              key: ValueKey('live-${note.id}-${note.liveEpoch}'),
-              note: note,
+      body: _withArchivedBanner(
+        context,
+        ref,
+        note,
+        closed
+            ? SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: LockedNoteView(note: note),
+              )
+            : note.isLocked
+            ? _NoteEditor(
+                // Feloldáskor (vagy másik jegyzetre váltva) új szerkesztő.
+                key: ValueKey('editor-${note.id}-locked'),
+                note: note,
+                noteKey: key,
+              )
+            : _LiveNoteEditor(
+                // Új korszaknál (zárolás/feloldás után) új közös munkamenet.
+                key: ValueKey('live-${note.id}-${note.liveEpoch}'),
+                note: note,
+              ),
+      ),
+    );
+  }
+
+  /// Archivált jegyzet fölött egy sáv jelzi az állapotot, visszaállító
+  /// gombbal.
+  Widget _withArchivedBanner(
+    BuildContext context,
+    WidgetRef ref,
+    ProjectNote note,
+    Widget body,
+  ) {
+    if (!note.archived) return body;
+    final theme = Theme.of(context);
+    final l10n = context.l10n;
+    return Column(
+      children: [
+        Material(
+          key: const Key('noteArchivedBanner'),
+          color: theme.colorScheme.surfaceContainerHigh,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.archive_outlined,
+                  size: 20,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: Text(l10n.noteArchivedBanner)),
+                TextButton(
+                  key: const Key('noteBannerRestore'),
+                  onPressed: () =>
+                      setNoteArchived(context, ref, note, archived: false),
+                  child: Text(l10n.noteRestore),
+                ),
+              ],
             ),
+          ),
+        ),
+        Expanded(child: body),
+      ],
     );
   }
 }
@@ -216,10 +269,8 @@ class _LiveNoteEditorState extends ConsumerState<_LiveNoteEditor> {
     _document = document..onLocalChange = _session!.localChange;
     final controller = _controller;
     if (controller == null) {
-      _controller = quill.QuillController(
-        document: document,
-        selection: const TextSelection.collapsed(offset: 0),
-      )..addListener(_onSelection);
+      _controller = plainPasteController(document: document)
+        ..addListener(_onSelection);
     } else {
       controller.document = document;
     }
@@ -370,9 +421,8 @@ class _NoteEditorState extends ConsumerState<_NoteEditor> {
   void initState() {
     super.initState();
     _repo = ref.read(notesRepositoryProvider);
-    _controller = quill.QuillController(
+    _controller = plainPasteController(
       document: _documentFrom(_open(widget.note)),
-      selection: const TextSelection.collapsed(offset: 0),
     );
     _listenChanges();
     if (_usesLock) {

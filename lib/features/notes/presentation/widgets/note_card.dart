@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,8 +15,10 @@ import '../../application/note_lock_providers.dart';
 import '../../domain/project_note.dart';
 import '../note_actions.dart';
 
-const noteCardWidth = 200.0;
-const noteCardHeight = 92.0;
+const noteCardWidth = 160.0;
+
+/// Két soros címhez elég magas.
+const noteCardHeight = 100.0;
 
 /// A jegyzet ikonja (a projekt oldalán és a jegyzet fejlécében).
 const noteIcon = Icons.sticky_note_2_rounded;
@@ -56,9 +61,9 @@ class NoteCard extends ConsumerWidget {
             InkWell(
               onTap: () => context.go(AppRoutes.note(note.projectId, note.id)),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 10, 2, 12),
+                padding: const EdgeInsets.fromLTRB(14, 11, 12, 12),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Row(
                       children: [
@@ -74,22 +79,30 @@ class NoteCard extends ConsumerWidget {
                             color: color,
                           ),
                         ],
-                        const Spacer(),
-                        ActionsMenuButton(
-                          key: Key('noteMenu-${note.id}'),
-                          iconSize: 20,
-                          actions: noteMenuActions(context, ref, note),
-                        ),
                       ],
                     ),
+                    const SizedBox(height: 10),
+                    // Legfeljebb két sor, a többi „…”.
                     Text(
                       note.title.isEmpty ? l10n.noteUntitled : note.title,
-                      maxLines: 1,
+                      key: Key('noteTitle-${note.id}'),
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleSmall,
                     ),
                   ],
                 ),
+              ),
+            ),
+            // A menü a jobb felső sarokban, a cím fölött (nem foglal
+            // külön sort, így a kártya alig magasabb).
+            PositionedDirectional(
+              top: 0,
+              end: 2,
+              child: ActionsMenuButton(
+                key: Key('noteMenu-${note.id}'),
+                iconSize: 20,
+                actions: noteMenuActions(context, ref, note),
               ),
             ),
           ],
@@ -131,27 +144,123 @@ class NewNoteCard extends ConsumerWidget {
   }
 }
 
-/// A jegyzetek elrendezése: széles képernyőn egymás mellett, több sorba
-/// törve; telefonon egy vízszintesen görgethető sorban (carousel).
-class NotesStrip extends StatelessWidget {
+/// A jegyzetek elrendezése: egy vízszintesen görgethető sávban. Széles
+/// képernyőn (desktop, böngésző) túlcsordulás esetén a két szélén nyilak
+/// léptetik a sávot, és egérrel is húzható.
+class NotesStrip extends StatefulWidget {
   const NotesStrip({super.key, required this.children});
 
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) {
-    if (Breakpoints.isWide(context)) {
-      return Wrap(spacing: 10, runSpacing: 10, children: children);
+  State<NotesStrip> createState() => _NotesStripState();
+}
+
+class _NotesStripState extends State<NotesStrip> {
+  final _scroll = ScrollController();
+  bool _canBack = false;
+  bool _canForward = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_update);
+  }
+
+  @override
+  void dispose() {
+    _scroll
+      ..removeListener(_update)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _update() {
+    if (!_scroll.hasClients) return;
+    final p = _scroll.position;
+    final back = p.pixels > p.minScrollExtent + 1;
+    final forward = p.pixels < p.maxScrollExtent - 1;
+    if (back != _canBack || forward != _canForward) {
+      setState(() {
+        _canBack = back;
+        _canForward = forward;
+      });
     }
+  }
+
+  /// Egy „oldalnyi” lépés (a látható szélesség nagy része).
+  void _step(int dir) {
+    final p = _scroll.position;
+    final target = (p.pixels + dir * p.viewportDimension * 0.8).clamp(
+      p.minScrollExtent,
+      p.maxScrollExtent,
+    );
+    unawaited(
+      _scroll.animateTo(
+        target,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutCubic,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final arrows = Breakpoints.isWide(context);
+    final list = NotificationListener<ScrollMetricsNotification>(
+      onNotification: (_) {
+        // Méretváltozáskor (új jegyzet, ablak átméretezése) is frissül.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _update();
+        });
+        return false;
+      },
+      child: ScrollConfiguration(
+        // Egérrel és érintőpaddal is húzható.
+        behavior: ScrollConfiguration.of(context).copyWith(
+          dragDevices: PointerDeviceKind.values.toSet(),
+          scrollbars: false,
+        ),
+        child: ListView.separated(
+          key: const Key('noteCarousel'),
+          controller: _scroll,
+          scrollDirection: Axis.horizontal,
+          clipBehavior: arrows ? Clip.hardEdge : Clip.none,
+          itemCount: widget.children.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 10),
+          itemBuilder: (_, i) => widget.children[i],
+        ),
+      ),
+    );
+    if (!arrows) return SizedBox(height: noteCardHeight, child: list);
+    Widget arrow(int dir, bool visible) => AnimatedOpacity(
+      opacity: visible ? 1 : 0,
+      duration: const Duration(milliseconds: 150),
+      child: IgnorePointer(
+        ignoring: !visible,
+        child: IconButton.filledTonal(
+          key: Key(dir < 0 ? 'notesScrollBack' : 'notesScrollForward'),
+          tooltip: dir < 0
+              ? MaterialLocalizations.of(context).previousPageTooltip
+              : MaterialLocalizations.of(context).nextPageTooltip,
+          style: IconButton.styleFrom(
+            elevation: 2,
+            shadowColor: Colors.black26,
+          ),
+          icon: Icon(dir < 0 ? Icons.chevron_left : Icons.chevron_right),
+          onPressed: visible ? () => _step(dir) : null,
+        ),
+      ),
+    );
     return SizedBox(
       height: noteCardHeight,
-      child: ListView.separated(
-        key: const Key('noteCarousel'),
-        scrollDirection: Axis.horizontal,
-        clipBehavior: Clip.none,
-        itemCount: children.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 10),
-        itemBuilder: (_, i) => children[i],
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Positioned.fill(child: list),
+          PositionedDirectional(start: 4, child: arrow(-1, _canBack)),
+          PositionedDirectional(end: 4, child: arrow(1, _canForward)),
+        ],
       ),
     );
   }

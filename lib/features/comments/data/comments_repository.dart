@@ -27,6 +27,7 @@ class CommentsRepository {
     required String text,
     String? content,
     List<String> mentions = const [],
+    String? parentId,
   }) {
     final col = _col(taskId);
     final id = col.newId();
@@ -38,6 +39,7 @@ class CommentsRepository {
         text: text,
         content: content,
         mentions: mentions,
+        parentId: parentId,
       ),
     );
   }
@@ -56,6 +58,7 @@ class CommentsRepository {
     mentions: FirestoreConverters.toStringList(d['mentions']),
     createdAt: FirestoreConverters.toDateTime(d['createdAt']),
     pinned: d['pinned'] as bool? ?? false,
+    parentId: d['parentId'] as String?,
   );
 
   static Map<String, dynamic> _to(TaskComment c) => {
@@ -63,6 +66,7 @@ class CommentsRepository {
     'text': c.text,
     if (c.content != null) 'content': c.content,
     'mentions': c.mentions,
+    if (c.parentId != null) 'parentId': c.parentId,
     'createdAt': FirestoreConverters.serverTimestamp,
   };
 }

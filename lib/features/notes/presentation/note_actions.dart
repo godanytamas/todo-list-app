@@ -63,7 +63,31 @@ Future<void> renameNote(
   }
 }
 
-/// Törlés megerősítés után. Igazat ad, ha törölte.
+/// Archiválás (vagy [archived] = false esetén visszaállítás). Nem kér
+/// megerősítést, hiszen visszavonható: az archívumból visszaállítható.
+void setNoteArchived(
+  BuildContext context,
+  WidgetRef ref,
+  ProjectNote note, {
+  required bool archived,
+}) {
+  final l10n = context.l10n;
+  unawaited(ref.read(notesRepositoryProvider).setArchived(note.id, archived));
+  ref
+      .read(activityRepositoryProvider)
+      .log(
+        note.projectId,
+        archived ? ActivityAction.noteArchived : ActivityAction.noteRestored,
+        noteId: note.id,
+        title: note.title,
+      );
+  showSnack(
+    context,
+    archived ? l10n.noteArchivedSnack : l10n.noteRestoredSnack,
+  );
+}
+
+/// Végleges törlés megerősítés után. Igazat ad, ha törölte.
 Future<bool> deleteNote(
   BuildContext context,
   WidgetRef ref,
@@ -101,12 +125,13 @@ Future<bool> deleteNote(
 }
 
 /// A jegyzet „…” menüjének műveletei. Zárolt (nem feloldott) jegyzeten
-/// csak feloldás után lehet átnevezni, törölni és a jelszót módosítani.
+/// csak feloldás után lehet átnevezni, archiválni és a jelszót módosítani.
 List<MenuAction> noteMenuActions(
   BuildContext context,
   WidgetRef ref,
   ProjectNote note, {
   VoidCallback? onDeleted,
+  VoidCallback? onArchived,
 }) {
   final l10n = context.l10n;
   final unlocked = ref.read(unlockedNotesProvider).contains(note.id);
@@ -119,17 +144,35 @@ List<MenuAction> noteMenuActions(
         label: l10n.commonRename,
         onSelected: () => unawaited(renameNote(context, ref, note)),
       ),
-      MenuAction(
-        key: const Key('noteDelete'),
-        icon: Icons.delete_outline,
-        label: l10n.commonDelete,
-        destructive: true,
-        onSelected: () => unawaited(
-          deleteNote(context, ref, note).then((ok) {
-            if (ok) onDeleted?.call();
-          }),
+      if (note.archived) ...[
+        MenuAction(
+          key: const Key('noteRestore'),
+          icon: Icons.unarchive_outlined,
+          label: l10n.noteRestore,
+          onSelected: () =>
+              setNoteArchived(context, ref, note, archived: false),
         ),
-      ),
+        MenuAction(
+          key: const Key('noteDelete'),
+          icon: Icons.delete_forever_outlined,
+          label: l10n.noteDeleteForever,
+          destructive: true,
+          onSelected: () => unawaited(
+            deleteNote(context, ref, note).then((ok) {
+              if (ok) onDeleted?.call();
+            }),
+          ),
+        ),
+      ] else
+        MenuAction(
+          key: const Key('noteArchive'),
+          icon: Icons.archive_outlined,
+          label: l10n.noteArchive,
+          onSelected: () {
+            setNoteArchived(context, ref, note, archived: true);
+            onArchived?.call();
+          },
+        ),
     ],
     if (!note.isLocked)
       MenuAction(

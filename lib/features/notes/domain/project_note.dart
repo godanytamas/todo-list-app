@@ -18,6 +18,8 @@ class ProjectNote {
     this.updatedAt,
     this.liveRev = 0,
     this.liveEpoch = '',
+    this.archived = false,
+    this.archivedAt,
   });
 
   final String id;
@@ -45,6 +47,11 @@ class ProjectNote {
   /// tartalomváltozás (zárolás, titkosított szerkesztés) újat kezd, így a
   /// régi közös állapot nem írhatja felül.
   final String liveEpoch;
+
+  /// Archivált jegyzet: nem jelenik meg a projekt jegyzetei között, csak
+  /// az archívumban, ahonnan visszaállítható vagy véglegesen törölhető.
+  final bool archived;
+  final DateTime? archivedAt;
 
   bool get isLocked => lock != null;
 

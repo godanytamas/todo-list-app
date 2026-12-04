@@ -91,7 +91,9 @@ service cloud.firestore {
           && request.resource.data.text.size() <= 5000
           && (!('content' in request.resource.data)
             || (request.resource.data.content is string
-              && request.resource.data.content.size() <= 50000));
+              && request.resource.data.content.size() <= 50000))
+          && (!('parentId' in request.resource.data)
+            || request.resource.data.parentId is string);
         allow delete: if signedIn() && resource.data.authorId == me();
         // Kitűzni bármelyik résztvevő tud (csak a `pinned` mező változhat).
         allow update: if signedIn() && me() in taskAccess(id)

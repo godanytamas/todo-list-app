@@ -80,6 +80,8 @@ class ProjectDetailScreen extends ConsumerWidget {
 
     final owner = project.isOwner(ref.watch(currentUidProvider));
     final notes = ref.watch(projectNotesProvider(projectId)).value ?? const [];
+    final archivedNotes =
+        ref.watch(archivedNotesProvider(projectId)).value?.length ?? 0;
     final color = Color(project.colorValue);
 
     Widget heading(String text, {Widget? trailing}) => Padding(
@@ -145,6 +147,22 @@ class ProjectDetailScreen extends ConsumerWidget {
           if (!project.archived) NewNoteCard(projectId: projectId),
         ],
       ),
+      if (archivedNotes > 0)
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: TextButton.icon(
+              key: const Key('archivedNotesLink'),
+              style: TextButton.styleFrom(
+                foregroundColor: theme.colorScheme.onSurfaceVariant,
+              ),
+              onPressed: () => context.go(AppRoutes.archivedNotes(projectId)),
+              icon: const Icon(Icons.archive_outlined, size: 18),
+              label: Text(l10n.notesArchivedLink(archivedNotes)),
+            ),
+          ),
+        ),
       const SizedBox(height: 20),
       heading(l10n.projectTasks, trailing: toggle),
     ];
@@ -172,7 +190,7 @@ class ProjectDetailScreen extends ConsumerWidget {
           // közreműködők, állapotok, archiválás).
           IconButton(
             key: const Key('projectSettings'),
-            tooltip: l10n.projectSettings,
+            tooltip: l10n.projectSettingsTooltip,
             color: theme.colorScheme.primary,
             icon: const Icon(LucideIcons200.settings),
             onPressed: () => context.go(AppRoutes.projectSettings(projectId)),

@@ -8,6 +8,7 @@ import '../../features/auth/presentation/register_screen.dart';
 import '../../features/auth/presentation/sign_in_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/navigation/presentation/app_shell.dart';
+import '../../features/notes/presentation/archived_notes_screen.dart';
 import '../../features/notes/presentation/note_screen.dart';
 import '../../features/projects/presentation/project_detail_screen.dart';
 import '../../features/projects/presentation/projects_screen.dart';
@@ -49,6 +50,9 @@ abstract final class AppRoutes {
 
   static String project(String id) => '/project/$id';
   static String projectSettings(String id) => '/project/$id/settings';
+
+  /// A projekt archivált jegyzetei.
+  static String archivedNotes(String id) => '/project/$id/notes/archived';
 
   /// Meghívó linkje (bejelentkezés nélkül is megnyitható).
   static String invite(String id) => '/invite/$id';
@@ -182,6 +186,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               child: NoteScreen(
                 projectId: state.pathParameters['projectId']!,
                 noteId: state.pathParameters['noteId']!,
+              ),
+            ),
+          ),
+          // A projekt archivált jegyzetei.
+          GoRoute(
+            path: '/project/:projectId/notes/archived',
+            pageBuilder: (_, state) => NoTransitionPage(
+              key: state.pageKey,
+              child: ArchivedNotesScreen(
+                projectId: state.pathParameters['projectId']!,
               ),
             ),
           ),
