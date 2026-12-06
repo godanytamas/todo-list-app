@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../goals/application/daily_goal_providers.dart';
 import '../../profile/application/user_profile.dart';
+import 'settings_heading.dart';
 
 /// Az alkalmazás beállításai. Első szakasz: a napi cél (alapból 5); a
 /// profilban tároljuk, így minden eszközön ugyanaz.
@@ -29,16 +30,9 @@ class GoalSettingsView extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Padding(
+                SettingsHeading(
+                  l10n.settingsDailyGoalSection,
                   key: const Key('dailyGoalSection'),
-                  padding: const EdgeInsets.fromLTRB(4, 8, 4, 12),
-                  child: Text(
-                    l10n.settingsDailyGoalSection,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
                 ),
                 Card(
                   child: Padding(

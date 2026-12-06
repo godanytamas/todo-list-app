@@ -10,6 +10,7 @@ export 'src/firebase_kit_init.dart';
 export 'src/auth/auth_failure.dart';
 export 'src/auth/auth_service.dart';
 export 'src/auth/auth_user.dart';
+export 'src/firestore/field_sync.dart';
 export 'src/firestore/firestore_converters.dart';
 export 'src/firestore/public_doc.dart';
 export 'src/firestore/sync_errors.dart';

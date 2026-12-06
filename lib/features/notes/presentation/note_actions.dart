@@ -49,7 +49,11 @@ Future<void> renameNote(
     initialValue: note.title,
   );
   if (title == null) return;
-  unawaited(ref.read(notesRepositoryProvider).rename(note.id, title));
+  unawaited(
+    ref
+        .read(notesRepositoryProvider)
+        .rename(note.id, title, previous: note.title),
+  );
   if (title != note.title) {
     ref
         .read(activityRepositoryProvider)

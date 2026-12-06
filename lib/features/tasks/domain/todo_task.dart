@@ -2,6 +2,7 @@ import 'recurrence.dart';
 import 'reminder.dart';
 import 'subtask.dart';
 import 'task_attachment.dart';
+import '../../timetracking/domain/time_entry.dart';
 
 /// A feladat típusa.
 enum TaskType {
@@ -43,6 +44,7 @@ class TodoTask {
     this.completedBy,
     this.assigneeId,
     this.updatedBy,
+    this.timeEntries = const [],
   });
 
   /// Típus: feladat, hiba vagy kérdés.
@@ -64,6 +66,13 @@ class TodoTask {
 
   /// Ki módosította utoljára (a szerver ez alapján értesít).
   final String? updatedBy;
+
+  /// Ráfordított idő bejegyzései (külön, atomikusan íródnak; a feladat
+  /// mentése nem írja őket felül).
+  final List<TimeEntry> timeEntries;
+
+  /// Összes ráfordított idő percben.
+  int get totalMinutes => timeEntries.fold(0, (s, e) => s + e.minutes);
 
   final String id;
   final String projectId;
@@ -187,5 +196,6 @@ class TodoTask {
     completedBy: completedBy,
     assigneeId: assigneeId != null ? assigneeId() : this.assigneeId,
     updatedBy: updatedBy,
+    timeEntries: timeEntries,
   );
 }

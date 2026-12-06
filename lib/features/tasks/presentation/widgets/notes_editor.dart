@@ -19,7 +19,10 @@ class NotesController {
 
   final quill.QuillController quillController;
 
-  static quill.QuillController _create(String? deltaJson, String plainText) {
+  static quill.QuillController _create(String? deltaJson, String plainText) =>
+      plainPasteController(document: _document(deltaJson, plainText));
+
+  static quill.Document _document(String? deltaJson, String plainText) {
     quill.Document doc;
     try {
       doc = deltaJson != null && deltaJson.isNotEmpty
@@ -28,7 +31,7 @@ class NotesController {
     } catch (_) {
       doc = quill.Document()..insert(0, plainText);
     }
-    return plainPasteController(document: doc);
+    return doc;
   }
 
   String get plainText =>
@@ -38,6 +41,11 @@ class NotesController {
   String? get deltaJson => plainText.isEmpty
       ? null
       : jsonEncode(quillController.document.toDelta().toJson());
+
+  /// A tartalom cseréje (pl. ütközés után a másik változatra).
+  void replace({String? deltaJson, String plainText = ''}) {
+    quillController.document = _document(deltaJson, plainText);
+  }
 
   /// A tartalom törlése (pl. elküldött megjegyzés után).
   void clear() => quillController.clear();

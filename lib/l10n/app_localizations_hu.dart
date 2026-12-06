@@ -1562,4 +1562,268 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get noteColName => 'Jegyzet';
+
+  @override
+  String get navTimeReport => 'Időkimutatás';
+
+  @override
+  String get timeSpent => 'Ráfordított idő';
+
+  @override
+  String timeSpentTotal(String total) {
+    return 'Ráfordított idő · $total';
+  }
+
+  @override
+  String get timeLog => 'Idő rögzítése';
+
+  @override
+  String get timeLogTitle => 'Ráfordított idő rögzítése';
+
+  @override
+  String get timeDuration => 'Időtartam';
+
+  @override
+  String get timeDurationHint => 'pl. 1:30, 45p, 2ó';
+
+  @override
+  String get timeDurationInvalid => 'Adj meg 1 perc és 24 óra közötti időt';
+
+  @override
+  String get timeDay => 'Nap';
+
+  @override
+  String get timeNote => 'Megjegyzés (nem kötelező)';
+
+  @override
+  String get timeNone => 'Még nincs rögzített idő.';
+
+  @override
+  String get timeDeleteEntry => 'Bejegyzés törlése';
+
+  @override
+  String get timeMine => 'Saját';
+
+  @override
+  String get timeEveryone => 'Mindenki';
+
+  @override
+  String get timeReportEmpty => 'Ebben a hónapban nincs rögzített idő.';
+
+  @override
+  String get timeReportTotal => 'Összesen';
+
+  @override
+  String timeReportActiveDays(int count) {
+    return '$count munkanap';
+  }
+
+  @override
+  String get timeReportByProject => 'Projektenként';
+
+  @override
+  String get timeReportByTask => 'Feladatonként';
+
+  @override
+  String get timeReportByPerson => 'Személyenként';
+
+  @override
+  String get timeReportByDay => 'Naponként';
+
+  @override
+  String get timeReportEntries => 'Bejegyzések';
+
+  @override
+  String get timeReportPrevMonth => 'Előző hónap';
+
+  @override
+  String get timeReportNextMonth => 'Következő hónap';
+
+  @override
+  String get timeReportCopy => 'Másolás táblázatként';
+
+  @override
+  String get timeReportCopied =>
+      'A kimutatás a vágólapra került (táblázatkezelőbe illeszthető).';
+
+  @override
+  String get timeReportDeletedTask => 'Törölt feladat';
+
+  @override
+  String durationHm(int h, int m) {
+    return '$h ó $m p';
+  }
+
+  @override
+  String durationH(int h) {
+    return '$h ó';
+  }
+
+  @override
+  String get timeColProject => 'Projekt';
+
+  @override
+  String get timeColTask => 'Feladat';
+
+  @override
+  String get timeColPerson => 'Személy';
+
+  @override
+  String get timeColHours => 'Óra';
+
+  @override
+  String get timeColNote => 'Megjegyzés';
+
+  @override
+  String durationM(int m) {
+    return '$m p';
+  }
+
+  @override
+  String get syncOffline =>
+      'Offline mód – a változásaid az eszközön megmaradnak, és a kapcsolat visszatértekor szinkronizálódnak';
+
+  @override
+  String syncOfflinePending(int count) {
+    return '$count változás várakozik';
+  }
+
+  @override
+  String syncSyncing(int count) {
+    return 'Szinkronizálás… ($count változás)';
+  }
+
+  @override
+  String get syncDone => 'Újra online – minden változás szinkronizálva';
+
+  @override
+  String syncConflictBanner(int count) {
+    return '$count ütköző módosítás a megosztott adatokban';
+  }
+
+  @override
+  String get syncConflictReview => 'Megnézem';
+
+  @override
+  String get syncConflictsTitle => 'Ütköző módosítások';
+
+  @override
+  String get syncConflictsIntro =>
+      'Ezeket más is módosította, miközben te is (például amíg offline voltál), így a változásod felülíródott. Válaszd ki, melyik változat maradjon.';
+
+  @override
+  String syncConflictBy(String name) {
+    return '$name módosította';
+  }
+
+  @override
+  String get syncConflictMine => 'A te változatod';
+
+  @override
+  String get syncConflictTheirs => 'Jelenlegi változat';
+
+  @override
+  String get syncConflictKeepMine => 'Az enyém visszaállítása';
+
+  @override
+  String get syncConflictKeepTheirs => 'Jelenlegi megtartása';
+
+  @override
+  String get syncConflictNone => 'Nincs több ütközés.';
+
+  @override
+  String get syncSaveConflictTitle => 'Közben módosult';
+
+  @override
+  String syncSaveConflictMessage(String name) {
+    return 'Amióta megnyitottad, $name is módosította ugyanezeket a részeket. Melyik változat maradjon?';
+  }
+
+  @override
+  String get syncSaveKeepMine => 'Az enyém mentése';
+
+  @override
+  String get syncSaveKeepTheirs => 'Az övé maradjon';
+
+  @override
+  String get syncGroupTitle => 'Cím';
+
+  @override
+  String get syncGroupNotes => 'Leírás';
+
+  @override
+  String get syncGroupStatus => 'Állapot';
+
+  @override
+  String get syncGroupUrgent => 'Sürgős';
+
+  @override
+  String get syncGroupType => 'Típus';
+
+  @override
+  String get syncGroupAssignee => 'Felelős';
+
+  @override
+  String get syncGroupSchedule => 'Határidő és ismétlődés';
+
+  @override
+  String get syncGroupTags => 'Címkék';
+
+  @override
+  String get syncGroupSubtasks => 'Részfeladatok';
+
+  @override
+  String get syncGroupAttachments => 'Mellékletek';
+
+  @override
+  String get syncGroupNoteContent => 'A jegyzet tartalma';
+
+  @override
+  String get syncValueEmpty => '(üres)';
+
+  @override
+  String get syncValueDone => 'Kész';
+
+  @override
+  String get syncValueOpen => 'Nyitott';
+
+  @override
+  String get syncValueClosed => 'Lezárva';
+
+  @override
+  String get syncValueYes => 'Igen';
+
+  @override
+  String get syncValueNo => 'Nem';
+
+  @override
+  String get syncValueNone => 'Nincs';
+
+  @override
+  String get syncValueRepeats => 'ismétlődik';
+
+  @override
+  String syncValueSubtasks(int done, int total) {
+    return '$done/$total kész';
+  }
+
+  @override
+  String syncValueAttachments(int count) {
+    return '$count melléklet';
+  }
+
+  @override
+  String get syncStateSynced => 'Szinkronban';
+
+  @override
+  String get syncStateOffline => 'Nincs szinkronban – nincs internetkapcsolat';
+
+  @override
+  String get syncStateSyncing => 'Szinkronizálás…';
+
+  @override
+  String get syncStateFailed => 'Nincs szinkronban – a mentés nem sikerült';
+
+  @override
+  String get timeColLink => 'Link';
 }

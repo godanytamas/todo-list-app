@@ -53,6 +53,13 @@ class TypedCollection<T> {
     return snap.docs.map((d) => fromFirestore(d.id, d.data())).toList();
   }
 
+  /// A dokumentum nyers adatai a helyi gyorsítótárból (hálózat nélkül,
+  /// azonnal). Ha nincs a gyorsítótárban, kivételt dob.
+  Future<Map<String, dynamic>?> getCachedData(String id) async {
+    final d = await _ref.doc(id).get(const GetOptions(source: Source.cache));
+    return d.data();
+  }
+
   Future<T?> get(String id) async {
     final d = await _ref.doc(id).get();
     final data = d.data();
@@ -66,6 +73,7 @@ class TypedCollection<T> {
   Future<void> set(String id, T value, {bool merge = false}) =>
       SyncErrors.watch(
         _ref.doc(id).set(toFirestore(value), SetOptions(merge: merge)),
+        path: '$path/$id',
       );
 
   /// Új dokumentum generált azonosítóval; az azonosítót adja vissza.
@@ -76,7 +84,7 @@ class TypedCollection<T> {
   }
 
   Future<void> update(String id, Map<String, Object?> fields) =>
-      SyncErrors.watch(_ref.doc(id).update(fields));
+      SyncErrors.watch(_ref.doc(id).update(fields), path: '$path/$id');
 
   Future<void> delete(String id) => SyncErrors.watch(_ref.doc(id).delete());
 

@@ -96,6 +96,10 @@ Az írásokat a UI nem várja meg (`unawaited`), így hálózat nélkül is
 azonnal frissül a felület, és a változások kapcsolat esetén
 szinkronizálódnak.
 
+Az app tetején egy sáv jelzi az offline módot, a szinkronizálást és a
+megosztott adatok ütközéseit; a feladatok mentése mezőszintű, az
+ütközéseket a felhasználó dönti el. Részletek: `offline_sync.md`.
+
 ## Material könyvtár
 
 A Flutter 3.47 óta a Material widgetek a `material_ui` csomagban vannak

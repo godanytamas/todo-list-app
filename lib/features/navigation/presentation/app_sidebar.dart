@@ -136,6 +136,13 @@ class AppSidebar extends ConsumerWidget {
           selected: location == AppRoutes.recentlyDone,
           onTap: () => go(AppRoutes.recentlyDone),
         ),
+        _NavItem(
+          icon: Icons.timer_outlined,
+          selectedIcon: Icons.timer,
+          label: l10n.navTimeReport,
+          selected: location == AppRoutes.timeReport,
+          onTap: () => go(AppRoutes.timeReport),
+        ),
         const SizedBox(height: 16),
         Padding(
           padding: const EdgeInsets.only(left: 12, right: 8),

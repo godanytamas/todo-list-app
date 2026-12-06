@@ -17,10 +17,14 @@ class ProjectBreadcrumb extends StatefulWidget {
     required this.subtitle,
     required this.onBack,
     this.animateIn = false,
+    this.subtitleTrailing,
   });
 
   final Project project;
   final String? subtitle;
+
+  /// Az alcím után, jobbra (pl. a jegyzet szinkron állapota).
+  final Widget? subtitleTrailing;
   final VoidCallback onBack;
 
   /// Másik oldalról (pl. az összefoglalóból) érkezve is animáljon: az
@@ -188,6 +192,10 @@ class _ProjectBreadcrumbState extends State<ProjectBreadcrumb>
                   children: [
                     Text('  /  ', style: TextStyle(color: muted)),
                     Flexible(child: subtitleText),
+                    if (widget.subtitleTrailing case final trailing?) ...[
+                      const SizedBox(width: 8),
+                      trailing,
+                    ],
                   ],
                 ),
               ),
@@ -226,7 +234,12 @@ class _ProjectBreadcrumbState extends State<ProjectBreadcrumb>
                     child: Row(
                       children: [
                         const Text('/ '),
-                        Expanded(child: subtitleText),
+                        if (widget.subtitleTrailing case final trailing?) ...[
+                          Flexible(child: subtitleText),
+                          const SizedBox(width: 6),
+                          trailing,
+                        ] else
+                          Expanded(child: subtitleText),
                       ],
                     ),
                   ),

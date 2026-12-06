@@ -40,6 +40,10 @@ import '../../../../core/providers/firebase_providers.dart';
 import '../../../activity/presentation/activity_list.dart';
 import '../../../comments/presentation/task_comments.dart';
 import '../../../sharing/presentation/member_label.dart';
+import '../../../timetracking/presentation/task_time_section.dart';
+import '../../../sync/presentation/sync_conflicts_sheet.dart';
+import '../../data/task_sync.dart';
+import 'package:firebase_kit/firebase_kit.dart' show FieldSync;
 
 /// Feladat létrehozása (kis felugró: cím és típus) vagy egy meglévő
 /// feladat adatlapjának megnyitása (teljes képernyő).
@@ -271,6 +275,11 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
   late String? _stateId = widget.task.stateId;
   late String? _assigneeId = widget.task.assigneeId;
   bool _titleError = false;
+
+  /// A szerkesztés alapja: amiből a szerkesztő indult, illetve a legutóbbi
+  /// mentés. A mentés ehhez képest csak a megváltozott részeket írja, és
+  /// ebből derül ki, ha közben más is ugyanazt módosította.
+  late TodoTask _saveBase = widget.task;
 
   /// A mentett állapot lenyomata; ettől eltérve van mentetlen módosítás.
   late String _baseline;
@@ -528,7 +537,41 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     });
   }
 
-  void _save() {
+  /// Egy másik változat átvétele a szerkesztőbe (ütközés után, a [groups]
+  /// részekre).
+  void _adopt(TodoTask t, Set<String> groups) {
+    for (final g in groups) {
+      switch (g) {
+        case TaskSync.title:
+          _title.text = t.title;
+        case TaskSync.notes:
+          _notes.replace(deltaJson: t.notesDelta, plainText: t.notes);
+        case TaskSync.status:
+          _isDone = t.isDone;
+          _closed = t.isClosed;
+          _stateId = t.stateId;
+        case TaskSync.urgent:
+          _urgent = t.isUrgent;
+        case TaskSync.type:
+          _type = t.type;
+        case TaskSync.assignee:
+          _assigneeId = t.assigneeId;
+        case TaskSync.schedule:
+          _due = t.dueDate;
+          _hasTime = t.hasDueTime;
+          _recurrence = t.recurrence;
+          _reminder = t.reminder;
+        case TaskSync.tags:
+          _tags = [...t.tags];
+        case TaskSync.subtasks:
+          _subtasks = [...t.subtasks];
+        case TaskSync.attachments:
+          _attachments = [...t.attachments];
+      }
+    }
+  }
+
+  Future<void> _save() async {
     final title = _title.text.trim();
     if (title.isEmpty) {
       // Hiba a mezőnél (piros keret és szöveg), nem a lap mögötti értesítés.
@@ -587,12 +630,41 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
       ],
     );
 
-    // Írás a helyi cache-be azonnal; a szinkron a háttérben fut.
-    unawaited(repo.save(draft, previous: widget.task));
-    if (draft.isDone != wasDone) {
-      unawaited(repo.setDone(draft, draft.isDone, closed: _closed));
+    // Ha amióta megnyitottuk, más is módosította ugyanazokat a részeket
+    // (a helyi adatok szerint), megkérdezzük, melyik maradjon.
+    var toSave = draft;
+    final (clash, current) = await repo.conflictsBeforeSave(draft, _saveBase);
+    if (!mounted) return;
+    if (clash.isNotEmpty && current != null) {
+      final keepMine = await showSaveConflictSheet(
+        context,
+        current: current,
+        mine: draft,
+        groups: clash,
+      );
+      if (keepMine == null || !mounted) return;
+      if (!keepMine) {
+        final theirs = TaskSync.groups(current);
+        for (final g in clash) {
+          toSave = TaskSync.apply(
+            toSave,
+            g,
+            FieldSync.decode(FieldSync.encode(theirs[g])),
+          );
+        }
+        _adopt(toSave, clash);
+      }
     }
-    unawaited(tags.ensure(draft.tags, known: knownTags));
+
+    // Írás a helyi cache-be azonnal; a szinkron a háttérben fut.
+    unawaited(repo.save(toSave, previous: _saveBase));
+    if (toSave.isDone != wasDone) {
+      unawaited(
+        repo.setDone(toSave, toSave.isDone, closed: toSave.isClosed),
+      );
+    }
+    _saveBase = toSave;
+    unawaited(tags.ensure(toSave.tags, known: knownTags));
     _uploaded.clear();
     _files.deleteAll([..._removed]);
     _removed.clear();
@@ -761,6 +833,8 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
         widget.task.projectId.isNotEmpty && _projectId == widget.task.projectId
         ? _Discussion(task: widget.task)
         : null;
+    // Ráfordított idő: azonnal mentődik, kész feladatra is rögzíthető.
+    final timeSection = TaskTimeSection(taskId: widget.task.id);
     // Kész vagy lezárt feladat csak újranyitás után módosítható.
     Widget lockable(Widget child) => _isDone
         ? AbsorbPointer(
@@ -1117,6 +1191,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                                             children: main,
                                           ),
                                         ),
+                                        timeSection,
                                         ?discussion,
                                       ],
                                     ),
@@ -1138,11 +1213,16 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                                     ...main.take(3),
                                     ...side,
                                     ...main.skip(3),
+                                    // Nyitott feladatnál a törlés gomb
+                                    // fölött (kész feladatnál alább, mert
+                                    // arra is rögzíthető idő).
+                                    if (!_isDone) timeSection,
                                     const SizedBox(height: 24),
                                     deleteButton,
                                   ],
                                 ),
                               ),
+                              if (_isDone) timeSection,
                               ?discussion,
                             ],
                           ],

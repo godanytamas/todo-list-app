@@ -112,6 +112,10 @@ class NoteLiveSession {
   bool _resyncing = false;
   ({int start, int end})? _selection;
 
+  /// Van-e még a közös csatornára ki nem jutott saját változás (a fejléc
+  /// szinkron jelzéséhez).
+  final hasPendingChanges = ValueNotifier<bool>(false);
+
   final _presence = <String, LivePresence>{};
   final _presenceController = StreamController<List<LivePresence>>.broadcast();
 
@@ -540,6 +544,7 @@ class NoteLiveSession {
   // --- El nem küldött változások az eszközön ------------------------------
 
   void _storePending() {
+    if (!_disposed) hasPendingChanges.value = _client.hasPending;
     final p = prefs;
     if (p == null) return;
     final sent = _client.outstanding;

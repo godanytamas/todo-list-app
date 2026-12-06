@@ -1,3 +1,5 @@
+import 'settings_heading.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -24,7 +26,7 @@ class AppearanceView extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _Heading(l10n.themeTitle),
+                SettingsHeading(l10n.themeTitle),
                 Card(
                   child: RadioGroup<ThemeMode>(
                     groupValue: mode,
@@ -58,7 +60,7 @@ class AppearanceView extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                _Heading(l10n.languageTitle),
+                SettingsHeading(l10n.languageTitle),
                 Card(
                   child: RadioGroup<String>(
                     groupValue: locale,
@@ -98,26 +100,6 @@ class AppearanceView extends ConsumerWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _Heading extends StatelessWidget {
-  const _Heading(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
-      child: Text(
-        text,
-        style: theme.textTheme.titleSmall?.copyWith(
-          color: theme.colorScheme.primary,
-        ),
-      ),
     );
   }
 }

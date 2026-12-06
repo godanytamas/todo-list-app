@@ -156,6 +156,10 @@ class AdaptiveForm extends StatelessWidget {
   final Widget content;
   final List<Widget> actions;
 
+  /// A párbeszédablakok szabványos tartalomszélessége széles képernyőn
+  /// (a projekt szerkesztéséé).
+  static const double standardWidth = 420;
+
   @override
   Widget build(BuildContext context) {
     if (Breakpoints.isWide(context)) {
@@ -163,7 +167,12 @@ class AdaptiveForm extends StatelessWidget {
       return AlertDialog(
         constraints: const BoxConstraints(maxWidth: 560),
         title: title,
-        content: content,
+        // Alapból legalább olyan széles, mint a projekt szerkesztése (ez a
+        // szabványos szélesség); a szélesebb tartalom megtarthatja a sajátját.
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: standardWidth),
+          child: content,
+        ),
         actions: actions,
       );
     }

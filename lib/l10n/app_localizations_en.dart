@@ -1603,4 +1603,299 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noteColName => 'Note';
+
+  @override
+  String get navTimeReport => 'Time report';
+
+  @override
+  String get timeSpent => 'Time spent';
+
+  @override
+  String timeSpentTotal(String total) {
+    return 'Time spent · $total';
+  }
+
+  @override
+  String get timeLog => 'Log time';
+
+  @override
+  String get timeLogTitle => 'Log time spent';
+
+  @override
+  String get timeDuration => 'Duration';
+
+  @override
+  String get timeDurationHint => 'e.g. 1:30, 45m, 2h';
+
+  @override
+  String get timeDurationInvalid =>
+      'Enter a duration between 1 minute and 24 hours';
+
+  @override
+  String get timeDay => 'Day';
+
+  @override
+  String get timeNote => 'Note (optional)';
+
+  @override
+  String get timeNone => 'No time logged yet.';
+
+  @override
+  String get timeDeleteEntry => 'Delete entry';
+
+  @override
+  String get timeMine => 'Mine';
+
+  @override
+  String get timeEveryone => 'Everyone';
+
+  @override
+  String get timeReportEmpty => 'No time logged in this month.';
+
+  @override
+  String get timeReportTotal => 'Total';
+
+  @override
+  String timeReportActiveDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count working days',
+      one: '1 working day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get timeReportByProject => 'By project';
+
+  @override
+  String get timeReportByTask => 'By task';
+
+  @override
+  String get timeReportByPerson => 'By person';
+
+  @override
+  String get timeReportByDay => 'By day';
+
+  @override
+  String get timeReportEntries => 'Entries';
+
+  @override
+  String get timeReportPrevMonth => 'Previous month';
+
+  @override
+  String get timeReportNextMonth => 'Next month';
+
+  @override
+  String get timeReportCopy => 'Copy as table';
+
+  @override
+  String get timeReportCopied =>
+      'Report copied to the clipboard (paste it into a spreadsheet).';
+
+  @override
+  String get timeReportDeletedTask => 'Deleted task';
+
+  @override
+  String durationHm(int h, int m) {
+    return '${h}h ${m}m';
+  }
+
+  @override
+  String durationH(int h) {
+    return '${h}h';
+  }
+
+  @override
+  String get timeColProject => 'Project';
+
+  @override
+  String get timeColTask => 'Task';
+
+  @override
+  String get timeColPerson => 'Person';
+
+  @override
+  String get timeColHours => 'Hours';
+
+  @override
+  String get timeColNote => 'Note';
+
+  @override
+  String durationM(int m) {
+    return '${m}m';
+  }
+
+  @override
+  String get syncOffline =>
+      'Offline – your changes are kept on this device and will sync when you are back online';
+
+  @override
+  String syncOfflinePending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes waiting',
+      one: '1 change waiting',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncSyncing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Syncing $count changes…',
+      one: 'Syncing 1 change…',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncDone => 'Back online – all changes synced';
+
+  @override
+  String syncConflictBanner(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count conflicting changes in shared items',
+      one: '1 conflicting change in shared items',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncConflictReview => 'Review';
+
+  @override
+  String get syncConflictsTitle => 'Conflicting changes';
+
+  @override
+  String get syncConflictsIntro =>
+      'Someone else changed these at the same time as you (for example while you were offline), so your change was overwritten. Choose which version to keep.';
+
+  @override
+  String syncConflictBy(String name) {
+    return 'Changed by $name';
+  }
+
+  @override
+  String get syncConflictMine => 'Your version';
+
+  @override
+  String get syncConflictTheirs => 'Current version';
+
+  @override
+  String get syncConflictKeepMine => 'Restore mine';
+
+  @override
+  String get syncConflictKeepTheirs => 'Keep current';
+
+  @override
+  String get syncConflictNone => 'No conflicts left.';
+
+  @override
+  String get syncSaveConflictTitle => 'Changed in the meantime';
+
+  @override
+  String syncSaveConflictMessage(String name) {
+    return 'Since you opened this task, $name changed the same parts. Which version should be kept?';
+  }
+
+  @override
+  String get syncSaveKeepMine => 'Save mine';
+
+  @override
+  String get syncSaveKeepTheirs => 'Keep theirs';
+
+  @override
+  String get syncGroupTitle => 'Title';
+
+  @override
+  String get syncGroupNotes => 'Description';
+
+  @override
+  String get syncGroupStatus => 'Status';
+
+  @override
+  String get syncGroupUrgent => 'Urgent';
+
+  @override
+  String get syncGroupType => 'Type';
+
+  @override
+  String get syncGroupAssignee => 'Assignee';
+
+  @override
+  String get syncGroupSchedule => 'Due date and repeat';
+
+  @override
+  String get syncGroupTags => 'Tags';
+
+  @override
+  String get syncGroupSubtasks => 'Subtasks';
+
+  @override
+  String get syncGroupAttachments => 'Attachments';
+
+  @override
+  String get syncGroupNoteContent => 'Note content';
+
+  @override
+  String get syncValueEmpty => '(empty)';
+
+  @override
+  String get syncValueDone => 'Done';
+
+  @override
+  String get syncValueOpen => 'Open';
+
+  @override
+  String get syncValueClosed => 'Closed';
+
+  @override
+  String get syncValueYes => 'Yes';
+
+  @override
+  String get syncValueNo => 'No';
+
+  @override
+  String get syncValueNone => 'None';
+
+  @override
+  String get syncValueRepeats => 'repeats';
+
+  @override
+  String syncValueSubtasks(int done, int total) {
+    return '$done/$total done';
+  }
+
+  @override
+  String syncValueAttachments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count attachments',
+      one: '1 attachment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncStateSynced => 'Synced';
+
+  @override
+  String get syncStateOffline => 'Not synced – no internet connection';
+
+  @override
+  String get syncStateSyncing => 'Syncing…';
+
+  @override
+  String get syncStateFailed => 'Not synced – saving failed';
+
+  @override
+  String get timeColLink => 'Link';
 }

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/firebase_providers.dart';
 import '../../projects/application/projects_providers.dart';
+import '../../sync/application/sync_conflicts.dart';
 import '../data/notes_repository.dart';
 import '../domain/project_note.dart';
 
@@ -9,6 +10,7 @@ final notesRepositoryProvider = Provider<NotesRepository>(
   (ref) => NotesRepository(
     ref.watch(userStoreProvider),
     members: (projectId) => ref.read(projectProvider(projectId))?.members,
+    sync: ref.watch(syncWriterProvider),
   ),
 );
 

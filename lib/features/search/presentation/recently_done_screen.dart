@@ -69,9 +69,9 @@ class RecentlyDoneScreen extends ConsumerWidget {
                     padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
                     child: Text(
                       lastDay = AppDates.friendly(t.completedAt ?? now, l10n),
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                      // Ugyanolyan, mint a ráfordított idő kimutatás
+                      // szakaszcímei.
+                      style: theme.textTheme.labelLarge,
                     ),
                   ),
                 Padding(

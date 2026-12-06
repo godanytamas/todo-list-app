@@ -1,3 +1,5 @@
+import '../../settings/presentation/settings_heading.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -57,10 +59,8 @@ class ProjectSettingsScreen extends ConsumerWidget {
     final invites = owner
         ? ref.watch(projectInvitesProvider(projectId)).value ?? const []
         : const <ProjectInvite>[];
-    final heading = theme.textTheme.titleLarge?.copyWith(
-      fontSize: 18,
-      fontWeight: FontWeight.w500,
-    );
+    // Ugyanaz, mint a beállítások szakaszcímei.
+    final heading = SettingsHeading.styleOf(context);
 
     return Scaffold(
       appBar: AppBar(

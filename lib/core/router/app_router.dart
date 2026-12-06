@@ -21,6 +21,7 @@ import '../../features/sharing/application/sharing_providers.dart';
 import '../../features/sharing/presentation/invite_screen.dart';
 import '../../features/sharing/presentation/project_settings_screen.dart';
 import '../../features/tasks/presentation/task_link_screen.dart';
+import '../../features/timetracking/presentation/time_report_screen.dart';
 import '../providers/firebase_providers.dart';
 import '../widgets/breakpoints.dart';
 import '../widgets/splash_screen.dart';
@@ -37,6 +38,7 @@ abstract final class AppRoutes {
   static const tags = '/tags';
   static const recentlyDone = '/recently-done';
   static const notifications = '/notifications';
+  static const timeReport = '/time-report';
 
   /// Keresés, opcionálisan előre kitöltött szöveggel vagy címkével.
   static String search({String? query, String? tag, String? segment}) => Uri(
@@ -159,6 +161,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             pageBuilder: (_, state) => NoTransitionPage(
               key: state.pageKey,
               child: const RecentlyDoneScreen(),
+            ),
+          ),
+          GoRoute(
+            path: AppRoutes.timeReport,
+            pageBuilder: (_, state) => NoTransitionPage(
+              key: state.pageKey,
+              child: const TimeReportScreen(),
             ),
           ),
           GoRoute(

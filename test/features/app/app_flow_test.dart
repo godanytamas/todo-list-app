@@ -543,14 +543,30 @@ void main() {
     );
 
     // Írás: automatikusan mentődik.
-    tester
+    final editing = tester
         .widget<quill.QuillEditor>(find.byKey(const Key('noteEditor')))
-        .controller
-        .document
-        .insert(0, 'Alma ');
+        .controller;
+    editing.document.insert(0, 'Alma ');
     await tester.pump(const Duration(seconds: 1));
     final raw = (await db.doc('notes/n1').get()).data()!;
     expect(raw['preview'], contains('Alma'));
+    // A mentés (új élő korszak) után is ugyanaz a szerkesztő marad: nem
+    // tölt újra, nem tűnik el.
+    await tester.pump(const Duration(seconds: 1));
+    expect(
+      tester
+          .widget<quill.QuillEditor>(find.byKey(const Key('noteEditor')))
+          .controller,
+      same(editing),
+    );
+    // A fejlécben, a cím után a szinkron állapot: pipa korongban.
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byKey(const ValueKey('noteSynced')),
+      ),
+      findsOneWidget,
+    );
 
     // Jelölőlistában a Shift+Enter új sort kezd, de nem új pontot.
     final ctrl = tester
@@ -2570,6 +2586,70 @@ void main() {
         });
       }
     }
+  }
+
+  for (final phone in [false, true]) {
+    testWidgets('ráfordított idő: rögzítés az adatlapon, havi kimutatás '
+        '(${phone ? 'telefon' : 'desktop'})', (tester) async {
+      final db = await _seed();
+      final container = await _pumpApp(
+        tester,
+        db,
+        size: phone ? const Size(400, 800) : const Size(1280, 800),
+      );
+      container.read(appRouterProvider).go(AppRoutes.task('t1'));
+      await tester.pumpAndSettle();
+      final log = find.byKey(const Key('taskLogTime'));
+      await tester.scrollUntilVisible(
+        log,
+        200,
+        scrollable: _editorScrollable(),
+      );
+      expect(find.text('Még nincs rögzített idő.'), findsOneWidget);
+      await tester.tap(log);
+      await tester.pumpAndSettle();
+      // Telefonon alsó lap, széles képernyőn párbeszédablak.
+      expect(find.byType(BottomSheet), phone ? findsOneWidget : findsNothing);
+      // Érvénytelen időtartam: hibaüzenet, nem ment.
+      await tester.enterText(find.byKey(const Key('timeDurationField')), 'x');
+      await tester.tap(find.byKey(const Key('timeSave')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Adj meg 1 perc és 24 óra közötti időt'),
+        findsOneWidget,
+      );
+      await tester.enterText(
+        find.byKey(const Key('timeDurationField')),
+        '1:30',
+      );
+      await tester.enterText(
+        find.byKey(const Key('timeNoteField')),
+        'Bevásárlás',
+      );
+      await tester.tap(find.byKey(const Key('timeSave')));
+      await tester.pumpAndSettle();
+      expect(find.text('Ráfordított idő · 1 ó 30 p'), findsOneWidget);
+      expect(find.text('Bevásárlás'), findsWidgets);
+      final raw = (await db.doc('tasks/t1').get()).data()!;
+      expect(raw['timeEntries'], hasLength(1));
+      expect((raw['timeEntries'] as List).first['minutes'], 90);
+      expect((raw['timeEntries'] as List).first['uid'], 'u1');
+
+      container.read(appRouterProvider).go(AppRoutes.timeReport);
+      await tester.pumpAndSettle();
+      final total = tester.widget<Text>(
+        find.byKey(const Key('timeReportTotal')),
+      );
+      expect(total.data, '1 ó 30 p');
+      expect(find.byKey(const Key('timeReportTask-t1')), findsOneWidget);
+      // Az előző hónapban nincs rögzített idő.
+      await tester.tap(find.byKey(const Key('timeReportPrev')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Ebben a hónapban nincs rögzített idő.'),
+        findsOneWidget,
+      );
+    });
   }
 }
 

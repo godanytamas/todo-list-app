@@ -7,6 +7,8 @@ import '../domain/reminder.dart';
 import '../domain/subtask.dart';
 import '../domain/task_attachment.dart';
 import '../domain/todo_task.dart';
+import 'task_sync.dart';
+import '../../timetracking/domain/time_entry.dart';
 import '../../activity/data/activity_repository.dart';
 import '../../activity/domain/activity_entry.dart';
 
@@ -19,8 +21,12 @@ typedef ProjectMembers = List<String>? Function(String projectId);
 /// projektnél a projekt tagjai. A részfeladatok a feladat dokumentumában
 /// vannak, így egy feladat mindig atomikusan frissül.
 class TasksRepository {
-  TasksRepository(UserScopedStore store, {this._members, this._activity})
-    : _uid = store.uid {
+  TasksRepository(
+    UserScopedStore store, {
+    this._members,
+    this._activity,
+    this._sync,
+  }) : _uid = store.uid {
     _col = store.rootCollection<TodoTask>(
       'tasks',
       fromFirestore: _decode,
@@ -33,6 +39,9 @@ class TasksRepository {
   /// A projekt tevékenységnaplója (null: nincs napló, pl. tesztben).
   final ActivityRepository? _activity;
   final ProjectMembers? _members;
+
+  /// A közös írások bélyegzése az ütközésfelismeréshez (null: tesztben).
+  final SyncWriter? _sync;
   late final TypedCollection<TodoTask> _col;
 
   /// Csak a nekem látható feladatok.
@@ -79,17 +88,89 @@ class TasksRepository {
 
   /// Mentés. A [previous] (a szerkesztés előtti állapot) alapján kerül a
   /// projekt naplójába, mi változott (pl. felelős, cím).
+  ///
+  /// A [previous] megadásakor csak a ténylegesen megváltozott mezőcsoportok
+  /// íródnak (lásd [TaskSync]), így ha közben (vagy offline) valaki más a
+  /// feladat egy másik részét módosította, az nem vész el.
   Future<void> save(TodoTask task, {bool isNew = false, TodoTask? previous}) {
     _logSave(task, isNew: isNew, previous: previous);
-    return isNew
-        ? _col.set(task.id, task)
-        : _col.update(task.id, {
-            ..._fields(task),
-            'access': accessFor(task.projectId),
-            'updatedBy': _uid,
-            'updatedAt': FirestoreConverters.serverTimestamp,
-          });
+    if (isNew) return _col.set(task.id, task);
+    final all = _fields(task);
+    Map<String, Object?> fields = all;
+    var stamps = const <String, Object?>{};
+    if (previous != null) {
+      final base = TaskSync.groups(previous);
+      final next = TaskSync.groups(task);
+      final changed = FieldSync.changed(base, next);
+      if (previous.projectId == task.projectId) {
+        if (changed.isEmpty) return Future.value();
+        fields = {
+          for (final g in changed)
+            for (final f in TaskSync.fieldsOf[g]!) f: all[f],
+        };
+      }
+      stamps = _stamp(task.id, base, next, changed);
+    }
+    return _col.update(task.id, {
+      ...fields,
+      ...stamps,
+      'projectId': task.projectId,
+      'access': accessFor(task.projectId),
+      'updatedBy': _uid,
+      'updatedAt': FirestoreConverters.serverTimestamp,
+    });
   }
+
+  Map<String, Object?> _stamp(
+    String id,
+    Map<String, Object?> base,
+    Map<String, Object?> next,
+    Iterable<String> groups,
+  ) =>
+      _sync?.stamp(
+        TaskSync.collection,
+        id,
+        base: base,
+        next: next,
+        groups: groups,
+      ) ??
+      const {};
+
+  /// A mentés előtt: azok a mezőcsoportok, amelyeket én is módosítottam
+  /// ([previous] → [task]), de közben (a helyi adatok szerint) más is,
+  /// eltérő értékre. A második érték a feladat jelenlegi állapota.
+  Future<(Set<String>, TodoTask?)> conflictsBeforeSave(
+    TodoTask task,
+    TodoTask previous,
+  ) async {
+    Map<String, dynamic>? data;
+    try {
+      data = await _col.getCachedData(task.id);
+    } catch (_) {
+      return (const <String>{}, null);
+    }
+    if (data == null) return (const <String>{}, null);
+    final current = _decode(task.id, data);
+    final stamps = FieldStamp.allOf(data);
+    final base = TaskSync.groups(previous);
+    final mine = TaskSync.groups(task);
+    final theirs = TaskSync.groups(current);
+    return (
+      {
+        for (final g in FieldSync.changed(base, mine))
+          if (!FieldSync.same(base[g], theirs[g]) &&
+              !FieldSync.same(mine[g], theirs[g]) &&
+              // A saját (pl. azonnal mentett) változásunk nem ütközés.
+              stamps[g]?.writer != _sync?.writer)
+            g,
+      },
+      current,
+    );
+  }
+
+  /// Nyers dokumentumadatból feladat (az ütközésfelismeréshez).
+  static TodoTask fromData(String id, Map<String, dynamic> data) =>
+      _decode(id, data);
 
   void _log(TodoTask t, ActivityAction action, {String? detail}) => _activity
       ?.log(t.projectId, action, taskId: t.id, title: t.title, detail: detail);
@@ -137,6 +218,12 @@ class TasksRepository {
     }
     await _col.update(task.id, {
       'stateId': stateId,
+      ..._stamp(
+        task.id,
+        TaskSync.groups(task),
+        TaskSync.groups(task.copyWith(stateId: () => stateId)),
+        const [TaskSync.status],
+      ),
       'updatedBy': _uid,
       'updatedAt': FirestoreConverters.serverTimestamp,
     });
@@ -195,6 +282,12 @@ class TasksRepository {
         task.copyWith(isDone: done).remindAt,
       ),
       'reminderSent': _reminderSettled(task.copyWith(isDone: done).remindAt),
+      ..._stamp(
+        task.id,
+        TaskSync.groups(task),
+        TaskSync.groups(task.copyWith(isDone: done, isClosed: closed)),
+        const [TaskSync.status],
+      ),
       'updatedBy': _uid,
       'updatedAt': FirestoreConverters.serverTimestamp,
     });
@@ -216,6 +309,12 @@ class TasksRepository {
       'subtasks': updated.subtasks.map(_subtaskTo).toList(),
       'subtaskDoneAt': FirestoreConverters.fromDateTime(
         _lastSubtaskDone(subtasks),
+      ),
+      ..._stamp(
+        task.id,
+        TaskSync.groups(task),
+        TaskSync.groups(updated),
+        const [TaskSync.subtasks],
       ),
       'updatedAt': FirestoreConverters.serverTimestamp,
     });
@@ -344,6 +443,7 @@ class TasksRepository {
     completedBy: d['completedBy'] as String?,
     assigneeId: d['assigneeId'] as String?,
     updatedBy: d['updatedBy'] as String?,
+    timeEntries: TimeEntry.listFrom(d['timeEntries']),
   );
 
   Map<String, dynamic> _to(TodoTask t) => {

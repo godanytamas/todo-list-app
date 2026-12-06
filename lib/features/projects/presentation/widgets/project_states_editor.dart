@@ -120,7 +120,7 @@ class _StatesFormState extends State<_StatesForm> {
     return AdaptiveForm(
       title: Text(l10n.projectStates),
       content: SizedBox(
-        width: 420,
+        width: AdaptiveForm.standardWidth,
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,

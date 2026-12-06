@@ -2797,6 +2797,480 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Note'**
   String get noteColName;
+
+  /// No description provided for @navTimeReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Time report'**
+  String get navTimeReport;
+
+  /// No description provided for @timeSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'Time spent'**
+  String get timeSpent;
+
+  /// No description provided for @timeSpentTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Time spent · {total}'**
+  String timeSpentTotal(String total);
+
+  /// No description provided for @timeLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Log time'**
+  String get timeLog;
+
+  /// No description provided for @timeLogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Log time spent'**
+  String get timeLogTitle;
+
+  /// No description provided for @timeDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get timeDuration;
+
+  /// No description provided for @timeDurationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 1:30, 45m, 2h'**
+  String get timeDurationHint;
+
+  /// No description provided for @timeDurationInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a duration between 1 minute and 24 hours'**
+  String get timeDurationInvalid;
+
+  /// No description provided for @timeDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get timeDay;
+
+  /// No description provided for @timeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get timeNote;
+
+  /// No description provided for @timeNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No time logged yet.'**
+  String get timeNone;
+
+  /// No description provided for @timeDeleteEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete entry'**
+  String get timeDeleteEntry;
+
+  /// No description provided for @timeMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Mine'**
+  String get timeMine;
+
+  /// No description provided for @timeEveryone.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone'**
+  String get timeEveryone;
+
+  /// No description provided for @timeReportEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No time logged in this month.'**
+  String get timeReportEmpty;
+
+  /// No description provided for @timeReportTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get timeReportTotal;
+
+  /// No description provided for @timeReportActiveDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 working day} other{{count} working days}}'**
+  String timeReportActiveDays(int count);
+
+  /// No description provided for @timeReportByProject.
+  ///
+  /// In en, this message translates to:
+  /// **'By project'**
+  String get timeReportByProject;
+
+  /// No description provided for @timeReportByTask.
+  ///
+  /// In en, this message translates to:
+  /// **'By task'**
+  String get timeReportByTask;
+
+  /// No description provided for @timeReportByPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'By person'**
+  String get timeReportByPerson;
+
+  /// No description provided for @timeReportByDay.
+  ///
+  /// In en, this message translates to:
+  /// **'By day'**
+  String get timeReportByDay;
+
+  /// No description provided for @timeReportEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'Entries'**
+  String get timeReportEntries;
+
+  /// No description provided for @timeReportPrevMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get timeReportPrevMonth;
+
+  /// No description provided for @timeReportNextMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get timeReportNextMonth;
+
+  /// No description provided for @timeReportCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy as table'**
+  String get timeReportCopy;
+
+  /// No description provided for @timeReportCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Report copied to the clipboard (paste it into a spreadsheet).'**
+  String get timeReportCopied;
+
+  /// No description provided for @timeReportDeletedTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted task'**
+  String get timeReportDeletedTask;
+
+  /// No description provided for @durationHm.
+  ///
+  /// In en, this message translates to:
+  /// **'{h}h {m}m'**
+  String durationHm(int h, int m);
+
+  /// No description provided for @durationH.
+  ///
+  /// In en, this message translates to:
+  /// **'{h}h'**
+  String durationH(int h);
+
+  /// No description provided for @timeColProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Project'**
+  String get timeColProject;
+
+  /// No description provided for @timeColTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Task'**
+  String get timeColTask;
+
+  /// No description provided for @timeColPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Person'**
+  String get timeColPerson;
+
+  /// No description provided for @timeColHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Hours'**
+  String get timeColHours;
+
+  /// No description provided for @timeColNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get timeColNote;
+
+  /// No description provided for @durationM.
+  ///
+  /// In en, this message translates to:
+  /// **'{m}m'**
+  String durationM(int m);
+
+  /// No description provided for @syncOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline – your changes are kept on this device and will sync when you are back online'**
+  String get syncOffline;
+
+  /// No description provided for @syncOfflinePending.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change waiting} other{{count} changes waiting}}'**
+  String syncOfflinePending(int count);
+
+  /// No description provided for @syncSyncing.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Syncing 1 change…} other{Syncing {count} changes…}}'**
+  String syncSyncing(int count);
+
+  /// No description provided for @syncDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Back online – all changes synced'**
+  String get syncDone;
+
+  /// No description provided for @syncConflictBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 conflicting change in shared items} other{{count} conflicting changes in shared items}}'**
+  String syncConflictBanner(int count);
+
+  /// No description provided for @syncConflictReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get syncConflictReview;
+
+  /// No description provided for @syncConflictsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Conflicting changes'**
+  String get syncConflictsTitle;
+
+  /// No description provided for @syncConflictsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone else changed these at the same time as you (for example while you were offline), so your change was overwritten. Choose which version to keep.'**
+  String get syncConflictsIntro;
+
+  /// No description provided for @syncConflictBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed by {name}'**
+  String syncConflictBy(String name);
+
+  /// No description provided for @syncConflictMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Your version'**
+  String get syncConflictMine;
+
+  /// No description provided for @syncConflictTheirs.
+  ///
+  /// In en, this message translates to:
+  /// **'Current version'**
+  String get syncConflictTheirs;
+
+  /// No description provided for @syncConflictKeepMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore mine'**
+  String get syncConflictKeepMine;
+
+  /// No description provided for @syncConflictKeepTheirs.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep current'**
+  String get syncConflictKeepTheirs;
+
+  /// No description provided for @syncConflictNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No conflicts left.'**
+  String get syncConflictNone;
+
+  /// No description provided for @syncSaveConflictTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed in the meantime'**
+  String get syncSaveConflictTitle;
+
+  /// No description provided for @syncSaveConflictMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Since you opened this task, {name} changed the same parts. Which version should be kept?'**
+  String syncSaveConflictMessage(String name);
+
+  /// No description provided for @syncSaveKeepMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Save mine'**
+  String get syncSaveKeepMine;
+
+  /// No description provided for @syncSaveKeepTheirs.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep theirs'**
+  String get syncSaveKeepTheirs;
+
+  /// No description provided for @syncGroupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get syncGroupTitle;
+
+  /// No description provided for @syncGroupNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get syncGroupNotes;
+
+  /// No description provided for @syncGroupStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get syncGroupStatus;
+
+  /// No description provided for @syncGroupUrgent.
+  ///
+  /// In en, this message translates to:
+  /// **'Urgent'**
+  String get syncGroupUrgent;
+
+  /// No description provided for @syncGroupType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get syncGroupType;
+
+  /// No description provided for @syncGroupAssignee.
+  ///
+  /// In en, this message translates to:
+  /// **'Assignee'**
+  String get syncGroupAssignee;
+
+  /// No description provided for @syncGroupSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Due date and repeat'**
+  String get syncGroupSchedule;
+
+  /// No description provided for @syncGroupTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get syncGroupTags;
+
+  /// No description provided for @syncGroupSubtasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtasks'**
+  String get syncGroupSubtasks;
+
+  /// No description provided for @syncGroupAttachments.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachments'**
+  String get syncGroupAttachments;
+
+  /// No description provided for @syncGroupNoteContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Note content'**
+  String get syncGroupNoteContent;
+
+  /// No description provided for @syncValueEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'(empty)'**
+  String get syncValueEmpty;
+
+  /// No description provided for @syncValueDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get syncValueDone;
+
+  /// No description provided for @syncValueOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get syncValueOpen;
+
+  /// No description provided for @syncValueClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get syncValueClosed;
+
+  /// No description provided for @syncValueYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get syncValueYes;
+
+  /// No description provided for @syncValueNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get syncValueNo;
+
+  /// No description provided for @syncValueNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get syncValueNone;
+
+  /// No description provided for @syncValueRepeats.
+  ///
+  /// In en, this message translates to:
+  /// **'repeats'**
+  String get syncValueRepeats;
+
+  /// No description provided for @syncValueSubtasks.
+  ///
+  /// In en, this message translates to:
+  /// **'{done}/{total} done'**
+  String syncValueSubtasks(int done, int total);
+
+  /// No description provided for @syncValueAttachments.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 attachment} other{{count} attachments}}'**
+  String syncValueAttachments(int count);
+
+  /// No description provided for @syncStateSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced'**
+  String get syncStateSynced;
+
+  /// No description provided for @syncStateOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced – no internet connection'**
+  String get syncStateOffline;
+
+  /// No description provided for @syncStateSyncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing…'**
+  String get syncStateSyncing;
+
+  /// No description provided for @syncStateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced – saving failed'**
+  String get syncStateFailed;
+
+  /// No description provided for @timeColLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Link'**
+  String get timeColLink;
 }
 
 class _AppLocalizationsDelegate

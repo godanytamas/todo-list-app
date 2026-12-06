@@ -52,6 +52,7 @@ Lista törlésekor a listához tartozó feladatok is törlődnek.
 | `hasDueTime` | bool | igaz, ha a `dueDate` konkrét időpont |
 | `tags` | string[] | címkék nevei |
 | `subtasks` | map[] | `{id, title, isDone}` |
+| `timeEntries` | map[] | ráfordított idő: `{id, uid, minutes, day: 'yyyy-MM-dd', note, createdAt}` |
 | `createdAt`, `updatedAt`, `completedAt` | timestamp | |
 
 A részfeladatok a feladat dokumentumában vannak, így egy feladat és
@@ -72,3 +73,13 @@ példány kész lesz, és létrejön egy új, kipipálatlan példány a követke
 határidővel (`Recurrence.nextDue`): a határidő utáni első alkalom, ami már
 nem esik mára vagy korábbra. A részfeladatok kipipálatlanul másolódnak. A
 pipa visszavonásakor a még el nem végzett következő példány törlődik.
+
+## Ráfordított idő
+
+A feladat `timeEntries` tömbjében tároljuk. A bejegyzéseket a
+`TimeEntriesRepository` `arrayUnion` / `arrayRemove` művelettel írja, a
+feladat mentése nem érinti őket, így két tag egyidejű rögzítése sem írja
+felül egymást, és a meglévő `tasks` szabályok elegendők. A havi kimutatás
+(`/time-report`) a látható feladatok bejegyzéseiből számol a kliensen
+(`MonthlyTimeReport`), alapból a saját időre, megosztott projektben
+„Mindenki” nézettel. Törölt feladat bejegyzései a kimutatásból is eltűnnek.

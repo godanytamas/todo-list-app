@@ -73,7 +73,7 @@ class _ProjectEditorDialogState extends State<_ProjectEditorDialog> {
         widget.initial == null ? l10n.projectEditorNew : l10n.projectEditorEdit,
       ),
       content: SizedBox(
-        width: 420,
+        width: AdaptiveForm.standardWidth,
         child: SingleChildScrollView(
           key: const Key('projectEditorForm'),
           child: Column(

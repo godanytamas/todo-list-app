@@ -39,6 +39,42 @@ abstract final class AppColors {
   /// A fejléc sötétebb díszítő foltja a brand színen.
   static const brandDeep = Color(0xFF00243A);
 
+  // Szinkron állapotsáv (offline mód, szinkronizálás, ütközés).
+
+  /// Offline mód: a brand szín sötét párja, fehér szöveggel.
+  static const syncOffline = brandDeep;
+
+  /// Visszatérés után a függő változások küldése.
+  static const syncSyncing = sky;
+
+  /// Minden változás felért a szerverre.
+  static const syncDone = success;
+
+  /// Ütköző módosítás a megosztott adatokban.
+  static const syncConflict = accent;
+
+  /// Jegyzet fejléce: szinkronban (pipa korongban).
+  static const syncOk = success;
+
+  /// A pipa korongja körüli világosabb gyűrű.
+  static const syncOkHalo = Color(0xFFBFE8D3);
+
+  /// Jegyzet fejléce: nincs szinkronban (x korongban).
+  static const syncNotSynced = urgent;
+
+  /// Az x korongja körüli világosabb gyűrű.
+  static const syncNotSyncedHalo = Color(0xFFF6C3C3);
+
+  /// Jegyzet fejléce: a változás éppen megy fel (forgó jelző).
+  static const syncBusy = sky;
+  static const syncBusyHalo = Color(0xFFD5E5EF);
+
+  /// Szöveg a sötét (offline, kész) sávon.
+  static const onSyncDark = Color(0xFFFFFFFF);
+
+  /// Szöveg a világos (szinkronizálás, ütközés) sávon.
+  static const onSyncLight = brandDeep;
+
   /// A projektekhez választható színek.
   static const projectPalette = <int>[
     0xFF003049, // brand (sötétkék)

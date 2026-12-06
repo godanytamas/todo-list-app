@@ -20,6 +20,8 @@ import '../../goals/presentation/daily_goal_chip.dart';
 import '../../navigation/presentation/app_shell.dart';
 import '../../projects/application/projects_providers.dart';
 import '../../projects/presentation/widgets/project_breadcrumb.dart';
+import '../../sync/application/connectivity.dart';
+import '../../sync/presentation/sync_indicator.dart';
 import '../application/live_providers.dart';
 import '../application/note_lock_providers.dart';
 import '../application/notes_providers.dart';
@@ -73,6 +75,8 @@ class NoteScreen extends ConsumerWidget {
           project: project,
           subtitle: note.title.isEmpty ? l10n.noteUntitled : note.title,
           onBack: back,
+          // Szinkronban van-e a jegyzet (a felső sáv helyett).
+          subtitleTrailing: NoteSyncIndicator(noteId: note.id),
         ),
         actions: appBarActions([
           ActionsMenuButton(
@@ -104,8 +108,10 @@ class NoteScreen extends ConsumerWidget {
                 noteKey: key,
               )
             : _LiveNoteEditor(
-                // Új korszaknál (zárolás/feloldás után) új közös munkamenet.
-                key: ValueKey('live-${note.id}-${note.liveEpoch}'),
+                // Új korszaknál (zárolás/feloldás után) a szerkesztő maga
+                // indít új közös munkamenetet (lásd didUpdateWidget), így
+                // az offline mentés nem tünteti el a szerkesztőt.
+                key: ValueKey('live-${note.id}'),
                 note: note,
               ),
       ),
@@ -200,10 +206,59 @@ class _LiveNoteEditorState extends ConsumerState<_LiveNoteEditor> {
   List<LivePresence> _people = const [];
   bool _failed = false;
 
+  /// A fejléc szinkron jelzése: van-e még ki nem jutott változás.
+  late final DocLocalBusy _busy = ref.read(
+    docLocalBusyProvider('notes/${widget.note.id}').notifier,
+  );
+  VoidCallback? _busyListener;
+
+  void _unwatchBusy() {
+    final listener = _busyListener;
+    if (listener != null) _session?.hasPendingChanges.removeListener(listener);
+    _busyListener = null;
+    final busy = _busy;
+    // Build / dispose közben nem módosítható provider.
+    scheduleMicrotask(() => busy.set(false));
+  }
+
   @override
   void initState() {
     super.initState();
     _repo = ref.read(notesRepositoryProvider);
+    // A dispose-ban már nem olvasható provider: most kérjük el.
+    _busy;
+    // Ha tudjuk, hogy nincs kapcsolat, nem várunk az élő csatornára: a
+    // hagyományos szerkesztő azonnal megnyílik.
+    _failed = ref.read(onlineProvider).value == false;
+    if (!_failed) unawaited(_start());
+  }
+
+  @override
+  void didUpdateWidget(_LiveNoteEditor old) {
+    super.didUpdateWidget(old);
+    // Új korszak (pl. zárolás után, vagy a tartalom az élő csatornán
+    // kívül változott): új közös munkamenet. A tartalék (offline)
+    // szerkesztő a helyén marad, és tovább ment.
+    if (_failed || widget.note.liveEpoch == old.note.liveEpoch) return;
+    _restart();
+  }
+
+  void _restart() {
+    _unwatchBusy();
+    unawaited(_presenceSub?.cancel());
+    _presenceSub = null;
+    unawaited(_session?.dispose());
+    _session = null;
+    _document?.onLocalChange = null;
+    _document = null;
+    final old = _controller;
+    _controller = null;
+    if (old != null) {
+      old.removeListener(_onSelection);
+      // Az aktuális képkocka még használhatja.
+      WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+    }
+    setState(() => _people = const []);
     unawaited(_start());
   }
 
@@ -253,11 +308,16 @@ class _LiveNoteEditorState extends ConsumerState<_LiveNoteEditor> {
       if (mounted) setState(() => _failed = true);
       return;
     }
-    if (!mounted) {
+    if (!mounted || widget.note.liveEpoch != epoch || _session != null) {
+      // Közben újraindult (új korszak) vagy megszűnt.
       unawaited(session.dispose());
       return;
     }
     _session = session;
+    void reportBusy() => _busy.set(session!.hasPendingChanges.value);
+    _busyListener = reportBusy;
+    session.hasPendingChanges.addListener(reportBusy);
+    reportBusy();
     _attach(LiveDocument.fromDelta(initial));
     _presenceSub = session.presence.listen((people) {
       if (mounted) setState(() => _people = people);
@@ -302,6 +362,7 @@ class _LiveNoteEditorState extends ConsumerState<_LiveNoteEditor> {
 
   @override
   void dispose() {
+    _unwatchBusy();
     unawaited(_presenceSub?.cancel());
     unawaited(_session?.dispose());
     _document?.onLocalChange = null;
@@ -314,7 +375,7 @@ class _LiveNoteEditorState extends ConsumerState<_LiveNoteEditor> {
   @override
   Widget build(BuildContext context) {
     if (_failed) {
-      return _NoteEditor(note: widget.note, noteKey: null, offline: true);
+      return _NoteEditor(note: widget.note, noteKey: null);
     }
     final controller = _controller;
     if (controller == null) {
@@ -377,12 +438,7 @@ class _LiveNoteEditorState extends ConsumerState<_LiveNoteEditor> {
 /// rajta, és a mentett változásokat. Ha felszabadul, automatikusan
 /// átvehetik (a legfrissebb tartalommal).
 class _NoteEditor extends ConsumerStatefulWidget {
-  const _NoteEditor({
-    super.key,
-    required this.note,
-    required this.noteKey,
-    this.offline = false,
-  });
+  const _NoteEditor({super.key, required this.note, required this.noteKey});
 
   final ProjectNote note;
 
@@ -390,9 +446,6 @@ class _NoteEditor extends ConsumerStatefulWidget {
   /// megnyitásakor rögzítjük, így a visszazárás után is el tudja menteni
   /// az utolsó változást.
   final Uint8List? noteKey;
-
-  /// Az élő csatorna nem érhető el: a hagyományos mentés működik.
-  final bool offline;
 
   @override
   ConsumerState<_NoteEditor> createState() => _NoteEditorState();
@@ -595,13 +648,6 @@ class _NoteEditorState extends ConsumerState<_NoteEditor> {
             icon: Icons.edit_note,
             leading: CollaboratorAvatar(uid: holder.uid, name: holder.name),
             text: context.l10n.noteEditLockedBy(holder.name),
-            padding: side,
-          )
-        else if (widget.offline)
-          _EditorBanner(
-            key: const Key('noteLiveOfflineBanner'),
-            icon: Icons.cloud_off_outlined,
-            text: context.l10n.noteLiveOffline,
             padding: side,
           ),
         Expanded(

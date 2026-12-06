@@ -20,6 +20,8 @@ import 'features/notifications/application/notifications_providers.dart';
 import 'features/notifications/application/push_service.dart';
 import 'core/router/app_router.dart';
 import 'features/notes/presentation/widgets/note_auto_lock.dart';
+import 'features/sync/presentation/sync_conflicts_sheet.dart';
+import 'features/sync/presentation/sync_status_bar.dart';
 import 'features/tasks/application/tasks_providers.dart';
 import 'features/update/presentation/required_update_gate.dart';
 import 'features/tasks/presentation/widgets/task_editor_sheet.dart';
@@ -132,6 +134,17 @@ class _TodoAppState extends ConsumerState<TodoApp> {
     await showTaskEditor(ctx, projectId: task.projectId, initial: task);
   }
 
+  /// Az ütköző módosítások áttekintése (a szinkron sávról).
+  void _reviewConflicts() {
+    final ctx = ref
+        .read(appRouterProvider)
+        .routerDelegate
+        .navigatorKey
+        .currentContext;
+    if (ctx == null || !ctx.mounted) return;
+    unawaited(showSyncConflictsSheet(ctx));
+  }
+
   /// A szerver ezen a nyelven írja az értesítések szövegét.
   void _saveLocale() {
     final code =
@@ -182,7 +195,13 @@ class _TodoAppState extends ConsumerState<TodoApp> {
           // Kritikus frissítésnél az app helyett a frissítés panel.
           child: NoteAutoLock(
             router: router,
-            child: RequiredUpdateGate(child: child!),
+            child: RequiredUpdateGate(
+              // Offline mód, szinkronizálás és ütközések jelzése felül.
+              child: SyncStatusBar(
+                onReviewConflicts: _reviewConflicts,
+                child: child!,
+              ),
+            ),
           ),
         );
       },

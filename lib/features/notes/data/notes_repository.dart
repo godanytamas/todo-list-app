@@ -13,7 +13,7 @@ import '../domain/project_note.dart';
 /// projekthez, az `access` a projekt tagjainak másolata). Zárolt jegyzet
 /// tartalma az `enc` mezőben, titkosítva.
 class NotesRepository {
-  NotesRepository(UserScopedStore store, {this._members})
+  NotesRepository(UserScopedStore store, {this._members, this._sync})
     : _uid = store.uid,
       _db = store.firestore {
     _col = store.rootCollection<ProjectNote>(
@@ -26,6 +26,42 @@ class NotesRepository {
   final String _uid;
   final FirebaseFirestore _db;
   final List<String>? Function(String projectId)? _members;
+
+  /// A közös írások bélyegzése az ütközésfelismeréshez (null: tesztben).
+  final SyncWriter? _sync;
+
+  /// Az ütközésfelismerés kollekciója és mezőcsoportjai: a cím és a nyílt
+  /// tartalom. A zárolt jegyzetet szerkesztési zár védi, azt nem követjük.
+  static const syncCollection = 'notes';
+  static const syncTitle = 'title';
+  static const syncContent = 'content';
+
+  /// A jegyzet követett csoportjai (összehasonlítható értékek).
+  static Map<String, Object?> syncGroups(ProjectNote n) => {
+    syncTitle: n.title,
+    if (!n.isLocked) syncContent: n.content,
+  };
+
+  /// Nyers dokumentumadatból jegyzet (az ütközésfelismeréshez).
+  static ProjectNote fromData(String id, Map<String, dynamic> data) =>
+      _from(id, data);
+
+  Map<String, Object?> _stamp(
+    String id,
+    String group, {
+    required Object? base,
+    required Object? next,
+    bool merge = false,
+  }) =>
+      _sync?.stamp(
+        syncCollection,
+        id,
+        base: {group: base},
+        next: {group: next},
+        groups: [group],
+        merge: merge,
+      ) ??
+      const {};
   late final TypedCollection<ProjectNote> _col;
 
   late final QueryBuilder _mine = whereContains('access', _uid);
@@ -63,8 +99,12 @@ class NotesRepository {
     return id;
   }
 
-  Future<void> rename(String id, String title) => _col.update(id, {
+  /// Átnevezés; a [previous] (a korábbi cím) az ütközésfelismeréshez kell.
+  Future<void> rename(String id, String title, {String? previous}) =>
+      _col.update(id, {
     'title': title,
+    if (previous != null)
+      ..._stamp(id, syncTitle, base: previous, next: title),
     'updatedAt': FirestoreConverters.serverTimestamp,
   });
 
@@ -90,9 +130,21 @@ class NotesRepository {
     Uint8List? key,
   }) => _col.update(note.id, {
     ..._contentFields(note, content, plain, key),
+    if (key == null && !note.isLocked)
+      ..._stamp(note.id, syncContent, base: note.content, next: content)
+    else
+      '${FieldSync.field}.$syncContent': FieldValue.delete(),
     'liveEpoch': _col.newId(),
     'updatedAt': FirestoreConverters.serverTimestamp,
   });
+
+  /// Egy korábbi (nyílt) tartalom visszaállítása ütközés után.
+  Future<void> restoreContent(ProjectNote current, String? content) =>
+      saveContent(
+        current,
+        content: content ?? '',
+        plain: notePlainText(content),
+      );
 
   /// A közös szerkesztés eredményének mentése, csak ha a [rev] újabb a
   /// már elmentettnél (így egy lemaradt kliens nem írhat vissza régebbi
@@ -117,6 +169,9 @@ class NotesRepository {
         'preview': _preview(plain),
         'enc': null,
         'liveRev': rev,
+        // Az élő szerkesztés összefésül: a mentés mindenki addigi
+        // változását tartalmazza, így nem írja felül őket.
+        ..._stamp(noteId, syncContent, base: null, next: content, merge: true),
         'updatedAt': FirestoreConverters.serverTimestamp,
       });
     });
@@ -132,6 +187,7 @@ class NotesRepository {
     Uint8List? key,
   }) => _col.update(note.id, {
     'lock': lock?.toMap(),
+    '${FieldSync.field}.$syncContent': FieldValue.delete(),
     'liveEpoch': _col.newId(),
     ..._contentFields(note, content, plain, lock == null ? null : key),
     'updatedAt': FirestoreConverters.serverTimestamp,
