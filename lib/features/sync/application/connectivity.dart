@@ -82,14 +82,21 @@ Stream<bool> debounceOffline(
 
 /// Van-e még fel nem küldött (a szerver által vissza nem igazolt) helyi
 /// változása a megadott dokumentumnak (pl. `notes/abc`).
+///
+/// A saját írások követéséből jön (`SyncErrors.pendingPaths`): a Firestore
+/// `hasPendingWrites` jelzése egyes esetekben (pl. új dokumentumnál) nem
+/// tisztult ki, és a jelző folyamatosan pörgött.
 final docPendingProvider = StreamProvider.family<bool, String>((ref, path) {
-  if (ref.watch(currentUidProvider) == null) return Stream.value(false);
-  final db = ref.watch(userStoreProvider).firestore;
-  return db
-      .doc(path)
-      .snapshots(includeMetadataChanges: true)
-      .map((s) => s.metadata.hasPendingWrites)
-      .handleError((Object _) {});
+  final paths = SyncErrors.pendingPaths;
+  final controller = StreamController<bool>();
+  void emit() => controller.add(paths.value.contains(path));
+  paths.addListener(emit);
+  emit();
+  ref.onDispose(() {
+    paths.removeListener(emit);
+    unawaited(controller.close());
+  });
+  return controller.stream.distinct();
 });
 
 /// Hány képernyő kéri, hogy a felső szinkron sáv (offline, szinkronizálás)

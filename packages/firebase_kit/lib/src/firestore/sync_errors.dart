@@ -19,9 +19,28 @@ abstract final class SyncErrors {
   static final _pending = ValueNotifier<int>(0);
   static int _inFlight = 0;
 
-  static void _changePending(int delta) {
+  /// Azok a dokumentumok (útvonal), amelyeknek van még vissza nem igazolt
+  /// írása. A saját írások követéséből jön (nem a Firestore metaadataiból),
+  /// így a visszaigazolás után biztosan kiürül.
+  static ValueListenable<Set<String>> get pendingPaths => _pendingPaths;
+  static final _pendingPaths = ValueNotifier<Set<String>>(const {});
+  static final _byPath = <String, int>{};
+
+  static void _changePending(int delta, String? path) {
     _inFlight += delta;
-    scheduleMicrotask(() => _pending.value = _inFlight);
+    if (path != null) {
+      final n = (_byPath[path] ?? 0) + delta;
+      if (n <= 0) {
+        _byPath.remove(path);
+      } else {
+        _byPath[path] = n;
+      }
+    }
+    scheduleMicrotask(() {
+      _pending.value = _inFlight;
+      final paths = _byPath.keys.toSet();
+      if (!setEquals(paths, _pendingPaths.value)) _pendingPaths.value = paths;
+    });
   }
 
   /// Az írás eredményét figyeli; hiba esetén jelzi, és a hívónak
@@ -30,7 +49,7 @@ abstract final class SyncErrors {
   /// A [path] (a dokumentum útvonala) alapján egy képernyő a saját
   /// dokumentumának hibáját is jelezheti.
   static Future<void> watch(Future<void> write, {String? path}) {
-    _changePending(1);
+    _changePending(1, path);
     return write
         .catchError((Object e) {
           if (e is FirebaseException) {
@@ -39,7 +58,7 @@ abstract final class SyncErrors {
             );
           }
         })
-        .whenComplete(() => _changePending(-1));
+        .whenComplete(() => _changePending(-1, path));
   }
 }
 

@@ -221,6 +221,7 @@ class NoteLiveSession {
     _writePresence();
     if (_client.revision > _savedRev) _scheduleSave();
     if (_client.hasPending) _scheduleSend(immediate: true);
+    _reportPending();
     return initial;
   }
 
@@ -340,6 +341,7 @@ class NoteLiveSession {
       _gapTimer = Timer(const Duration(seconds: 5), () => _resync());
     }
     if (_client.hasPending) _scheduleSend(immediate: true);
+    _reportPending();
   }
 
   Future<void> _resync() async {
@@ -408,6 +410,7 @@ class NoteLiveSession {
         _sending = false;
         if (identical(_inFlight?.result, result)) _inFlight = null;
         if (_disposed) return;
+        _reportPending();
         if (!ok) {
           _client.sendFailed();
           // Ha közben más írt erre a sorszámra, annak beérkezése után
@@ -543,8 +546,14 @@ class NoteLiveSession {
 
   // --- El nem küldött változások az eszközön ------------------------------
 
+  void _reportPending() {
+    if (!_disposed && _clientReady) {
+      hasPendingChanges.value = _client.hasPending;
+    }
+  }
+
   void _storePending() {
-    if (!_disposed) hasPendingChanges.value = _client.hasPending;
+    _reportPending();
     final p = prefs;
     if (p == null) return;
     final sent = _client.outstanding;

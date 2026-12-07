@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:alpha_todo/features/sync/domain/sync_journal.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_kit/firebase_kit.dart';
@@ -126,5 +128,16 @@ void main() {
         SyncVerdict.settled,
       );
     });
+  });
+
+  test('a dokumentum függő írása a visszaigazolással kiürül', () async {
+    final write = Completer<void>();
+    final done = SyncErrors.watch(write.future, path: 'notes/n1');
+    await pumpEventQueue();
+    expect(SyncErrors.pendingPaths.value, contains('notes/n1'));
+    write.complete();
+    await done;
+    await pumpEventQueue();
+    expect(SyncErrors.pendingPaths.value, isNot(contains('notes/n1')));
   });
 }
