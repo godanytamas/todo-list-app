@@ -21,7 +21,6 @@ import '../../projects/application/projects_providers.dart';
 import '../../projects/presentation/widgets/project_appearance.dart';
 import '../../tasks/application/tasks_providers.dart';
 import '../../tasks/domain/todo_task.dart';
-import '../../tasks/presentation/widgets/quick_add_field.dart';
 import '../../tasks/presentation/widgets/task_editor_sheet.dart';
 import '../../tasks/presentation/widgets/task_tile.dart';
 import '../application/home_providers.dart';
@@ -171,12 +170,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 pending.isEmpty;
             return CustomScrollView(
               slivers: [
-                const SliverPadding(
-                  padding: EdgeInsets.fromLTRB(20, 8, 20, 8),
-                  sliver: SliverToBoxAdapter(
-                    child: QuickAddField(projectId: ''),
-                  ),
-                ),
                 if (allClear)
                   SliverFillRemaining(
                     hasScrollBody: false,
@@ -283,8 +276,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           children: [
             // Színes, lekerekített ikon a szekció címe előtt.
             Container(
-              width: 32,
-              height: 32,
+              width: 24,
+              height: 24,
               decoration: BoxDecoration(
                 color: (color ?? theme.colorScheme.primary).withValues(
                   alpha: 0.12,
@@ -293,28 +286,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
               child: Icon(
                 icon,
-                size: 18,
+                size: 14,
                 color: color ?? theme.colorScheme.primary,
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     title,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w500,
-                    ),
+                    // Ugyanolyan, mint a Nemrég befejezett oldal szakaszcímei.
+                    style: theme.textTheme.labelLarge,
                     overflow: TextOverflow.ellipsis,
                   ),
                   if (subtitle != null)
                     Text(
                       subtitle,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyMedium?.copyWith(
+                      style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
