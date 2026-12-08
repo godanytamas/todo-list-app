@@ -71,6 +71,10 @@ Future<String?> showTextInputDialog(
   String initialValue = '',
   String hint = '',
   String? confirmLabel,
+
+  /// E-mail cím bekérése: e-mail billentyűzet, formátum-ellenőrzés, és a
+  /// szokásos (projekt szerkesztő) szélesség.
+  bool email = false,
 }) => showAdaptiveForm<String>(
   context,
   builder: (_) => _TextInputDialog(
@@ -78,8 +82,11 @@ Future<String?> showTextInputDialog(
     initialValue: initialValue,
     hint: hint,
     confirmLabel: confirmLabel,
+    email: email,
   ),
 );
+
+final _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
 /// A vezérlőt a widget állapota birtokolja, így csak akkor szabadul fel,
 /// amikor a párbeszédablak (a bezáró animáció után) ténylegesen eltűnik.
@@ -89,12 +96,14 @@ class _TextInputDialog extends StatefulWidget {
     required this.initialValue,
     required this.hint,
     required this.confirmLabel,
+    this.email = false,
   });
 
   final String title;
   final String initialValue;
   final String hint;
   final String? confirmLabel;
+  final bool email;
 
   @override
   State<_TextInputDialog> createState() => _TextInputDialogState();
@@ -109,25 +118,49 @@ class _TextInputDialogState extends State<_TextInputDialog> {
     super.dispose();
   }
 
+  String? _error;
+
   void _submit() {
     final v = _controller.text.trim();
-    if (v.isNotEmpty) Navigator.pop(context, v);
+    if (v.isEmpty) return;
+    if (widget.email && !_emailPattern.hasMatch(v)) {
+      setState(() => _error = context.l10n.valEmailInvalid);
+      return;
+    }
+    Navigator.pop(context, v);
   }
 
   @override
   Widget build(BuildContext context) => AdaptiveForm(
     title: Text(widget.title),
     // Szélesebb, mint pl. az új projekt ablaka (hosszabb címekhez).
-    content: SizedBox(
-      width: 512,
-      child: TextField(
-        controller: _controller,
-        autofocus: true,
-        decoration: InputDecoration(hintText: widget.hint),
-        textCapitalization: TextCapitalization.sentences,
-        onSubmitted: (_) => _submit(),
-      ),
-    ),
+    content: widget.email
+        ? TextField(
+            key: const Key('textInputEmail'),
+            controller: _controller,
+            autofocus: true,
+            keyboardType: TextInputType.emailAddress,
+            autofillHints: const [AutofillHints.email],
+            decoration: InputDecoration(
+              hintText: widget.hint,
+              prefixIcon: const Icon(Icons.mail_outline),
+              errorText: _error,
+            ),
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
+            onSubmitted: (_) => _submit(),
+          )
+        : SizedBox(
+            width: 512,
+            child: TextField(
+              controller: _controller,
+              autofocus: true,
+              decoration: InputDecoration(hintText: widget.hint),
+              textCapitalization: TextCapitalization.sentences,
+              onSubmitted: (_) => _submit(),
+            ),
+          ),
     actions: [
       TextButton(
         style: TextButton.styleFrom(
@@ -137,6 +170,7 @@ class _TextInputDialogState extends State<_TextInputDialog> {
         child: Text(context.l10n.commonCancel),
       ),
       FilledButton(
+        key: const Key('textInputConfirm'),
         onPressed: _submit,
         child: Text(widget.confirmLabel ?? context.l10n.commonSave),
       ),

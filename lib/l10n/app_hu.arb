@@ -707,5 +707,6 @@
   "teamSeatsContinue": "Tovább",
   "teamSeatsConfirmTitle": "Módosítod az előfizetést?",
   "teamSeatsConfirmMessage": "A fizetett helyek új száma {to} lesz (most {from}). Ezzel az előfizetésed azonnal módosul, és a különbözetet a Paddle most kiszámlázza. Biztosan folytatod?",
-  "teamSeatsConfirmAction": "Igen, módosítom és fizetek"
+  "teamSeatsConfirmAction": "Igen, módosítom és fizetek",
+  "shareInviteTitle": "Felhasználó meghívása"
 }

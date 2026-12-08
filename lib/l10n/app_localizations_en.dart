@@ -2431,4 +2431,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get teamSeatsConfirmAction => 'Yes, change and pay';
+
+  @override
+  String get shareInviteTitle => 'Invite user';
 }

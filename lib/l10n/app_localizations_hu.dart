@@ -2357,4 +2357,7 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get teamSeatsConfirmAction => 'Igen, módosítom és fizetek';
+
+  @override
+  String get shareInviteTitle => 'Felhasználó meghívása';
 }

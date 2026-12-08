@@ -96,6 +96,7 @@ class _TeamViewState extends ConsumerState<TeamView> {
       title: l10n.teamInvite,
       hint: l10n.teamInviteEmailHint,
       confirmLabel: l10n.teamInvite,
+      email: true,
     );
     if (email == null || !mounted) return;
     setState(() => _busy = 'invite');

@@ -220,8 +220,15 @@ class _TaskTileState extends ConsumerState<TaskTile> {
           text: '${task.attachments.length}',
           color: muted,
         ),
-      for (final tag in task.tags)
-        _Meta(icon: Icons.sell_outlined, text: tag, color: scheme.primary),
+      // A címkék egy elemként, vesszővel elválasztva, szürkén (mint a
+      // dátum).
+      if (task.tags.isNotEmpty)
+        _Meta(
+          key: const Key('taskTileTags'),
+          icon: Icons.sell_outlined,
+          text: task.tags.join(', '),
+          color: muted,
+        ),
     ];
 
     final card = Card(

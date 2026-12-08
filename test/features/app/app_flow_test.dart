@@ -404,6 +404,59 @@ void main() {
     expect(find.byType(FloatingActionButton), findsOneWidget);
   });
 
+  testWidgets('feladatsor: a címkék vesszővel elválasztva, szürkén', (
+    tester,
+  ) async {
+    final db = await _seed();
+    await db.collection('tasks').doc('tg').set({
+      'access': ['u1'],
+      'projectId': '',
+      'listId': '',
+      'title': 'Címkés',
+      'isDone': false,
+      'priority': 'none',
+      'tags': ['bolt', 'hétvége'],
+      'subtasks': <Map<String, dynamic>>[],
+    });
+    await _pumpApp(tester, db);
+    await tester.pumpAndSettle();
+    final tags = find.text('bolt, hétvége');
+    expect(tags, findsOneWidget);
+    expect(
+      find.ancestor(of: tags, matching: find.byKey(const Key('taskTileTags'))),
+      findsOneWidget,
+    );
+    expect(
+      tester.widget<Text>(tags).style?.color,
+      Theme.of(tester.element(tags)).colorScheme.onSurfaceVariant,
+    );
+  });
+
+  testWidgets(
+    'projektbeállítások: meghívás gomb a lista felett, párbeszédablak',
+    (tester) async {
+      final db = await _seed();
+      await db.doc('subscriptions/u1').set({
+        'tier': 'pro',
+        'tierUntil': DateTime.now().add(const Duration(days: 30)),
+      });
+      final container = await _pumpApp(tester, db);
+      container.read(appRouterProvider).go(AppRoutes.projectSettings('p1'));
+      await tester.pumpAndSettle();
+      final button = find.byKey(const Key('projectInviteButton'));
+      await tester.ensureVisible(button);
+      expect(find.text('Felhasználó meghívása'), findsOneWidget);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('textInputEmail')), 'rossz');
+      await tester.tap(find.byKey(const Key('textInputConfirm')));
+      await tester.pumpAndSettle();
+      // Hibás cím: a párbeszédablak nyitva marad, hibaüzenettel.
+      expect(find.byKey(const Key('textInputEmail')), findsOneWidget);
+      expect(find.text('Érvénytelen email-cím.'), findsOneWidget);
+    },
+  );
+
   testWidgets('keresés: cím, leírás, ékezet nélkül is', (tester) async {
     final db = await _seed();
     final container = await _pumpApp(tester, db);

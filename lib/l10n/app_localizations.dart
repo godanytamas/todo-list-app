@@ -4177,6 +4177,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Yes, change and pay'**
   String get teamSeatsConfirmAction;
+
+  /// No description provided for @shareInviteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite user'**
+  String get shareInviteTitle;
 }
 
 class _AppLocalizationsDelegate

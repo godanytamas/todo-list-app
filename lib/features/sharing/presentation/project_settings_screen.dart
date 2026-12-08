@@ -9,7 +9,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/firebase_providers.dart';
 import '../../../core/router/app_router.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/actions_menu.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -156,7 +155,16 @@ class ProjectSettingsScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 28),
               // 3. Közreműködők.
-              Text(l10n.shareCollaborators, style: heading),
+              // Mint a Beállítások / Csapat alatt: a lista felett jobbra a
+              // meghívás gomb, ami párbeszédablakban kéri az e-mail címet.
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(l10n.shareCollaborators, style: heading),
+                  ),
+                  if (owner) _InviteButton(projectId: projectId),
+                ],
+              ),
               const SizedBox(height: 4),
               Text(
                 owner ? l10n.shareOwnerHint : l10n.shareMemberHint,
@@ -165,10 +173,6 @@ class ProjectSettingsScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              if (owner) ...[
-                _InviteForm(projectId: projectId),
-                const SizedBox(height: 16),
-              ],
               Card(
                 margin: EdgeInsets.zero,
                 clipBehavior: Clip.antiAlias,
@@ -344,65 +348,57 @@ class _ActionCard extends StatelessWidget {
   }
 }
 
-class _InviteForm extends ConsumerStatefulWidget {
-  const _InviteForm({required this.projectId});
+/// Meghívás gomb: párbeszédablakban (telefonon alsó lapon) kéri az e-mail
+/// címet, az eredményt értesítő sávban jelzi.
+class _InviteButton extends ConsumerStatefulWidget {
+  const _InviteButton({required this.projectId});
 
   final String projectId;
 
   @override
-  ConsumerState<_InviteForm> createState() => _InviteFormState();
+  ConsumerState<_InviteButton> createState() => _InviteButtonState();
 }
 
-class _InviteFormState extends ConsumerState<_InviteForm> {
-  final _email = TextEditingController();
+class _InviteButtonState extends ConsumerState<_InviteButton> {
   bool _busy = false;
-  String? _error;
-  String? _sent;
 
-  @override
-  void dispose() {
-    _email.dispose();
-    super.dispose();
-  }
-
-  Future<void> _send() async {
+  Future<void> _invite() async {
     final l10n = context.l10n;
-    final email = _email.text.trim();
-    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
-      setState(() {
-        _error = l10n.valEmailInvalid;
-        _sent = null;
-      });
-      return;
-    }
     // Free csomagban nem lehet vendéget hívni (a szerver is ellenőrzi).
     // Csapatprojektnél a csapat csomagja, személyesnél a saját számít.
     if (ref.read(projectOwnerLimitsProvider(widget.projectId)).maxGuests == 0) {
       await showProRequired(context, l10n.proGuests);
       return;
     }
-    setState(() {
-      _busy = true;
-      _error = null;
-      _sent = null;
-    });
+    final email = await showTextInputDialog(
+      context,
+      title: l10n.shareInviteTitle,
+      hint: l10n.shareInviteHint,
+      confirmLabel: l10n.shareInvite,
+      email: true,
+    );
+    if (email == null || !mounted) return;
+    setState(() => _busy = true);
     try {
       final mailed = await ref
           .read(sharingRepositoryProvider)
           .invite(widget.projectId, email);
-      if (!mounted) return;
-      _email.clear();
-      setState(
-        () => _sent = mailed
-            ? l10n.shareInviteSent(email)
-            : l10n.shareInviteSentNoMail(email),
-      );
+      if (mounted) {
+        showSnack(
+          context,
+          mailed
+              ? l10n.shareInviteSent(email)
+              : l10n.shareInviteSentNoMail(email),
+        );
+      }
     } on SharingException catch (e) {
-      if (e.error == SharingError.proRequired && mounted) {
+      if (!mounted) return;
+      if (e.error == SharingError.proRequired) {
+        setState(() => _busy = false);
         await showProRequired(context, l10n.proGuests);
         return;
       }
-      if (mounted) setState(() => _error = sharingErrorText(e, l10n));
+      showSnack(context, sharingErrorText(e, l10n));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -411,81 +407,16 @@ class _InviteFormState extends ConsumerState<_InviteForm> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // A gomb pontosan olyan magas, mint a mező (a hiba a sor alatt).
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: TextField(
-                  key: const Key('projectInviteEmail'),
-                  controller: _email,
-                  keyboardType: TextInputType.emailAddress,
-                  autofillHints: const [AutofillHints.email],
-                  textInputAction: TextInputAction.send,
-                  onSubmitted: (_) => unawaited(_send()),
-                  decoration: InputDecoration(
-                    hintText: l10n.shareInviteHint,
-                    prefixIcon: const Icon(Icons.mail_outline),
-                    enabledBorder: _error == null
-                        ? null
-                        : OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(
-                              AppTheme.controlRadius,
-                            ),
-                            borderSide: BorderSide(
-                              color: theme.colorScheme.error,
-                              width: 1.2,
-                            ),
-                          ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              FilledButton.icon(
-                key: const Key('projectInviteSend'),
-                onPressed: _busy ? null : () => unawaited(_send()),
-                icon: _busy
-                    ? SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: theme.colorScheme.primary,
-                        ),
-                      )
-                    : const Icon(Icons.send_outlined, size: 18),
-                label: Text(l10n.shareInvite),
-              ),
-            ],
-          ),
-        ),
-        if (_error != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 6, left: 12),
-            child: Text(
-              _error!,
-              key: const Key('projectInviteError'),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.error,
-              ),
-            ),
-          ),
-        if (_sent != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              _sent!,
-              key: const Key('projectInviteSent'),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.primary,
-              ),
-            ),
-          ),
-      ],
+    return TextButton.icon(
+      key: const Key('projectInviteButton'),
+      onPressed: _busy ? null : () => unawaited(_invite()),
+      icon: _busy
+          ? const SizedBox.square(
+              dimension: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.person_add_alt_outlined),
+      label: Text(l10n.shareInviteTitle),
     );
   }
 }
