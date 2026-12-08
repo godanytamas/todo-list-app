@@ -1,5 +1,3 @@
-import '../../../core/config/app_links.dart';
-
 import 'dart:async';
 
 import 'package:flutter/services.dart';
@@ -23,6 +21,10 @@ import '../../tasks/application/tasks_providers.dart';
 import '../application/time_providers.dart';
 import '../domain/time_entry.dart';
 import 'duration_format.dart';
+import 'time_report_export.dart';
+import '../../../core/widgets/actions_menu.dart';
+import '../../subscription/application/subscription_providers.dart';
+import '../../subscription/presentation/pro_gate.dart';
 
 /// Havi kimutatás a ráfordított időről: összesen, naponként,
 /// projektenként, személyenként és feladatonként. Alapból a saját idő;
@@ -75,22 +77,15 @@ class _TimeReportScreenState extends ConsumerState<TimeReportScreen> {
         leading: shellMenuButton(context),
         title: Text(l10n.navTimeReport),
         actions: appBarActions([
-          IconButton(
-            key: const Key('timeReportCopy'),
-            tooltip: l10n.timeReportCopy,
-            icon: const Icon(Icons.copy_all_outlined),
-            onPressed: report == null || report.isEmpty
+          _ExportButton(
+            export: report == null || report.isEmpty
                 ? null
-                : () {
-                    unawaited(
-                      Clipboard.setData(
-                        ClipboardData(
-                          text: _table(report, l10n, projectName, personName),
-                        ),
-                      ),
-                    );
-                    showSnack(context, l10n.timeReportCopied);
-                  },
+                : TimeReportExport(
+                    report: report,
+                    l10n: l10n,
+                    projectName: projectName,
+                    personName: personName,
+                  ),
           ),
         ]),
       ),
@@ -319,48 +314,76 @@ class _TimeReportScreenState extends ConsumerState<TimeReportScreen> {
     }
     return null;
   }
+}
 
-  /// A hónap bejegyzései tabulátorral tagolt táblázatként (táblázatkezelőbe
-  /// illeszthető).
-  static String _table(
-    MonthlyTimeReport r,
-    AppLocalizations l10n,
-    String Function(String) projectName,
-    String Function(String) personName,
-  ) {
-    String cell(String s) => s.replaceAll(RegExp(r'[\t\r\n]+'), ' ');
-    // A táblázatkezelő a nyelv tizedesjelét várja: magyarul az „1.5”-öt
-    // dátumnak (jan. 5.) venné, ezért ott tizedesvessző.
-    final comma =
-        NumberFormat.decimalPattern(l10n.localeName).symbols.DECIMAL_SEP == ',';
-    String hours(int minutes) {
-      final h = decimalHours(minutes);
-      return comma ? h.replaceAll('.', ',') : h;
+/// Export gomb: vágólap, CSV, PDF. Pro funkció; free csomagban „Pro
+/// funkció” üzenetet ad.
+class _ExportButton extends ConsumerWidget {
+  const _ExportButton({required this.export});
+
+  /// Null, ha nincs mit exportálni.
+  final TimeReportExport? export;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final allowed = ref.watch(myLimitsProvider).timeExport;
+    final export = this.export;
+    if (!allowed) {
+      return IconButton(
+        key: const Key('timeReportExport'),
+        tooltip: l10n.timeReportExport,
+        icon: const Icon(Icons.file_download_outlined),
+        onPressed: () => showProRequired(context, l10n.proExport),
+      );
+    }
+    if (export == null) {
+      return IconButton(
+        key: const Key('timeReportExport'),
+        tooltip: l10n.timeReportExport,
+        icon: const Icon(Icons.file_download_outlined),
+        onPressed: null,
+      );
     }
 
-    final rows = [
-      [
-        l10n.timeDay,
-        l10n.timeColProject,
-        l10n.timeColTask,
-        l10n.timeColPerson,
-        l10n.timeColHours,
-        l10n.timeColNote,
-        l10n.timeColLink,
+    Future<void> save(bool pdf) async {
+      try {
+        if (await export.save(asPdf: pdf) && context.mounted) {
+          showSnack(context, l10n.timeReportSaved);
+        }
+      } catch (e) {
+        debugPrint('Export failed: $e');
+        if (context.mounted) showSnack(context, l10n.timeReportExportFailed);
+      }
+    }
+
+    return ActionsMenuButton(
+      key: const Key('timeReportExport'),
+      icon: Icons.file_download_outlined,
+      actions: [
+        MenuAction(
+          key: const Key('timeReportCopy'),
+          icon: Icons.copy_all_outlined,
+          label: l10n.timeReportCopy,
+          onSelected: () {
+            unawaited(Clipboard.setData(ClipboardData(text: export.tsv())));
+            showSnack(context, l10n.timeReportCopied);
+          },
+        ),
+        MenuAction(
+          key: const Key('timeReportCsv'),
+          icon: Icons.table_chart_outlined,
+          label: l10n.timeReportCsv,
+          onSelected: () => unawaited(save(false)),
+        ),
+        MenuAction(
+          key: const Key('timeReportPdf'),
+          icon: Icons.picture_as_pdf_outlined,
+          label: l10n.timeReportPdf,
+          onSelected: () => unawaited(save(true)),
+        ),
       ],
-      for (final e in r.entries.reversed)
-        [
-          TimeEntry.dayKey(e.entry.day),
-          projectName(e.projectId),
-          e.taskTitle,
-          personName(e.entry.uid),
-          hours(e.entry.minutes),
-          e.entry.note,
-          taskWebUrl(e.taskId),
-        ],
-      ['', '', '', l10n.timeReportTotal, hours(r.totalMinutes), '', ''],
-    ];
-    return rows.map((r) => r.map(cell).join('\t')).join('\n');
+    );
   }
 }
 

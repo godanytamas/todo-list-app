@@ -5,8 +5,14 @@ import 'package:firebase_storage/firebase_storage.dart';
 /// A csatolt fájlok tárolása (Firebase Storage). Absztrakt, hogy a
 /// tesztekben helyettesíthető legyen.
 abstract class AttachmentStore {
-  /// Feltöltés a megadott helyre.
-  Future<void> upload(String path, Uint8List data, {String? contentType});
+  /// Feltöltés a megadott helyre, egyéni metaadatokkal (pl. `billTo`: kinek
+  /// a tárhelykvótájába számít).
+  Future<void> upload(
+    String path,
+    Uint8List data, {
+    String? contentType,
+    Map<String, String> metadata = const {},
+  });
 
   /// Letöltési link (a fájl megnyitásához).
   Future<String> downloadUrl(String path);
@@ -22,10 +28,14 @@ class FirebaseAttachmentStore implements AttachmentStore {
     String path,
     Uint8List data, {
     String? contentType,
+    Map<String, String> metadata = const {},
   }) async {
     await _storage
         .ref(path)
-        .putData(data, SettableMetadata(contentType: contentType));
+        .putData(
+          data,
+          SettableMetadata(contentType: contentType, customMetadata: metadata),
+        );
   }
 
   @override

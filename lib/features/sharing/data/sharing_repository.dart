@@ -51,6 +51,9 @@ class SharingRepository {
           SharingError.wrongEmail,
         'failed-precondition' => SharingError.notPending,
         'not-found' => SharingError.notFound,
+        'resource-exhausted' when e.message == 'guest-limit' =>
+          SharingError.guestLimit,
+        'resource-exhausted' => SharingError.proRequired,
         _ => SharingError.other,
       }, e.message ?? e.code);
     } catch (e) {

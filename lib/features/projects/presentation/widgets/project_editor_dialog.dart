@@ -3,26 +3,45 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/widgets/dialogs.dart';
+import '../../../subscription/application/subscription_providers.dart';
+import '../../../subscription/presentation/pro_gate.dart';
+import '../../../team/application/team_providers.dart';
 import '../../application/projects_providers.dart';
 import '../../domain/project.dart';
 import 'project_appearance.dart';
 
 /// A projekt szerkesztő eredménye.
-typedef ProjectDraft = ({String name, int colorValue, String iconKey});
+typedef ProjectDraft = ({
+  String name,
+  int colorValue,
+  String iconKey,
+  bool teamProject,
+});
 
 /// Új projekt létrehozása vagy meglévő szerkesztése (név, szín, ikon).
 Future<ProjectDraft?> showProjectEditor(
   BuildContext context, {
   Project? initial,
+  String? teamName,
 }) => showAdaptiveForm<ProjectDraft>(
   context,
-  builder: (_) => _ProjectEditorDialog(initial: initial),
+  builder: (_) => _ProjectEditorDialog(initial: initial, teamName: teamName),
 );
 
 /// Új projekt létrehozása párbeszédablakkal; az új projekt azonosítója,
 /// vagy null, ha megszakították.
+///
+/// Free csomagban legfeljebb a csomag korlátjának megfelelő saját projekt
+/// lehet; e fölött „Pro funkció” üzenet jelenik meg.
 Future<String?> createProjectFlow(BuildContext context, WidgetRef ref) async {
-  final draft = await showProjectEditor(context);
+  final max = ref.read(myLimitsProvider).maxOwnedProjects;
+  if (max != null && ref.read(ownedProjectCountProvider) >= max) {
+    await showProRequired(context, context.l10n.proProjectLimit(max));
+    return null;
+  }
+  // Csapattagként csapatprojektet is létrehozhat (alapból az lesz).
+  final team = ref.read(myTeamProvider).value;
+  final draft = await showProjectEditor(context, teamName: team?.name);
   if (draft == null) return null;
   return ref
       .read(projectsRepositoryProvider)
@@ -30,13 +49,17 @@ Future<String?> createProjectFlow(BuildContext context, WidgetRef ref) async {
         name: draft.name,
         colorValue: draft.colorValue,
         iconKey: draft.iconKey,
+        teamId: draft.teamProject ? team?.id : null,
       );
 }
 
 class _ProjectEditorDialog extends StatefulWidget {
-  const _ProjectEditorDialog({this.initial});
+  const _ProjectEditorDialog({this.initial, this.teamName});
 
   final Project? initial;
+
+  /// A csapatom neve: új projektnél választható, hogy csapatprojekt legyen.
+  final String? teamName;
 
   @override
   State<_ProjectEditorDialog> createState() => _ProjectEditorDialogState();
@@ -47,6 +70,7 @@ class _ProjectEditorDialogState extends State<_ProjectEditorDialog> {
   late int _color =
       widget.initial?.colorValue ?? ProjectAppearance.colors.first;
   late String _icon = widget.initial?.iconKey ?? 'folder';
+  late bool _team = widget.teamName != null;
 
   @override
   void dispose() {
@@ -61,6 +85,7 @@ class _ProjectEditorDialogState extends State<_ProjectEditorDialog> {
       name: name,
       colorValue: _color,
       iconKey: _icon,
+      teamProject: widget.initial == null && widget.teamName != null && _team,
     ));
   }
 
@@ -136,6 +161,22 @@ class _ProjectEditorDialogState extends State<_ProjectEditorDialog> {
                     ),
                 ],
               ),
+              if (widget.initial == null && widget.teamName != null) ...[
+                const SizedBox(height: 12),
+                SwitchListTile(
+                  key: const Key('projectTeamSwitch'),
+                  contentPadding: EdgeInsets.zero,
+                  value: _team,
+                  onChanged: (v) => setState(() => _team = v),
+                  secondary: const Icon(Icons.groups_outlined),
+                  title: Text(l10n.teamProject),
+                  subtitle: Text(
+                    _team
+                        ? l10n.teamProjectHint(widget.teamName!)
+                        : l10n.teamPrivacyNote,
+                  ),
+                ),
+              ],
             ],
           ),
         ),

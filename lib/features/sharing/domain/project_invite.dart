@@ -50,6 +50,12 @@ enum SharingError {
   wrongEmail,
   notPending,
   notFound,
+
+  /// A meghíváshoz Pro csomag kell.
+  proRequired,
+
+  /// Elérte a vendégek számának korlátját.
+  guestLimit,
   other,
 }
 

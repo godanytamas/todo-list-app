@@ -79,6 +79,18 @@ class NoteCard extends ConsumerWidget {
                             color: color,
                           ),
                         ],
+                        if (note.isPrivate) ...[
+                          const SizedBox(width: 4),
+                          Tooltip(
+                            message: l10n.notePrivateHint,
+                            child: Icon(
+                              Icons.visibility_off_outlined,
+                              key: Key('notePrivateIcon-${note.id}'),
+                              size: 18,
+                              color: color,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                     const SizedBox(height: 10),

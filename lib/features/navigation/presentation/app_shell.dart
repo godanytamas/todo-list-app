@@ -1,7 +1,10 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/breakpoints.dart';
+import '../../team/application/team_providers.dart';
+import '../../subscription/application/subscription_providers.dart';
 import 'app_sidebar.dart';
 
 /// Az alkalmazás kerete. Széles képernyőn (desktop, tablet) állandó
@@ -20,7 +23,10 @@ class _AppShellState extends State<AppShell> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      _KeepSubscription(child: _layout(context));
+
+  Widget _layout(BuildContext context) {
     final location = widget.location;
     final child = widget.child;
     if (Breakpoints.isWide(context)) {
@@ -57,6 +63,22 @@ class _AppShellState extends State<AppShell> {
         body: child,
       ),
     );
+  }
+}
+
+/// Bejelentkezve folyamatosan figyeli az előfizetést, hogy a műveletek
+/// (pl. jegyzetzár, csatolás) mindig a betöltött csomaggal döntsenek.
+class _KeepSubscription extends ConsumerWidget {
+  const _KeepSubscription({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen(subscriptionProvider, (_, _) {});
+    // A csapatom is legyen betöltve (pl. az új projekt csapat kapcsolójához).
+    ref.listen(myTeamProvider, (_, _) {});
+    return child;
   }
 }
 

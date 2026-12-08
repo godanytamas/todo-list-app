@@ -7,6 +7,7 @@ import '../../../core/crypto/note_crypto.dart';
 import '../data/notes_repository.dart';
 import '../domain/note_lock.dart';
 import '../domain/project_note.dart';
+import '../../subscription/application/subscription_providers.dart';
 import 'note_lock_providers.dart';
 import 'notes_providers.dart';
 
@@ -41,10 +42,14 @@ class NoteLockActions {
     final lock = await NoteLock.wrap(password, key);
     _keys.unlock(note.id, key);
     var escrowed = true;
-    try {
-      await _ref.read(noteResetServiceProvider).escrow(note.id, key);
-    } catch (_) {
-      escrowed = false;
+    // Szerveres kulcsletét (elfelejtett jelszóhoz, több eszközhöz) csak
+    // fizetős csomagban; free-ben a zár egy eszközhöz kötött.
+    if (_ref.read(myLimitsProvider).noteKeySync) {
+      try {
+        await _ref.read(noteResetServiceProvider).escrow(note.id, key);
+      } catch (_) {
+        escrowed = false;
+      }
     }
     final content = note.content ?? '';
     await _ref

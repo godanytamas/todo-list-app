@@ -9,9 +9,6 @@ class TaskAttachment {
     this.contentType,
   });
 
-  /// Egy fájl legfeljebb ekkora lehet (5 MB).
-  static const maxBytes = 5 * 1024 * 1024;
-
   /// Egy feladathoz legfeljebb ennyi fájl csatolható.
   static const maxPerTask = 10;
 

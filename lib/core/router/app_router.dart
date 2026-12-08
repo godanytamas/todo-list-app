@@ -34,6 +34,7 @@ abstract final class AppRoutes {
   static const home = '/home';
   static const projects = '/projects';
   static const settings = '/settings';
+  static const settingsSubscription = '/settings/subscription';
   static const searchPath = '/search';
   static const tags = '/tags';
   static const recentlyDone = '/recently-done';

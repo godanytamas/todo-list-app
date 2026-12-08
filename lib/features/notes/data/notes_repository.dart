@@ -102,11 +102,11 @@ class NotesRepository {
   /// Átnevezés; a [previous] (a korábbi cím) az ütközésfelismeréshez kell.
   Future<void> rename(String id, String title, {String? previous}) =>
       _col.update(id, {
-    'title': title,
-    if (previous != null)
-      ..._stamp(id, syncTitle, base: previous, next: title),
-    'updatedAt': FirestoreConverters.serverTimestamp,
-  });
+        'title': title,
+        if (previous != null)
+          ..._stamp(id, syncTitle, base: previous, next: title),
+        'updatedAt': FirestoreConverters.serverTimestamp,
+      });
 
   Future<void> delete(String id) => _col.delete(id);
 
@@ -115,6 +115,15 @@ class NotesRepository {
     'archived': archived,
     'archivedAt': archived ? FirestoreConverters.serverTimestamp : null,
   });
+
+  /// Privát (csak a szerzője látja) vagy újra a projekt tagjaival közös.
+  /// Csak a szerző kapcsolhatja; a szabályok Team csomagot kérnek hozzá.
+  Future<void> setPrivate(ProjectNote note, bool private) =>
+      _col.update(note.id, {
+        'private': private,
+        'access': private ? [_uid] : _members?.call(note.projectId) ?? [_uid],
+        'updatedAt': FirestoreConverters.serverTimestamp,
+      });
 
   Future<void> deleteByProject(String projectId) => _col.deleteWhere(
     (q) => _mine(q).where('projectId', isEqualTo: projectId),
@@ -252,6 +261,8 @@ class NotesRepository {
     liveEpoch: d['liveEpoch'] as String? ?? '',
     archived: d['archived'] == true,
     archivedAt: FirestoreConverters.toDateTime(d['archivedAt']),
+    createdBy: d['createdBy'] as String? ?? '',
+    isPrivate: d['private'] == true,
   );
 
   Map<String, dynamic> _to(ProjectNote n) => {

@@ -1146,14 +1146,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get taskAttach => 'Browse';
 
   @override
-  String get taskAttachHint => 'Up to 5 MB per file, 10 files per task.';
+  String taskAttachHint(int mb) {
+    return 'Up to $mb MB per file, 10 files per task.';
+  }
 
   @override
   String get taskAttachUploading => 'Uploading…';
 
   @override
-  String taskAttachTooLarge(String name) {
-    return '“$name” is too large (5 MB max).';
+  String taskAttachTooLarge(String name, int mb) {
+    return '“$name” is too large ($mb MB max).';
   }
 
   @override
@@ -1898,4 +1900,355 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get timeColLink => 'Link';
+
+  @override
+  String get settingsSubscription => 'Subscription';
+
+  @override
+  String get proFeatureTitle => 'Pro feature';
+
+  @override
+  String get subscribeButton => 'Subscribe';
+
+  @override
+  String get subscriptionTrialStarted => 'Your 14-day Pro trial has started.';
+
+  @override
+  String get subscriptionTrialUsed =>
+      'You have already used your free Pro trial.';
+
+  @override
+  String get subscriptionFreeForever => 'Free plan, no expiry';
+
+  @override
+  String get subscriptionNoExpiry => 'No expiry';
+
+  @override
+  String subscriptionTrialUntil(String date) {
+    return 'Trial ends on $date';
+  }
+
+  @override
+  String subscriptionValidUntil(String date) {
+    return 'Valid until $date';
+  }
+
+  @override
+  String get subscriptionTrial => 'trial';
+
+  @override
+  String get subscriptionCurrent => 'Current plan';
+
+  @override
+  String get subscriptionProjects => 'Own projects';
+
+  @override
+  String get subscriptionStorage => 'File storage';
+
+  @override
+  String get subscriptionNoUploads => 'No file uploads';
+
+  @override
+  String subscriptionReadOnlyProjects(int max) {
+    return 'On the Free plan only $max of your projects are editable; the rest are read-only (nothing is deleted).';
+  }
+
+  @override
+  String get subscriptionStartTrial => 'Start 14-day Pro trial';
+
+  @override
+  String get subscriptionManage => 'Manage subscription';
+
+  @override
+  String get subscriptionProIncludes => 'Pro includes';
+
+  @override
+  String get subscriptionFreeIncludes =>
+      'Free includes tasks, notes, offline mode, reminders, time tracking, and joining projects shared with you.';
+
+  @override
+  String get proFeatureProjects => 'Unlimited projects';
+
+  @override
+  String get proFeatureUploads =>
+      'File attachments: 5 GB storage, up to 25 MB per file';
+
+  @override
+  String get proFeatureGuests => 'Share projects with up to 3 guests';
+
+  @override
+  String get proFeatureLive => 'Real-time co-editing of notes';
+
+  @override
+  String get proFeatureExport => 'Time report export (CSV, PDF)';
+
+  @override
+  String get proFeatureKeySync => 'Locked notes on all your devices';
+
+  @override
+  String get tierFree => 'Free';
+
+  @override
+  String get tierPro => 'Pro';
+
+  @override
+  String get tierTeam => 'Team';
+
+  @override
+  String proProjectLimit(int max) {
+    return 'The Free plan includes up to $max projects of your own. More projects are a Pro feature.';
+  }
+
+  @override
+  String get projectReadOnlyOwner =>
+      'This project is read-only: the Free plan allows only 3 editable projects. Nothing has been deleted.';
+
+  @override
+  String get projectReadOnlyMember =>
+      'This project is read-only because of its owner\'s plan.';
+
+  @override
+  String get proLearnMore => 'Details';
+
+  @override
+  String get proUploads =>
+      'Attaching files is a Pro feature. Pro includes 5 GB of storage and files up to 25 MB.';
+
+  @override
+  String get proUploadsShort => 'Attaching files is a Pro feature.';
+
+  @override
+  String get taskAttachQuotaFull => 'Your storage is full.';
+
+  @override
+  String get taskAttachNotAllowed =>
+      'Upload not allowed: the project owner\'s storage is full or their Pro plan has expired.';
+
+  @override
+  String get proGuests =>
+      'Inviting guests to your projects is a Pro feature (up to 3 guests).';
+
+  @override
+  String get shareErrorGuestLimit =>
+      'You\'ve reached the guest limit (3 guests across all your projects).';
+
+  @override
+  String get proExport =>
+      'Exporting the time report (table, CSV, PDF) is a Pro feature. Time tracking itself stays free.';
+
+  @override
+  String get timeReportExport => 'Export';
+
+  @override
+  String get timeReportCsv => 'Save as CSV';
+
+  @override
+  String get timeReportPdf => 'Save as PDF';
+
+  @override
+  String get timeReportSaved => 'Report saved.';
+
+  @override
+  String get timeReportExportFailed => 'Couldn\'t save the report.';
+
+  @override
+  String get subscriptionBuyYearly => 'Pro – yearly';
+
+  @override
+  String get subscriptionBuyMonthly => 'Pro – monthly';
+
+  @override
+  String get subscriptionInvoices => 'Invoices and payment details';
+
+  @override
+  String get subscriptionAlreadyActive =>
+      'You already have an active subscription. You can manage it under Manage subscription.';
+
+  @override
+  String get subscriptionPaymentFailed =>
+      'Couldn\'t open the payment page. Please try again.';
+
+  @override
+  String subscriptionRenews(String date) {
+    return 'Renews on $date';
+  }
+
+  @override
+  String subscriptionCancelledUntil(String date) {
+    return 'Cancelled, valid until $date';
+  }
+
+  @override
+  String get settingsTeam => 'Team';
+
+  @override
+  String get teamIntro =>
+      'Work together in a team: shared team projects, one invoice, a common storage quota (20 GB per seat). Your personal projects stay hidden from the team, even from admins.';
+
+  @override
+  String get teamCreate => 'Create team';
+
+  @override
+  String get teamName => 'Team name';
+
+  @override
+  String get teamRename => 'Rename team';
+
+  @override
+  String get teamInvitesForMe => 'Team invitations';
+
+  @override
+  String teamInviteFrom(String name, String team) {
+    return '$name invited you to the \"$team\" team.';
+  }
+
+  @override
+  String get teamAccept => 'Join';
+
+  @override
+  String get teamDecline => 'Decline';
+
+  @override
+  String get teamJoined => 'You joined the team.';
+
+  @override
+  String get teamMembers => 'Members';
+
+  @override
+  String get teamInvite => 'Invite member';
+
+  @override
+  String get teamInviteEmailHint => 'Email address';
+
+  @override
+  String get teamInviteSent => 'Invitation sent.';
+
+  @override
+  String get teamInviteSaved =>
+      'Invitation created. The email could not be sent, they will see it in the app under Settings → Team.';
+
+  @override
+  String get teamPendingInvites => 'Pending invitations';
+
+  @override
+  String get teamRevoke => 'Revoke';
+
+  @override
+  String get teamRoleOwner => 'Owner';
+
+  @override
+  String get teamRoleAdmin => 'Admin';
+
+  @override
+  String get teamRoleMember => 'Member';
+
+  @override
+  String get teamMakeAdmin => 'Make admin';
+
+  @override
+  String get teamMakeMember => 'Make member';
+
+  @override
+  String get teamRemove => 'Remove from team';
+
+  @override
+  String teamRemoveTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get teamRemoveMessage =>
+      'They lose access to the team projects. Team projects they own are taken over by:';
+
+  @override
+  String get teamRemoved => 'Member removed.';
+
+  @override
+  String get teamLeave => 'Leave team';
+
+  @override
+  String get teamLeaveMessage =>
+      'Your team projects are taken over by the team owner, your personal projects stay with you.';
+
+  @override
+  String get teamDelete => 'Delete team';
+
+  @override
+  String get teamDeleteMessage =>
+      'Team projects stay with their owners but are no longer shared with the whole team.';
+
+  @override
+  String teamSeats(int members, int seats) {
+    return '$members members · $seats paid seats';
+  }
+
+  @override
+  String get teamSeatsHint =>
+      'Billed per seat (at least 2). Adding or removing a member changes the price proportionally.';
+
+  @override
+  String get teamNotActive => 'The team has no active Team subscription.';
+
+  @override
+  String get teamOwnerPays => 'The team owner manages the subscription.';
+
+  @override
+  String get teamBuyYearly => 'Team yearly – €49.99 / user';
+
+  @override
+  String get teamBuyMonthly => 'Team monthly – €4.99 / user';
+
+  @override
+  String get teamPrivacyNote =>
+      'Personal projects are never visible to the team, not even to admins. Only projects created as team projects are shared.';
+
+  @override
+  String get teamErrorAlreadyInTeam =>
+      'You are already in a team. Leave it first.';
+
+  @override
+  String get teamErrorAlreadyMember => 'They are already a member.';
+
+  @override
+  String get teamErrorActiveSubscription =>
+      'Cancel the team subscription first.';
+
+  @override
+  String get teamErrorPermission => 'You don\'t have permission for this.';
+
+  @override
+  String get teamProject => 'Team project';
+
+  @override
+  String teamProjectHint(String team) {
+    return 'Every member of \"$team\" gets access.';
+  }
+
+  @override
+  String subscriptionViaTeam(String team) {
+    return 'Through the \"$team\" team';
+  }
+
+  @override
+  String get subscriptionViaTeamShort => 'Through your team';
+
+  @override
+  String get notePrivate => 'Private';
+
+  @override
+  String get noteMakePrivate => 'Make private';
+
+  @override
+  String get noteMakeShared => 'Share with project';
+
+  @override
+  String get notePrivateHint => 'Only you can see this note.';
+
+  @override
+  String get notePrivateTeamOnly =>
+      'Private notes in shared projects are part of the Team plan.';
+
+  @override
+  String get proFeatureTeam =>
+      'Team: shared projects, roles, private notes, 1-year activity log';
 }

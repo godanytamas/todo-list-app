@@ -20,7 +20,15 @@ class ProjectNote {
     this.liveEpoch = '',
     this.archived = false,
     this.archivedAt,
+    this.createdBy = '',
+    this.isPrivate = false,
   });
+
+  /// A jegyzet szerzője.
+  final String createdBy;
+
+  /// Privát jegyzet közös projektben (Team csomag): csak a szerzője látja.
+  final bool isPrivate;
 
   final String id;
   final String projectId;

@@ -12,6 +12,10 @@ import '../../activity/application/activity_providers.dart';
 import '../../activity/domain/activity_entry.dart';
 import '../application/note_lock_providers.dart';
 import '../application/notes_providers.dart';
+import '../../projects/application/projects_providers.dart';
+import '../../subscription/application/subscription_providers.dart';
+import '../../subscription/presentation/pro_gate.dart';
+import '../../../core/providers/firebase_providers.dart';
 import '../domain/project_note.dart';
 import 'widgets/note_lock_ui.dart';
 
@@ -128,6 +132,27 @@ Future<bool> deleteNote(
   return true;
 }
 
+/// Privát jegyzet közös projektben (Team csomag), vagy vissza közösre.
+Future<void> toggleNotePrivate(
+  BuildContext context,
+  WidgetRef ref,
+  ProjectNote note,
+) async {
+  final l10n = context.l10n;
+  if (!note.isPrivate && !ref.read(myLimitsProvider).privateNotes) {
+    await showProRequired(context, l10n.notePrivateTeamOnly);
+    return;
+  }
+  try {
+    await ref.read(notesRepositoryProvider).setPrivate(note, !note.isPrivate);
+    if (context.mounted && !note.isPrivate) {
+      showSnack(context, l10n.notePrivateHint);
+    }
+  } catch (_) {
+    if (context.mounted) showSnack(context, l10n.shareErrorGeneric);
+  }
+}
+
 /// A jegyzet „…” menüjének műveletei. Zárolt (nem feloldott) jegyzeten
 /// csak feloldás után lehet átnevezni, archiválni és a jelszót módosítani.
 List<MenuAction> noteMenuActions(
@@ -140,7 +165,22 @@ List<MenuAction> noteMenuActions(
   final l10n = context.l10n;
   final unlocked = ref.read(unlockedNotesProvider).contains(note.id);
   final closed = note.isLocked && !unlocked;
+  final me = ref.read(currentUidProvider);
+  final project = ref.read(projectProvider(note.projectId));
+  // Privát jegyzet csak közös projektben értelmes, és csak a szerző
+  // kapcsolhatja.
+  final canPrivate =
+      note.createdBy == me && (note.isPrivate || (project?.isShared ?? false));
   return [
+    if (canPrivate && !closed)
+      MenuAction(
+        key: const Key('notePrivate'),
+        icon: note.isPrivate
+            ? Icons.group_outlined
+            : Icons.visibility_off_outlined,
+        label: note.isPrivate ? l10n.noteMakeShared : l10n.noteMakePrivate,
+        onSelected: () => unawaited(toggleNotePrivate(context, ref, note)),
+      ),
     if (!closed) ...[
       MenuAction(
         key: const Key('noteRename'),

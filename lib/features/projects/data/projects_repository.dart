@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:firebase_kit/firebase_kit.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../subscription/domain/tier.dart';
 import '../domain/project.dart';
 import '../domain/project_state.dart';
 
@@ -38,6 +39,7 @@ class ProjectsRepository {
     required String name,
     required int colorValue,
     required String iconKey,
+    String? teamId,
   }) {
     final id = _col.newId();
     // Offline módban a szerver-visszaigazolás csak később érkezik, ezért
@@ -52,6 +54,7 @@ class ProjectsRepository {
           iconKey: iconKey,
           ownerId: _uid,
           members: [_uid],
+          teamId: teamId,
         ),
       ),
     );
@@ -101,6 +104,10 @@ class ProjectsRepository {
             email: (e.value as Map)['email'] as String? ?? '',
           ),
     },
+    ownerTier: Tier.parse(d['ownerTier']),
+    ownerTierUntil: FirestoreConverters.toDateTime(d['ownerTierUntil']),
+    readOnly: d['readOnly'] as bool? ?? false,
+    teamId: d['teamId'] as String?,
   );
 
   static Map<String, dynamic> _to(Project p) => {
@@ -110,6 +117,7 @@ class ProjectsRepository {
     'archived': p.archived,
     'ownerId': p.ownerId,
     'members': p.members,
+    if (p.isTeamProject) 'teamId': p.teamId,
     'createdAt': FirestoreConverters.serverTimestamp,
     'updatedAt': FirestoreConverters.serverTimestamp,
   };

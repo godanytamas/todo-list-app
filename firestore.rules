@@ -34,6 +34,78 @@ service cloud.firestore {
             && d.access.toSet() == projectMembers(d.projectId).toSet()));
     }
 
+    // Privát jegyzet közös projektben (Team csomag): csak a szerzője látja.
+    function validPrivateNote(d) {
+      return d.get('private', false) == true
+        && d.projectId is string && d.projectId != ''
+        && d.access == [me()]
+        && d.get('createdBy', '') == me()
+        && me() in projectMembers(d.projectId)
+        && subAllowsPrivateNotes();
+    }
+
+    // --- Előfizetés -------------------------------------------------------
+    // A csomagok korlátai a functions/tiers.js és a
+    // lib/features/subscription/domain/tier.dart táblázatát követik; ha ott
+    // változik valami, itt is át kell vezetni.
+
+    function subPath(uid) {
+      return /databases/$(database)/documents/subscriptions/$(uid);
+    }
+
+    // Érvényes fizetős csomag (a lejárt `tierUntil` már free).
+    function paidTier(tier, until) {
+      return tier in ['pro', 'team'] && (until == null || until > request.time);
+    }
+
+    // Free csomagban legfeljebb 3 saját projekt (a számlálót a Cloud
+    // Functions tartja karban; ha még nincs előfizetés dokumentum, 0).
+    // Saját vagy csapat csomag alapján fizetős-e (a kettő közül a jobb).
+    function subPaid(s) {
+      return paidTier(s.get('tier', 'free'), s.get('tierUntil', null))
+        || paidTier(s.get('teamTier', 'free'), s.get('teamTierUntil', null));
+    }
+
+    // Érvényes Team csomag (saját vagy csapaton keresztül).
+    function subTeam(s) {
+      return (s.get('tier', 'free') == 'team' && paidTier('team', s.get('tierUntil', null)))
+        || (s.get('teamTier', 'free') == 'team' && paidTier('team', s.get('teamTierUntil', null)));
+    }
+
+    function subAllowsPrivateNotes() {
+      return exists(subPath(me())) && subTeam(get(subPath(me())).data);
+    }
+
+    function canCreateProject() {
+      return !exists(subPath(me()))
+        || subPaid(get(subPath(me())).data)
+        || get(subPath(me())).data.get('ownedProjects', 0) < 3;
+    }
+
+    // Csapatprojektet csak a csapat tagja hozhat létre.
+    function validTeamId(d) {
+      return !('teamId' in d)
+        || (d.teamId is string
+          && exists(/databases/$(database)/documents/teams/$(d.teamId))
+          && me() in get(/databases/$(database)/documents/teams/$(d.teamId)).data.members);
+    }
+
+    // A free csomag korlátja fölötti projekt csak olvasható (nem törlődik).
+    function projectReadOnly(pid) {
+      return get(/databases/$(database)/documents/projects/$(pid)).data.get('readOnly', false) == true;
+    }
+
+    function writableProject(pid) {
+      return pid == ''
+        || !exists(/databases/$(database)/documents/projects/$(pid))
+        || !projectReadOnly(pid);
+    }
+
+    // Az előfizetést csak a tulajdonosa olvashatja, írni csak a szerver ír.
+    match /subscriptions/{uid} {
+      allow read: if signedIn() && me() == uid;
+    }
+
     // App beállítások (pl. kötelező minimum verzió): bárki olvashatja,
     // írni csak a Firebase konzolból lehet.
     match /config/{doc} {
@@ -53,10 +125,21 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.ownerId == me()
         && request.resource.data.members == [me()]
-        && !('memberInfo' in request.resource.data);
+        && !('memberInfo' in request.resource.data)
+        && !('ownerTier' in request.resource.data)
+        && !('ownerTierUntil' in request.resource.data)
+        && !('readOnly' in request.resource.data)
+        && validTeamId(request.resource.data)
+        && canCreateProject();
       // A tulajdonos mindent szerkeszthet a tagságon kívül, a többi tag
       // csak a munkafolyamat állapotait.
-      allow update: if signedIn() && me() in resource.data.members && (
+      // Csak olvasható projektben a tulajdonos legfeljebb archiválhat.
+      allow update: if signedIn() && me() in resource.data.members
+        && (resource.data.get('readOnly', false) != true
+          || (resource.data.ownerId == me()
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['archived', 'updatedAt'])))
+        && (
         (resource.data.ownerId == me()
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['name', 'colorValue', 'iconKey', 'archived', 'states', 'updatedAt']))
@@ -74,9 +157,14 @@ service cloud.firestore {
     }
 
     match /tasks/{id} {
-      allow read, delete: if signedIn() && me() in resource.data.access;
-      allow create: if signedIn() && validAccess(request.resource.data, true);
-      allow update: if signedIn() && me() in resource.data.access && (
+      allow read: if signedIn() && me() in resource.data.access;
+      allow delete: if signedIn() && me() in resource.data.access
+        && writableProject(resource.data.get('projectId', ''));
+      allow create: if signedIn() && validAccess(request.resource.data, true)
+        && writableProject(request.resource.data.get('projectId', ''));
+      allow update: if signedIn() && me() in resource.data.access
+        && writableProject(resource.data.get('projectId', ''))
+        && writableProject(request.resource.data.get('projectId', '')) && (
         (request.resource.data.access == resource.data.access
           && request.resource.data.projectId == resource.data.projectId)
         || validAccess(request.resource.data, true));
@@ -104,12 +192,40 @@ service cloud.firestore {
     }
 
     match /notes/{id} {
-      allow read, delete: if signedIn() && me() in resource.data.access;
-      allow create: if signedIn() && validAccess(request.resource.data, false);
-      allow update: if signedIn() && me() in resource.data.access && (
+      allow read: if signedIn() && me() in resource.data.access;
+      allow delete: if signedIn() && me() in resource.data.access
+        && writableProject(resource.data.get('projectId', ''));
+      allow create: if signedIn()
+        && ((request.resource.data.get('private', false) != true
+            && validAccess(request.resource.data, false))
+          || validPrivateNote(request.resource.data))
+        && writableProject(request.resource.data.get('projectId', ''));
+      // A `private` jelzőt csak a szerző kapcsolhatja (és csak Team
+      // csomagban privátra); a szerver a tagsági változásnál nem nyúl hozzá.
+      allow update: if signedIn() && me() in resource.data.access
+        && writableProject(resource.data.get('projectId', ''))
+        && writableProject(request.resource.data.get('projectId', '')) && (
         (request.resource.data.access == resource.data.access
-          && request.resource.data.projectId == resource.data.projectId)
-        || validAccess(request.resource.data, false));
+          && request.resource.data.projectId == resource.data.projectId
+          && request.resource.data.get('private', false) == resource.data.get('private', false))
+        || (request.resource.data.get('private', false) != true
+          && validAccess(request.resource.data, false))
+        || validPrivateNote(request.resource.data));
+    }
+
+    // Csapat: a tagjai olvassák; írni csak a Cloud Functions ír. A
+    // személyes projektekhez a csapat (az admin sem) nem fér hozzá.
+    match /teams/{teamId} {
+      allow read: if signedIn() && me() in resource.data.members;
+    }
+
+    // Csapatmeghívó: a meghívott (e-mail alapján) és a csapat tagjai
+    // olvassák; írni csak a Cloud Functions ír.
+    match /teamInvites/{id} {
+      allow read: if signedIn() && (
+        (request.auth.token.email is string
+          && resource.data.email == request.auth.token.email.lower())
+        || me() in get(/databases/$(database)/documents/teams/$(resource.data.teamId)).data.members);
     }
 
     // Meghívók: a projekt tulajdonosa és a meghívott (e-mail cím alapján)

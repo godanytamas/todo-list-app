@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alpha Plus – Előfizetés</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <!--
+    A Paddle „alapértelmezett fizetési link” oldala (Paddle → Checkout →
+    Checkout settings → Default payment link:
+    https://todo-list-app-93be7.web.app/pay.html).
+    Az app a createCheckout függvénytől kapott linket nyitja meg
+    (?_ptxn=<tranzakció>), a Paddle.js ebből magától megnyitja a fizetést.
+    Állítsd be lent a kliens tokent (Paddle → Developer tools →
+    Authentication → Client-side tokens) és a környezetet.
+  -->
+  <script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
+  <style>
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+           background: #f5f7f9; color: #003049; display: flex; min-height: 100vh;
+           align-items: center; justify-content: center; text-align: center; }
+    main { max-width: 420px; padding: 24px; }
+    h1 { font-size: 22px; margin: 0 0 8px; }
+    p { color: #4a5a66; line-height: 1.5; }
+    a { color: #003049; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 id="title">Alpha Plus Pro</h1>
+    <p id="text">A fizetési ablak betöltése…</p>
+    <p><a href="/settings/subscription">Vissza az appba</a></p>
+  </main>
+  <script>
+    // --- Beállítás ---------------------------------------------------------
+    const PADDLE_ENVIRONMENT = 'sandbox';     // élesben: 'production'
+    const PADDLE_CLIENT_TOKEN = 'test_7b5d78375b51892d598041f0ea8';  // élesben: live_...
+    // -----------------------------------------------------------------------
+    const title = document.getElementById('title');
+    const text = document.getElementById('text');
+    if (!new URLSearchParams(location.search).get('_ptxn')) {
+      text.textContent = 'Az előfizetést az Alpha Plus webes appjában, a Beállítások → Előfizetés oldalon indíthatod.';
+    }
+    if (PADDLE_ENVIRONMENT !== 'production') Paddle.Environment.set('sandbox');
+    Paddle.Initialize({
+      token: PADDLE_CLIENT_TOKEN,
+      checkout: { settings: { displayMode: 'overlay', locale: navigator.language.startsWith('hu') ? 'hu' : 'en' } },
+      eventCallback: (e) => {
+        if (e.name === 'checkout.completed') {
+          title.textContent = 'Köszönjük!';
+          text.textContent = 'Az előfizetésed pár másodpercen belül aktiválódik. Visszairányítunk az appba…';
+          setTimeout(() => { location.href = '/settings/subscription'; }, 4000);
+        } else if (e.name === 'checkout.closed') {
+          text.textContent = 'A fizetési ablakot bezártad.';
+        }
+      },
+    });
+  </script>
+</body>
+</html>

@@ -44,6 +44,8 @@ import '../../../timetracking/presentation/task_time_section.dart';
 import '../../../sync/presentation/sync_conflicts_sheet.dart';
 import '../../data/task_sync.dart';
 import 'package:firebase_kit/firebase_kit.dart' show FieldSync;
+import '../../../subscription/application/subscription_providers.dart';
+import '../../../subscription/presentation/pro_gate.dart';
 
 /// Feladat létrehozása (kis felugró: cím és típus) vagy egy meglévő
 /// feladat adatlapjának megnyitása (teljes képernyő).
@@ -472,6 +474,23 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
       if (mounted) setState(() => _attachError = m);
     }
 
+    // A csatolmány a projekt tulajdonosának csomagja és kvótája szerint
+    // (gyors listán az enyém); a szerver is ellenőrzi.
+    final serverProject = widget.task.projectId;
+    final limits = ref.read(projectOwnerLimitsProvider(serverProject));
+    if (!limits.uploads) {
+      await showProRequired(context, l10n.proUploads);
+      return;
+    }
+    final me = ref.read(currentUidProvider) ?? '';
+    final ownerId = serverProject.isEmpty
+        ? me
+        : ref.read(projectProvider(serverProject))?.ownerId ?? me;
+    final billTo = ownerId.isEmpty ? me : ownerId;
+    var used = billTo == me
+        ? ref.read(subscriptionProvider).value?.storageBytes ?? 0
+        : 0;
+    final maxMb = (limits.maxFileBytes / (1024 * 1024)).round();
     final room = TaskAttachment.maxPerTask - _attachments.length - _uploading;
     if (files.length > room) say(l10n.taskAttachLimit);
     for (final f in files.take(room < 0 ? 0 : room)) {
@@ -482,10 +501,16 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
         say(l10n.taskAttachFailed(f.name));
         continue;
       }
-      if (size > TaskAttachment.maxBytes) {
-        say(l10n.taskAttachTooLarge(f.name));
+      if (size > limits.maxFileBytes) {
+        say(l10n.taskAttachTooLarge(f.name, maxMb));
         continue;
       }
+      // A saját kvótámat előre látom; a vendégét csak a szerver.
+      if (billTo == me && used + size > limits.storageQuotaBytes) {
+        say(l10n.taskAttachQuotaFull);
+        continue;
+      }
+      used += size;
       if (!mounted) return;
       setState(() => _uploading++);
       try {
@@ -493,11 +518,15 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
           taskId: _taskId,
           name: f.name,
           bytes: await f.read(),
+          billTo: billTo,
+          maxBytes: limits.maxFileBytes,
         );
         _uploaded.add(a);
         if (mounted) setState(() => _attachments = [..._attachments, a]);
       } on AttachmentTooLarge {
-        say(l10n.taskAttachTooLarge(f.name));
+        say(l10n.taskAttachTooLarge(f.name, maxMb));
+      } on AttachmentNotAllowed {
+        say(l10n.taskAttachNotAllowed);
       } catch (e) {
         debugPrint('Attachment upload failed: $e');
         say(l10n.taskAttachFailed(f.name));
@@ -705,6 +734,9 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     final done = _subtasks.where((s) => s.isDone).length;
     final l10n = context.l10n;
     // A projekt munkafolyamat-állapotai (gyors listán nincs).
+    final attachLimits = ref.watch(
+      projectOwnerLimitsProvider(widget.task.projectId),
+    );
     final project = _projectId.isEmpty
         ? null
         : ref.watch(projectProvider(_projectId));
@@ -818,6 +850,9 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
             : '${l10n.taskAttachments} (${_attachments.length})',
       ),
       AttachmentsSection(
+        allowed: attachLimits.uploads,
+        maxFileBytes: attachLimits.maxFileBytes,
+        onLocked: () => unawaited(showProRequired(context, l10n.proUploads)),
         attachments: _attachments,
         uploading: _uploading,
         error: _attachError,

@@ -2033,8 +2033,8 @@ abstract class AppLocalizations {
   /// No description provided for @taskAttachHint.
   ///
   /// In en, this message translates to:
-  /// **'Up to 5 MB per file, 10 files per task.'**
-  String get taskAttachHint;
+  /// **'Up to {mb} MB per file, 10 files per task.'**
+  String taskAttachHint(int mb);
 
   /// No description provided for @taskAttachUploading.
   ///
@@ -2045,8 +2045,8 @@ abstract class AppLocalizations {
   /// No description provided for @taskAttachTooLarge.
   ///
   /// In en, this message translates to:
-  /// **'“{name}” is too large (5 MB max).'**
-  String taskAttachTooLarge(String name);
+  /// **'“{name}” is too large ({mb} MB max).'**
+  String taskAttachTooLarge(String name, int mb);
 
   /// No description provided for @taskAttachLimit.
   ///
@@ -3271,6 +3271,618 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Link'**
   String get timeColLink;
+
+  /// No description provided for @settingsSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription'**
+  String get settingsSubscription;
+
+  /// No description provided for @proFeatureTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro feature'**
+  String get proFeatureTitle;
+
+  /// No description provided for @subscribeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe'**
+  String get subscribeButton;
+
+  /// No description provided for @subscriptionTrialStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your 14-day Pro trial has started.'**
+  String get subscriptionTrialStarted;
+
+  /// No description provided for @subscriptionTrialUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'You have already used your free Pro trial.'**
+  String get subscriptionTrialUsed;
+
+  /// No description provided for @subscriptionFreeForever.
+  ///
+  /// In en, this message translates to:
+  /// **'Free plan, no expiry'**
+  String get subscriptionFreeForever;
+
+  /// No description provided for @subscriptionNoExpiry.
+  ///
+  /// In en, this message translates to:
+  /// **'No expiry'**
+  String get subscriptionNoExpiry;
+
+  /// No description provided for @subscriptionTrialUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Trial ends on {date}'**
+  String subscriptionTrialUntil(String date);
+
+  /// No description provided for @subscriptionValidUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid until {date}'**
+  String subscriptionValidUntil(String date);
+
+  /// No description provided for @subscriptionTrial.
+  ///
+  /// In en, this message translates to:
+  /// **'trial'**
+  String get subscriptionTrial;
+
+  /// No description provided for @subscriptionCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current plan'**
+  String get subscriptionCurrent;
+
+  /// No description provided for @subscriptionProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'Own projects'**
+  String get subscriptionProjects;
+
+  /// No description provided for @subscriptionStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'File storage'**
+  String get subscriptionStorage;
+
+  /// No description provided for @subscriptionNoUploads.
+  ///
+  /// In en, this message translates to:
+  /// **'No file uploads'**
+  String get subscriptionNoUploads;
+
+  /// No description provided for @subscriptionReadOnlyProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'On the Free plan only {max} of your projects are editable; the rest are read-only (nothing is deleted).'**
+  String subscriptionReadOnlyProjects(int max);
+
+  /// No description provided for @subscriptionStartTrial.
+  ///
+  /// In en, this message translates to:
+  /// **'Start 14-day Pro trial'**
+  String get subscriptionStartTrial;
+
+  /// No description provided for @subscriptionManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage subscription'**
+  String get subscriptionManage;
+
+  /// No description provided for @subscriptionProIncludes.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro includes'**
+  String get subscriptionProIncludes;
+
+  /// No description provided for @subscriptionFreeIncludes.
+  ///
+  /// In en, this message translates to:
+  /// **'Free includes tasks, notes, offline mode, reminders, time tracking, and joining projects shared with you.'**
+  String get subscriptionFreeIncludes;
+
+  /// No description provided for @proFeatureProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited projects'**
+  String get proFeatureProjects;
+
+  /// No description provided for @proFeatureUploads.
+  ///
+  /// In en, this message translates to:
+  /// **'File attachments: 5 GB storage, up to 25 MB per file'**
+  String get proFeatureUploads;
+
+  /// No description provided for @proFeatureGuests.
+  ///
+  /// In en, this message translates to:
+  /// **'Share projects with up to 3 guests'**
+  String get proFeatureGuests;
+
+  /// No description provided for @proFeatureLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Real-time co-editing of notes'**
+  String get proFeatureLive;
+
+  /// No description provided for @proFeatureExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Time report export (CSV, PDF)'**
+  String get proFeatureExport;
+
+  /// No description provided for @proFeatureKeySync.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked notes on all your devices'**
+  String get proFeatureKeySync;
+
+  /// No description provided for @tierFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get tierFree;
+
+  /// No description provided for @tierPro.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro'**
+  String get tierPro;
+
+  /// No description provided for @tierTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get tierTeam;
+
+  /// No description provided for @proProjectLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'The Free plan includes up to {max} projects of your own. More projects are a Pro feature.'**
+  String proProjectLimit(int max);
+
+  /// No description provided for @projectReadOnlyOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'This project is read-only: the Free plan allows only 3 editable projects. Nothing has been deleted.'**
+  String get projectReadOnlyOwner;
+
+  /// No description provided for @projectReadOnlyMember.
+  ///
+  /// In en, this message translates to:
+  /// **'This project is read-only because of its owner\'s plan.'**
+  String get projectReadOnlyMember;
+
+  /// No description provided for @proLearnMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get proLearnMore;
+
+  /// No description provided for @proUploads.
+  ///
+  /// In en, this message translates to:
+  /// **'Attaching files is a Pro feature. Pro includes 5 GB of storage and files up to 25 MB.'**
+  String get proUploads;
+
+  /// No description provided for @proUploadsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Attaching files is a Pro feature.'**
+  String get proUploadsShort;
+
+  /// No description provided for @taskAttachQuotaFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Your storage is full.'**
+  String get taskAttachQuotaFull;
+
+  /// No description provided for @taskAttachNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload not allowed: the project owner\'s storage is full or their Pro plan has expired.'**
+  String get taskAttachNotAllowed;
+
+  /// No description provided for @proGuests.
+  ///
+  /// In en, this message translates to:
+  /// **'Inviting guests to your projects is a Pro feature (up to 3 guests).'**
+  String get proGuests;
+
+  /// No description provided for @shareErrorGuestLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve reached the guest limit (3 guests across all your projects).'**
+  String get shareErrorGuestLimit;
+
+  /// No description provided for @proExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Exporting the time report (table, CSV, PDF) is a Pro feature. Time tracking itself stays free.'**
+  String get proExport;
+
+  /// No description provided for @timeReportExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get timeReportExport;
+
+  /// No description provided for @timeReportCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as CSV'**
+  String get timeReportCsv;
+
+  /// No description provided for @timeReportPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as PDF'**
+  String get timeReportPdf;
+
+  /// No description provided for @timeReportSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Report saved.'**
+  String get timeReportSaved;
+
+  /// No description provided for @timeReportExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the report.'**
+  String get timeReportExportFailed;
+
+  /// No description provided for @subscriptionBuyYearly.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro – yearly'**
+  String get subscriptionBuyYearly;
+
+  /// No description provided for @subscriptionBuyMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro – monthly'**
+  String get subscriptionBuyMonthly;
+
+  /// No description provided for @subscriptionInvoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices and payment details'**
+  String get subscriptionInvoices;
+
+  /// No description provided for @subscriptionAlreadyActive.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have an active subscription. You can manage it under Manage subscription.'**
+  String get subscriptionAlreadyActive;
+
+  /// No description provided for @subscriptionPaymentFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the payment page. Please try again.'**
+  String get subscriptionPaymentFailed;
+
+  /// No description provided for @subscriptionRenews.
+  ///
+  /// In en, this message translates to:
+  /// **'Renews on {date}'**
+  String subscriptionRenews(String date);
+
+  /// No description provided for @subscriptionCancelledUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled, valid until {date}'**
+  String subscriptionCancelledUntil(String date);
+
+  /// No description provided for @settingsTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get settingsTeam;
+
+  /// No description provided for @teamIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Work together in a team: shared team projects, one invoice, a common storage quota (20 GB per seat). Your personal projects stay hidden from the team, even from admins.'**
+  String get teamIntro;
+
+  /// No description provided for @teamCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create team'**
+  String get teamCreate;
+
+  /// No description provided for @teamName.
+  ///
+  /// In en, this message translates to:
+  /// **'Team name'**
+  String get teamName;
+
+  /// No description provided for @teamRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename team'**
+  String get teamRename;
+
+  /// No description provided for @teamInvitesForMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Team invitations'**
+  String get teamInvitesForMe;
+
+  /// No description provided for @teamInviteFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} invited you to the \"{team}\" team.'**
+  String teamInviteFrom(String name, String team);
+
+  /// No description provided for @teamAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get teamAccept;
+
+  /// No description provided for @teamDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get teamDecline;
+
+  /// No description provided for @teamJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'You joined the team.'**
+  String get teamJoined;
+
+  /// No description provided for @teamMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get teamMembers;
+
+  /// No description provided for @teamInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite member'**
+  String get teamInvite;
+
+  /// No description provided for @teamInviteEmailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Email address'**
+  String get teamInviteEmailHint;
+
+  /// No description provided for @teamInviteSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Invitation sent.'**
+  String get teamInviteSent;
+
+  /// No description provided for @teamInviteSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Invitation created. The email could not be sent, they will see it in the app under Settings → Team.'**
+  String get teamInviteSaved;
+
+  /// No description provided for @teamPendingInvites.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending invitations'**
+  String get teamPendingInvites;
+
+  /// No description provided for @teamRevoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke'**
+  String get teamRevoke;
+
+  /// No description provided for @teamRoleOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get teamRoleOwner;
+
+  /// No description provided for @teamRoleAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin'**
+  String get teamRoleAdmin;
+
+  /// No description provided for @teamRoleMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Member'**
+  String get teamRoleMember;
+
+  /// No description provided for @teamMakeAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Make admin'**
+  String get teamMakeAdmin;
+
+  /// No description provided for @teamMakeMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Make member'**
+  String get teamMakeMember;
+
+  /// No description provided for @teamRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from team'**
+  String get teamRemove;
+
+  /// No description provided for @teamRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String teamRemoveTitle(String name);
+
+  /// No description provided for @teamRemoveMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'They lose access to the team projects. Team projects they own are taken over by:'**
+  String get teamRemoveMessage;
+
+  /// No description provided for @teamRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Member removed.'**
+  String get teamRemoved;
+
+  /// No description provided for @teamLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave team'**
+  String get teamLeave;
+
+  /// No description provided for @teamLeaveMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your team projects are taken over by the team owner, your personal projects stay with you.'**
+  String get teamLeaveMessage;
+
+  /// No description provided for @teamDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete team'**
+  String get teamDelete;
+
+  /// No description provided for @teamDeleteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Team projects stay with their owners but are no longer shared with the whole team.'**
+  String get teamDeleteMessage;
+
+  /// No description provided for @teamSeats.
+  ///
+  /// In en, this message translates to:
+  /// **'{members} members · {seats} paid seats'**
+  String teamSeats(int members, int seats);
+
+  /// No description provided for @teamSeatsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Billed per seat (at least 2). Adding or removing a member changes the price proportionally.'**
+  String get teamSeatsHint;
+
+  /// No description provided for @teamNotActive.
+  ///
+  /// In en, this message translates to:
+  /// **'The team has no active Team subscription.'**
+  String get teamNotActive;
+
+  /// No description provided for @teamOwnerPays.
+  ///
+  /// In en, this message translates to:
+  /// **'The team owner manages the subscription.'**
+  String get teamOwnerPays;
+
+  /// No description provided for @teamBuyYearly.
+  ///
+  /// In en, this message translates to:
+  /// **'Team yearly – €49.99 / user'**
+  String get teamBuyYearly;
+
+  /// No description provided for @teamBuyMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Team monthly – €4.99 / user'**
+  String get teamBuyMonthly;
+
+  /// No description provided for @teamPrivacyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal projects are never visible to the team, not even to admins. Only projects created as team projects are shared.'**
+  String get teamPrivacyNote;
+
+  /// No description provided for @teamErrorAlreadyInTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'You are already in a team. Leave it first.'**
+  String get teamErrorAlreadyInTeam;
+
+  /// No description provided for @teamErrorAlreadyMember.
+  ///
+  /// In en, this message translates to:
+  /// **'They are already a member.'**
+  String get teamErrorAlreadyMember;
+
+  /// No description provided for @teamErrorActiveSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel the team subscription first.'**
+  String get teamErrorActiveSubscription;
+
+  /// No description provided for @teamErrorPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t have permission for this.'**
+  String get teamErrorPermission;
+
+  /// No description provided for @teamProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Team project'**
+  String get teamProject;
+
+  /// No description provided for @teamProjectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Every member of \"{team}\" gets access.'**
+  String teamProjectHint(String team);
+
+  /// No description provided for @subscriptionViaTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Through the \"{team}\" team'**
+  String subscriptionViaTeam(String team);
+
+  /// No description provided for @subscriptionViaTeamShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Through your team'**
+  String get subscriptionViaTeamShort;
+
+  /// No description provided for @notePrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Private'**
+  String get notePrivate;
+
+  /// No description provided for @noteMakePrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Make private'**
+  String get noteMakePrivate;
+
+  /// No description provided for @noteMakeShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Share with project'**
+  String get noteMakeShared;
+
+  /// No description provided for @notePrivateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you can see this note.'**
+  String get notePrivateHint;
+
+  /// No description provided for @notePrivateTeamOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Private notes in shared projects are part of the Team plan.'**
+  String get notePrivateTeamOnly;
+
+  /// No description provided for @proFeatureTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Team: shared projects, roles, private notes, 1-year activity log'**
+  String get proFeatureTeam;
 }
 
 class _AppLocalizationsDelegate

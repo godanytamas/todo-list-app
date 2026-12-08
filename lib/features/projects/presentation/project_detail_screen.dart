@@ -1,3 +1,5 @@
+import '../../subscription/domain/tier.dart';
+import '../../subscription/presentation/pro_gate.dart';
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -144,7 +146,7 @@ class ProjectDetailScreen extends ConsumerWidget {
       NotesStrip(
         children: [
           for (final note in notes) NoteCard(note: note, color: color),
-          if (!project.archived) NewNoteCard(projectId: projectId),
+          if (!project.locked) NewNoteCard(projectId: projectId),
         ],
       ),
       if (archivedNotes > 0)
@@ -197,7 +199,7 @@ class ProjectDetailScreen extends ConsumerWidget {
           ),
         ]),
       ),
-      floatingActionButton: project.archived
+      floatingActionButton: project.locked
           ? null
           : FloatingActionButton(
               tooltip: l10n.taskNew,
@@ -206,6 +208,30 @@ class ProjectDetailScreen extends ConsumerWidget {
             ),
       body: Column(
         children: [
+          if (project.readOnly && !project.archived)
+            MaterialBanner(
+              key: const Key('projectReadOnlyBanner'),
+              leading: const Icon(Icons.lock_outline),
+              content: Text(
+                owner
+                    ? l10n.projectReadOnlyOwner
+                    : l10n.projectReadOnlyMember,
+              ),
+              actions: [
+                if (owner)
+                  TextButton(
+                    onPressed: () => showProRequired(
+                      context,
+                      l10n.proProjectLimit(
+                        TierLimits.free.maxOwnedProjects ?? 0,
+                      ),
+                    ),
+                    child: Text(l10n.proLearnMore),
+                  )
+                else
+                  const SizedBox.shrink(),
+              ],
+            ),
           if (project.archived)
             MaterialBanner(
               content: Text(l10n.projectArchivedBanner),

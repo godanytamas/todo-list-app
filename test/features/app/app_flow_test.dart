@@ -33,7 +33,7 @@ import 'package:flutter_quill/flutter_quill.dart' as quill;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:alpha_todo/features/tasks/application/attachments.dart';
 import 'package:alpha_todo/features/tasks/data/attachment_store.dart';
-import 'package:alpha_todo/features/tasks/domain/task_attachment.dart';
+import 'package:alpha_todo/features/subscription/domain/tier.dart';
 import 'package:alpha_todo/features/tasks/presentation/widgets/attachments_section.dart';
 import 'package:alpha_todo/features/update/application/required_update.dart';
 import 'package:alpha_todo/features/notes/application/note_lock_providers.dart';
@@ -1842,6 +1842,8 @@ void main() {
     tester,
   ) async {
     final db = await _seed();
+    // A kulcsletét (elfelejtett jelszóhoz) fizetős csomagban van.
+    await db.doc('subscriptions/u1').set({'tier': 'pro'});
     final store = _FakeKeyStore();
     final resets = _FakeResetService();
     final container = await _pumpApp(
@@ -2344,6 +2346,168 @@ void main() {
     );
   });
 
+  testWidgets('free csomagban legfeljebb 3 saját projekt', (tester) async {
+    final db = await _seed();
+    for (final id in ['p2', 'p3']) {
+      await db.collection('projects').doc(id).set({
+        'name': 'Projekt $id',
+        'ownerId': 'u1',
+        'members': ['u1'],
+        'colorValue': 0xFF003049,
+        'iconKey': 'folder',
+        'createdAt': DateTime(2026, 1, 1),
+      });
+    }
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go(AppRoutes.projects);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Új projekt').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('proRequired')), findsOneWidget);
+    expect(find.text('Pro funkció'), findsOneWidget);
+  });
+
+  Future<void> seedTeam(FakeFirebaseFirestore db) async {
+    await db.doc('subscriptions/u1').set({
+      'tier': 'free',
+      'teamId': 'team1',
+      'teamRole': 'owner',
+      'teamTier': 'team',
+    });
+    await db.doc('teams/team1').set({
+      'name': 'Alfa csapat',
+      'ownerId': 'u1',
+      'members': ['u1', 'u2'],
+      'roles': {'u1': 'owner', 'u2': 'member'},
+      'memberInfo': {
+        'u1': {'name': 'Én', 'email': 'en@pelda.hu'},
+        'u2': {'name': 'Kata', 'email': 'kata@pelda.hu'},
+      },
+      'seats': 2,
+      'tier': 'team',
+      'storageBytes': 0,
+    });
+  }
+
+  testWidgets('csapat: tagok és szerepkörök a beállításokban', (tester) async {
+    final db = await _seed();
+    await seedTeam(db);
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go('/settings/team');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('teamName')), findsOneWidget);
+    expect(find.text('Alfa csapat'), findsOneWidget);
+    expect(find.byKey(const Key('teamMember-u2')), findsOneWidget);
+    expect(find.text('Kata'), findsOneWidget);
+    expect(find.byKey(const Key('teamInviteButton')), findsOneWidget);
+    // A tulajdonos kezelheti a tagot (admin, eltávolítás).
+    await tester.tap(find.byKey(const Key('teamMemberMenu-u2')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('teamMakeAdmin')), findsOneWidget);
+    expect(find.byKey(const Key('teamRemoveMember')), findsOneWidget);
+  });
+
+  testWidgets('csapat nélkül: létrehozás gomb', (tester) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go('/settings/team');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('teamCreate')), findsOneWidget);
+  });
+
+  testWidgets('csapattagként az új projekt alapból csapatprojekt', (
+    tester,
+  ) async {
+    final db = await _seed();
+    await seedTeam(db);
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go(AppRoutes.projects);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Új projekt').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('projectTeamSwitch')), findsOneWidget);
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const Key('projectEditorForm')),
+        matching: find.byType(TextField),
+      ),
+      'Közös munka',
+    );
+    await tester.tap(find.text('Mentés'));
+    await tester.pumpAndSettle();
+    final created = (await db.collection('projects').get()).docs
+        .where((d) => d.data()['name'] == 'Közös munka')
+        .single;
+    expect(created.data()['teamId'], 'team1');
+  });
+
+  testWidgets('privát jegyzet közös projektben (Team)', (tester) async {
+    final db = await _seed();
+    await seedTeam(db);
+    await db.doc('projects/p1').update({
+      'members': ['u1', 'u2'],
+    });
+    await db.doc('notes/n1').update({
+      'access': ['u1', 'u2'],
+      'createdBy': 'u1',
+    });
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('noteMenu-n1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('notePrivate')));
+    await tester.pumpAndSettle();
+    final n1 = (await db.doc('notes/n1').get()).data()!;
+    expect(n1['private'], isTrue);
+    expect(n1['access'], ['u1']);
+    expect(find.byKey(const Key('notePrivateIcon-n1')), findsOneWidget);
+  });
+
+  testWidgets('privát jegyzet free csomagban Team funkció', (tester) async {
+    final db = await _seed();
+    await db.doc('projects/p1').update({
+      'members': ['u1', 'u2'],
+    });
+    await db.doc('notes/n1').update({
+      'access': ['u1', 'u2'],
+      'createdBy': 'u1',
+    });
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('noteMenu-n1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('notePrivate')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('proRequired')), findsOneWidget);
+    expect((await db.doc('notes/n1').get()).data()!['private'], isNull);
+  });
+
+  testWidgets('csak olvasható projekt: sáv, nincs új feladat gomb', (
+    tester,
+  ) async {
+    final db = await _seed();
+    await db.doc('projects/p1').update({'readOnly': true});
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('projectReadOnlyBanner')), findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsNothing);
+  });
+
+  testWidgets('időkimutatás exportja free csomagban Pro funkció', (
+    tester,
+  ) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go(AppRoutes.timeReport);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('timeReportExport')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('proRequired')), findsOneWidget);
+  });
+
   testWidgets('projekt archiválása megerősítéssel, visszaállítás alulról', (
     tester,
   ) async {
@@ -2486,6 +2650,8 @@ void main() {
 
   testWidgets('csatolmány: keretre húzott fájlok feltöltődnek', (tester) async {
     final db = await _seed();
+    // Csatolni csak fizetős csomaggal lehet.
+    await db.doc('subscriptions/u1').set({'tier': 'pro'});
     final files = _FakeAttachmentStore();
     final container = await _pumpApp(
       tester,
@@ -2503,7 +2669,7 @@ void main() {
         PendingAttachment(name, () async => size, () async => Uint8List(size));
     tester.widget<AttachmentsSection>(find.byType(AttachmentsSection)).onDrop([
       file('kep.png', 2048),
-      file('nagy.zip', TaskAttachment.maxBytes + 1),
+      file('nagy.zip', TierLimits.pro.maxFileBytes + 1),
     ]);
     await tester.pumpAndSettle();
     expect(find.text('kep.png'), findsOneWidget);
@@ -2517,33 +2683,41 @@ void main() {
     expect((raw['attachments'] as List).single['name'], 'kep.png');
   });
 
-  test('csatolmány: 5 MB fölött nem tölthető fel', () async {
-    final files = _FakeAttachmentStore();
-    final container = ProviderContainer(
-      overrides: [
-        attachmentStoreProvider.overrideWithValue(files),
-        currentUidProvider.overrideWithValue('u1'),
-      ],
-    );
-    addTearDown(container.dispose);
-    final actions = container.read(attachmentActionsProvider);
-    final ok = await actions.upload(
-      taskId: 't1',
-      name: 'kép.png',
-      bytes: Uint8List(1024),
-    );
-    expect(ok.path, startsWith('users/u1/tasks/t1/'));
-    expect(ok.contentType, 'image/png');
-    expect(files.uploaded, [ok.path]);
-    expect(
-      () => actions.upload(
+  test(
+    'csatolmány: a csomag fájlméret-korlátja fölött nem tölthető fel',
+    () async {
+      final files = _FakeAttachmentStore();
+      final container = ProviderContainer(
+        overrides: [
+          attachmentStoreProvider.overrideWithValue(files),
+          currentUidProvider.overrideWithValue('u1'),
+        ],
+      );
+      addTearDown(container.dispose);
+      final actions = container.read(attachmentActionsProvider);
+      final ok = await actions.upload(
         taskId: 't1',
-        name: 'nagy.zip',
-        bytes: Uint8List(TaskAttachment.maxBytes + 1),
-      ),
-      throwsA(isA<AttachmentTooLarge>()),
-    );
-  });
+        name: 'kép.png',
+        bytes: Uint8List(1024),
+        billTo: 'u1',
+        maxBytes: TierLimits.pro.maxFileBytes,
+      );
+      expect(ok.path, startsWith('users/u1/tasks/t1/'));
+      expect(ok.contentType, 'image/png');
+      expect(files.uploaded, [ok.path]);
+      expect(files.metadata[ok.path], {'billTo': 'u1'});
+      expect(
+        () => actions.upload(
+          taskId: 't1',
+          name: 'nagy.zip',
+          bytes: Uint8List(TierLimits.pro.maxFileBytes + 1),
+          billTo: 'u1',
+          maxBytes: TierLimits.pro.maxFileBytes,
+        ),
+        throwsA(isA<AttachmentTooLarge>()),
+      );
+    },
+  );
 
   for (final (id, label) in [('t1', 'projekt'), ('t5', 'gyorslista')]) {
     for (final size in [const Size(1280, 800), const Size(400, 800)]) {
@@ -2714,13 +2888,18 @@ class _FakeBiometrics implements BiometricGate {
 class _FakeAttachmentStore implements AttachmentStore {
   final uploaded = <String>[];
   final deleted = <String>[];
+  final metadata = <String, Map<String, String>>{};
 
   @override
   Future<void> upload(
     String path,
     Uint8List data, {
     String? contentType,
-  }) async => uploaded.add(path);
+    Map<String, String> metadata = const {},
+  }) async {
+    uploaded.add(path);
+    this.metadata[path] = metadata;
+  }
 
   @override
   Future<String> downloadUrl(String path) async => 'https://example.com/$path';

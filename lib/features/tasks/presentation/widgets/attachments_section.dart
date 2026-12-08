@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/l10n/l10n.dart';
+import '../../../subscription/presentation/pro_gate.dart';
 import '../../domain/task_attachment.dart';
 
 /// Feltöltésre váró fájl, akár tallózással, akár ráhúzással érkezett.
@@ -62,7 +63,18 @@ class AttachmentsSection extends StatefulWidget {
     required this.onOpen,
     required this.onRemove,
     this.error,
+    this.allowed = true,
+    this.maxFileBytes = 25 * 1024 * 1024,
+    this.onLocked,
   });
+
+  /// Csatolhat-e (a projekt tulajdonosának csomagja szerint). Ha nem, a
+  /// keretben „Pro funkció” jelzés van, és a gomb [onLocked]-ot hív.
+  final bool allowed;
+
+  /// Egy fájl legnagyobb mérete (a tájékoztató szöveghez).
+  final int maxFileBytes;
+  final VoidCallback? onLocked;
 
   final List<TaskAttachment> attachments;
 
@@ -103,6 +115,7 @@ class _AttachmentsSectionState extends State<AttachmentsSection> {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final allowed = widget.allowed;
     final full = attachments.length + uploading >= TaskAttachment.maxPerTask;
     final decimal = Localizations.localeOf(context).languageCode == 'hu'
         ? ','
@@ -139,7 +152,7 @@ class _AttachmentsSectionState extends State<AttachmentsSection> {
           ),
         if (attachments.isNotEmpty || uploading > 0) const SizedBox(height: 8),
         DropTarget(
-          enable: !full && attachmentDropSupported,
+          enable: allowed && !full && attachmentDropSupported,
           onDragEntered: (_) => setState(() => _hover = true),
           onDragExited: (_) => setState(() => _hover = false),
           onDragDone: (details) {
@@ -165,11 +178,11 @@ class _AttachmentsSectionState extends State<AttachmentsSection> {
             child: Column(
               children: [
                 Icon(
-                  Icons.cloud_upload_outlined,
+                  allowed ? Icons.cloud_upload_outlined : Icons.lock_outline,
                   size: 28,
                   color: _hover ? scheme.primary : scheme.onSurfaceVariant,
                 ),
-                if (attachmentDropSupported) ...[
+                if (allowed && attachmentDropSupported) ...[
                   const SizedBox(height: 6),
                   Text(
                     l10n.taskAttachDrop,
@@ -184,15 +197,27 @@ class _AttachmentsSectionState extends State<AttachmentsSection> {
                   ),
                 ],
                 const SizedBox(height: 6),
-                FilledButton.icon(
-                  key: const Key('taskAttach'),
-                  onPressed: full ? null : onAdd,
-                  icon: const Icon(Icons.folder_open_outlined, size: 18),
-                  label: Text(l10n.taskAttach),
-                ),
+                if (allowed)
+                  FilledButton.icon(
+                    key: const Key('taskAttach'),
+                    onPressed: full ? null : onAdd,
+                    icon: const Icon(Icons.folder_open_outlined, size: 18),
+                    label: Text(l10n.taskAttach),
+                  )
+                else
+                  OutlinedButton.icon(
+                    key: const Key('taskAttachLocked'),
+                    onPressed: widget.onLocked,
+                    icon: const ProBadge(),
+                    label: Text(l10n.taskAttach),
+                  ),
                 const SizedBox(height: 8),
                 Text(
-                  l10n.taskAttachHint,
+                  allowed
+                      ? l10n.taskAttachHint(
+                          (widget.maxFileBytes / (1024 * 1024)).round(),
+                        )
+                      : l10n.proUploadsShort,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,

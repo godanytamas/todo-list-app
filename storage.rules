@@ -1,21 +1,66 @@
 rules_version = '2';
 
-// Csatolt fájlok: a feltöltő a saját users/{uid} ágára ír (legfeljebb
-// 5 MB). Egy feladat csatolmányait a feladat minden résztvevője (a
-// feladat `access` listája) olvashatja és törölheti.
+// Csatolt fájlok: a feltöltő a saját users/{uid} ágára ír, de a fájl a
+// feladat projektje tulajdonosának tárhelykvótájába számít (customMetadata
+// billTo; gyors listás feladatnál a feltöltőé). Feltölteni csak fizetős
+// csomaggal lehet; a korlátok a functions/tiers.js táblázatát követik
+// (Pro: 25 MB/fájl, 5 GB összesen; Team: 50 MB/fájl, 20 GB helyenként a
+// csapat közös kvótájában). A pontos
+// kvótát és a billTo helyességét az onAttachmentUploaded függvény is
+// ellenőrzi (szabálysértő fájlt töröl). Egy feladat csatolmányait a feladat
+// minden résztvevője (`access`) olvashatja és törölheti.
 service firebase.storage {
   match /b/{bucket}/o {
+    function subOf(uid) {
+      return firestore.get(/databases/(default)/documents/subscriptions/$(uid)).data;
+    }
+
+    function taskAccess(taskId) {
+      return firestore.get(/databases/(default)/documents/tasks/$(taskId)).data.access;
+    }
+
+    function ownPaid(s) {
+      return s.get('tier', 'free') in ['pro', 'team']
+        && (s.get('tierUntil', null) == null || s.tierUntil > request.time);
+    }
+
+    // Csapat csomag (a tag előfizetésére tükrözve): a csapat közös kvótája,
+    // amelynek telítettségét a szerver jelzi (teamQuotaFull).
+    function teamPaid(s) {
+      return s.get('teamTier', 'free') == 'team'
+        && (s.get('teamTierUntil', null) == null || s.teamTierUntil > request.time);
+    }
+
+    function paid(s) {
+      return ownPaid(s) || teamPaid(s);
+    }
+
+    function fitsQuota(s, size) {
+      return (teamPaid(s)
+          && s.get('teamQuotaFull', false) != true
+          && size <= 50 * 1024 * 1024)
+        || (ownPaid(s) && s.tier == 'pro'
+          && size <= 25 * 1024 * 1024
+          && s.get('storageBytes', 0) + size <= 5 * 1024 * 1024 * 1024)
+        || (ownPaid(s) && s.tier == 'team'
+          && size <= 50 * 1024 * 1024
+          && s.get('storageBytes', 0) + size <= 20 * 1024 * 1024 * 1024);
+    }
+
     match /users/{uid}/{allPaths=**} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null
-        && request.auth.uid == uid
-        && request.resource.size <= 5 * 1024 * 1024;
     }
 
     match /users/{uid}/tasks/{taskId}/{file} {
       allow read, delete: if request.auth != null
-        && request.auth.uid in firestore.get(
-          /databases/(default)/documents/tasks/$(taskId)).data.access;
+        && request.auth.uid in taskAccess(taskId);
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.metadata.billTo is string
+        && (request.resource.metadata.billTo == uid
+          || request.resource.metadata.billTo in taskAccess(taskId))
+        && paid(subOf(request.resource.metadata.billTo))
+        && fitsQuota(subOf(request.resource.metadata.billTo), request.resource.size);
     }
   }
 }

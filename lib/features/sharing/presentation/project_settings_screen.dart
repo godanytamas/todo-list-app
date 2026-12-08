@@ -24,6 +24,8 @@ import '../../projects/presentation/widgets/project_editor_dialog.dart';
 import '../../projects/presentation/widgets/project_states_editor.dart';
 import '../../tasks/presentation/widgets/task_kind.dart';
 import '../application/sharing_providers.dart';
+import '../../subscription/application/subscription_providers.dart';
+import '../../subscription/presentation/pro_gate.dart';
 import '../domain/project_invite.dart';
 import 'project_sharing_actions.dart';
 import 'sharing_messages.dart';
@@ -373,6 +375,11 @@ class _InviteFormState extends ConsumerState<_InviteForm> {
       });
       return;
     }
+    // Free csomagban nem lehet vendéget hívni (a szerver is ellenőrzi).
+    if (ref.read(myLimitsProvider).maxGuests == 0) {
+      await showProRequired(context, l10n.proGuests);
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -390,6 +397,10 @@ class _InviteFormState extends ConsumerState<_InviteForm> {
             : l10n.shareInviteSentNoMail(email),
       );
     } on SharingException catch (e) {
+      if (e.error == SharingError.proRequired && mounted) {
+        await showProRequired(context, l10n.proGuests);
+        return;
+      }
       if (mounted) setState(() => _error = sharingErrorText(e, l10n));
     } finally {
       if (mounted) setState(() => _busy = false);

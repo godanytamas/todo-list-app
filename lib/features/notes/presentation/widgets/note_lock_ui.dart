@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../subscription/application/subscription_providers.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/widgets/dialogs.dart';
 import '../../application/note_lock_actions.dart';
@@ -44,7 +45,11 @@ class _LockedNoteViewState extends ConsumerState<LockedNoteView> {
     final can = await ref.read(biometricGateProvider).available();
     final hasKey = await _actions.hasDeviceKey(widget.note);
     final synced = await _actions.isKeySynced(widget.note);
-    final canSync = ref.read(noteKeyStoreProvider).canSync;
+    // Kulcsszinkron (iCloud-kulcskarika) csak fizetős csomagban: free-ben a
+    // zár csak ezen az eszközön emlékszik.
+    final canSync =
+        ref.read(noteKeyStoreProvider).canSync &&
+        ref.read(myLimitsProvider).noteKeySync;
     if (!mounted) return;
     setState(() {
       _canBiometric = can;
@@ -305,7 +310,10 @@ Future<_DeviceOptions> _deviceOptions(WidgetRef ref, ProjectNote note) async {
   final can = await ref.read(biometricGateProvider).available();
   return (
     canBiometric: can,
-    canSync: can && ref.read(noteKeyStoreProvider).canSync,
+    canSync:
+        can &&
+        ref.read(noteKeyStoreProvider).canSync &&
+        ref.read(myLimitsProvider).noteKeySync,
     remembered: await actions.hasDeviceKey(note),
     synced: await actions.isKeySynced(note),
   );

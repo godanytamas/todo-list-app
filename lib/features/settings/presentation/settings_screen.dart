@@ -8,6 +8,8 @@ import '../../../core/router/app_router.dart';
 import '../../../core/widgets/breakpoints.dart';
 import '../../navigation/presentation/app_shell.dart';
 import '../../profile/presentation/profile_view.dart';
+import '../../subscription/presentation/subscription_view.dart';
+import '../../team/presentation/team_view.dart';
 import 'about_view.dart';
 import 'appearance_view.dart';
 import 'goal_settings_view.dart';
@@ -18,6 +20,8 @@ import '../../goals/presentation/daily_goal_chip.dart';
 /// utolsó.
 enum SettingsSection {
   profile,
+  subscription,
+  team,
   goals,
   notifications,
   appearance,
@@ -30,6 +34,8 @@ enum SettingsSection {
 
   IconData get icon => switch (this) {
     profile => Icons.person_outline,
+    subscription => Icons.workspace_premium_outlined,
+    team => Icons.groups_outlined,
     goals => Icons.tune_outlined,
     notifications => Icons.notifications_outlined,
     appearance => Icons.palette_outlined,
@@ -38,6 +44,8 @@ enum SettingsSection {
 
   String title(AppLocalizations l10n) => switch (this) {
     profile => l10n.settingsProfile,
+    subscription => l10n.settingsSubscription,
+    team => l10n.settingsTeam,
     goals => l10n.settingsGoals,
     notifications => l10n.settingsNotifications,
     appearance => l10n.settingsAppearance,
@@ -46,6 +54,8 @@ enum SettingsSection {
 
   Widget view() => switch (this) {
     profile => const ProfileView(),
+    subscription => const SubscriptionView(),
+    team => const TeamView(),
     goals => const GoalSettingsView(),
     notifications => const NotificationSettingsView(),
     appearance => const AppearanceView(),

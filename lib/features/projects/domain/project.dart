@@ -1,3 +1,4 @@
+import '../../subscription/domain/tier.dart';
 import 'project_state.dart';
 
 /// Egy projekt tagjának megjelenítendő adatai (a szerver tartja karban).
@@ -26,7 +27,32 @@ class Project {
     this.ownerId = '',
     this.members = const [],
     this.memberInfo = const {},
+    this.ownerTier = Tier.free,
+    this.ownerTierUntil,
+    this.readOnly = false,
+    this.teamId,
   });
+
+  /// Csapatprojekt: a csapat minden tagja tagja (a szerver tartja
+  /// karban). Személyes projektnél null, ezt a csapat nem látja.
+  final String? teamId;
+
+  bool get isTeamProject => teamId != null && teamId!.isNotEmpty;
+
+  /// A tulajdonos csomagja (a szerver tükrözi a projektre), lejáratig.
+  final Tier ownerTier;
+  final DateTime? ownerTierUntil;
+
+  /// A tulajdonos most érvényes csomagja.
+  Tier get ownerTierNow => effectiveTier(ownerTier, ownerTierUntil);
+
+  /// Free csomagban a 3 saját projekt fölötti: csak olvasható (a szerver
+  /// jelöli, nem törlődik).
+  final bool readOnly;
+
+  /// Nem lehet benne új feladatot, jegyzetet létrehozni (archivált vagy
+  /// csak olvasható).
+  bool get locked => archived || readOnly;
 
   /// A tulajdonos (ő hívhat meg és távolíthat el tagot, ő archiválhatja).
   final String ownerId;
@@ -80,5 +106,8 @@ class Project {
     ownerId: ownerId,
     members: members,
     memberInfo: memberInfo,
+    ownerTier: ownerTier,
+    ownerTierUntil: ownerTierUntil,
+    readOnly: readOnly,
   );
 }

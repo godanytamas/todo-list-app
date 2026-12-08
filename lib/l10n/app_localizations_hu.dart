@@ -1104,15 +1104,16 @@ class AppLocalizationsHu extends AppLocalizations {
   String get taskAttach => 'Tallózás';
 
   @override
-  String get taskAttachHint =>
-      'Fájlonként legfeljebb 5 MB, feladatonként 10 fájl.';
+  String taskAttachHint(int mb) {
+    return 'Fájlonként legfeljebb $mb MB, feladatonként 10 fájl.';
+  }
 
   @override
   String get taskAttachUploading => 'Feltöltés…';
 
   @override
-  String taskAttachTooLarge(String name) {
-    return 'A(z) „$name” túl nagy (legfeljebb 5 MB).';
+  String taskAttachTooLarge(String name, int mb) {
+    return 'A(z) „$name” túl nagy (legfeljebb $mb MB).';
   }
 
   @override
@@ -1826,4 +1827,356 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get timeColLink => 'Link';
+
+  @override
+  String get settingsSubscription => 'Előfizetés';
+
+  @override
+  String get proFeatureTitle => 'Pro funkció';
+
+  @override
+  String get subscribeButton => 'Előfizetés';
+
+  @override
+  String get subscriptionTrialStarted =>
+      'Elindult a 14 napos Pro próbaidőszakod.';
+
+  @override
+  String get subscriptionTrialUsed =>
+      'Az ingyenes Pro próbaidőszakot már felhasználtad.';
+
+  @override
+  String get subscriptionFreeForever => 'Ingyenes csomag, lejárat nélkül';
+
+  @override
+  String get subscriptionNoExpiry => 'Lejárat nélkül';
+
+  @override
+  String subscriptionTrialUntil(String date) {
+    return 'A próbaidőszak vége: $date';
+  }
+
+  @override
+  String subscriptionValidUntil(String date) {
+    return 'Érvényes eddig: $date';
+  }
+
+  @override
+  String get subscriptionTrial => 'próba';
+
+  @override
+  String get subscriptionCurrent => 'Jelenlegi csomag';
+
+  @override
+  String get subscriptionProjects => 'Saját projektek';
+
+  @override
+  String get subscriptionStorage => 'Tárhely';
+
+  @override
+  String get subscriptionNoUploads => 'Fájlfeltöltés nélkül';
+
+  @override
+  String subscriptionReadOnlyProjects(int max) {
+    return 'Ingyenes csomagban $max saját projekted szerkeszthető, a többi csak olvasható (semmi nem törlődik).';
+  }
+
+  @override
+  String get subscriptionStartTrial => '14 napos Pro próba indítása';
+
+  @override
+  String get subscriptionManage => 'Előfizetés kezelése';
+
+  @override
+  String get subscriptionProIncludes => 'A Pro csomag tartalma';
+
+  @override
+  String get subscriptionFreeIncludes =>
+      'Az ingyenes csomagban is elérhető: feladatok, jegyzetek, offline mód, emlékeztetők, időkövetés, és a veled megosztott projektekben való részvétel.';
+
+  @override
+  String get proFeatureProjects => 'Korlátlan számú projekt';
+
+  @override
+  String get proFeatureUploads =>
+      'Fájlcsatolás: 5 GB tárhely, fájlonként 25 MB';
+
+  @override
+  String get proFeatureGuests => 'Projektmegosztás legfeljebb 3 vendéggel';
+
+  @override
+  String get proFeatureLive => 'Jegyzetek valós idejű közös szerkesztése';
+
+  @override
+  String get proFeatureExport => 'Időkimutatás exportja (CSV, PDF)';
+
+  @override
+  String get proFeatureKeySync => 'Zárolt jegyzetek minden eszközödön';
+
+  @override
+  String get tierFree => 'Ingyenes';
+
+  @override
+  String get tierPro => 'Pro';
+
+  @override
+  String get tierTeam => 'Team';
+
+  @override
+  String proProjectLimit(int max) {
+    return 'Az ingyenes csomagban legfeljebb $max saját projekted lehet. Több projekt a Pro csomag része.';
+  }
+
+  @override
+  String get projectReadOnlyOwner =>
+      'Ez a projekt csak olvasható: az ingyenes csomagban 3 projekt szerkeszthető. Semmi nem törlődött.';
+
+  @override
+  String get projectReadOnlyMember =>
+      'Ez a projekt a tulajdonosa csomagja miatt csak olvasható.';
+
+  @override
+  String get proLearnMore => 'Részletek';
+
+  @override
+  String get proUploads =>
+      'A fájlcsatolás a Pro csomag része, 5 GB tárhellyel és fájlonként 25 MB-ig.';
+
+  @override
+  String get proUploadsShort => 'A fájlcsatolás a Pro csomag része.';
+
+  @override
+  String get taskAttachQuotaFull => 'Megtelt a tárhelyed.';
+
+  @override
+  String get taskAttachNotAllowed =>
+      'A feltöltés nem engedélyezett: megtelt a projekt tulajdonosának tárhelye, vagy lejárt a Pro csomagja.';
+
+  @override
+  String get proGuests =>
+      'Vendégek meghívása a projektjeidbe a Pro csomag része (legfeljebb 3 vendég).';
+
+  @override
+  String get shareErrorGuestLimit =>
+      'Elérted a vendégkorlátot (összesen 3 vendég az összes projektedben).';
+
+  @override
+  String get proExport =>
+      'Az időkimutatás exportja (táblázat, CSV, PDF) a Pro csomag része. Az időkövetés maga ingyenes marad.';
+
+  @override
+  String get timeReportExport => 'Exportálás';
+
+  @override
+  String get timeReportCsv => 'Mentés CSV-ként';
+
+  @override
+  String get timeReportPdf => 'Mentés PDF-ként';
+
+  @override
+  String get timeReportSaved => 'A kimutatás elmentve.';
+
+  @override
+  String get timeReportExportFailed => 'Nem sikerült menteni a kimutatást.';
+
+  @override
+  String get subscriptionBuyYearly => 'Pro – éves előfizetés';
+
+  @override
+  String get subscriptionBuyMonthly => 'Pro – havi előfizetés';
+
+  @override
+  String get subscriptionInvoices => 'Számlák és fizetési adatok';
+
+  @override
+  String get subscriptionAlreadyActive =>
+      'Már van élő előfizetésed, az „Előfizetés kezelése” alatt módosíthatod.';
+
+  @override
+  String get subscriptionPaymentFailed =>
+      'Nem sikerült megnyitni a fizetési oldalt. Próbáld újra.';
+
+  @override
+  String subscriptionRenews(String date) {
+    return 'Megújul: $date';
+  }
+
+  @override
+  String subscriptionCancelledUntil(String date) {
+    return 'Lemondva, eddig érvényes: $date';
+  }
+
+  @override
+  String get settingsTeam => 'Csapat';
+
+  @override
+  String get teamIntro =>
+      'Dolgozzatok együtt csapatban: közös csapatprojektek, egy számla, közös tárhely (helyenként 20 GB). A személyes projektjeid a csapat elől rejtve maradnak, az adminok sem látják őket.';
+
+  @override
+  String get teamCreate => 'Csapat létrehozása';
+
+  @override
+  String get teamName => 'Csapat neve';
+
+  @override
+  String get teamRename => 'Csapat átnevezése';
+
+  @override
+  String get teamInvitesForMe => 'Csapatmeghívók';
+
+  @override
+  String teamInviteFrom(String name, String team) {
+    return '$name meghívott a(z) „$team” csapatba.';
+  }
+
+  @override
+  String get teamAccept => 'Csatlakozom';
+
+  @override
+  String get teamDecline => 'Elutasítom';
+
+  @override
+  String get teamJoined => 'Csatlakoztál a csapathoz.';
+
+  @override
+  String get teamMembers => 'Tagok';
+
+  @override
+  String get teamInvite => 'Tag meghívása';
+
+  @override
+  String get teamInviteEmailHint => 'E-mail cím';
+
+  @override
+  String get teamInviteSent => 'Meghívó elküldve.';
+
+  @override
+  String get teamInviteSaved =>
+      'A meghívó elkészült. E-mailt nem sikerült küldeni, az appban a Beállítások → Csapat alatt látja.';
+
+  @override
+  String get teamPendingInvites => 'Függő meghívók';
+
+  @override
+  String get teamRevoke => 'Visszavonás';
+
+  @override
+  String get teamRoleOwner => 'Tulajdonos';
+
+  @override
+  String get teamRoleAdmin => 'Admin';
+
+  @override
+  String get teamRoleMember => 'Tag';
+
+  @override
+  String get teamMakeAdmin => 'Adminná teszem';
+
+  @override
+  String get teamMakeMember => 'Taggá teszem';
+
+  @override
+  String get teamRemove => 'Eltávolítás a csapatból';
+
+  @override
+  String teamRemoveTitle(String name) {
+    return 'Eltávolítod: $name?';
+  }
+
+  @override
+  String get teamRemoveMessage =>
+      'Nem fér hozzá többé a csapatprojektekhez. Az általa birtokolt csapatprojekteket átveszi:';
+
+  @override
+  String get teamRemoved => 'Tag eltávolítva.';
+
+  @override
+  String get teamLeave => 'Kilépés a csapatból';
+
+  @override
+  String get teamLeaveMessage =>
+      'A csapatprojektjeidet a csapat tulajdonosa veszi át, a személyes projektjeid nálad maradnak.';
+
+  @override
+  String get teamDelete => 'Csapat megszüntetése';
+
+  @override
+  String get teamDeleteMessage =>
+      'A csapatprojektek a tulajdonosuknál maradnak, de már nem lesznek a teljes csapattal megosztva.';
+
+  @override
+  String teamSeats(int members, int seats) {
+    return '$members tag · $seats fizetett hely';
+  }
+
+  @override
+  String get teamSeatsHint =>
+      'Helyenként fizetendő (legalább 2). Tag felvételekor vagy eltávolításakor az ár arányosan változik.';
+
+  @override
+  String get teamNotActive => 'A csapatnak nincs aktív Team előfizetése.';
+
+  @override
+  String get teamOwnerPays => 'Az előfizetést a csapat tulajdonosa kezeli.';
+
+  @override
+  String get teamBuyYearly => 'Team éves – 49,99 € / fő';
+
+  @override
+  String get teamBuyMonthly => 'Team havi – 4,99 € / fő';
+
+  @override
+  String get teamPrivacyNote =>
+      'A személyes projekteket a csapat sosem látja, az adminok sem. Csak a csapatprojektként létrehozott projektek közösek.';
+
+  @override
+  String get teamErrorAlreadyInTeam =>
+      'Már tagja vagy egy csapatnak. Előbb lépj ki belőle.';
+
+  @override
+  String get teamErrorAlreadyMember => 'Már tagja a csapatnak.';
+
+  @override
+  String get teamErrorActiveSubscription =>
+      'Előbb mondd le a csapat előfizetését.';
+
+  @override
+  String get teamErrorPermission => 'Ehhez nincs jogosultságod.';
+
+  @override
+  String get teamProject => 'Csapatprojekt';
+
+  @override
+  String teamProjectHint(String team) {
+    return 'A(z) „$team” csapat minden tagja hozzáfér.';
+  }
+
+  @override
+  String subscriptionViaTeam(String team) {
+    return 'A(z) „$team” csapaton keresztül';
+  }
+
+  @override
+  String get subscriptionViaTeamShort => 'A csapatodon keresztül';
+
+  @override
+  String get notePrivate => 'Privát';
+
+  @override
+  String get noteMakePrivate => 'Priváttá teszem';
+
+  @override
+  String get noteMakeShared => 'Megosztom a projekttel';
+
+  @override
+  String get notePrivateHint => 'Ezt a jegyzetet csak te látod.';
+
+  @override
+  String get notePrivateTeamOnly =>
+      'A privát jegyzet közös projektben a Team csomag része.';
+
+  @override
+  String get proFeatureTeam =>
+      'Team: csapatprojektek, szerepkörök, privát jegyzetek, 1 éves tevékenységnapló';
 }

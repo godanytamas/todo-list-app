@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:firebase_core/firebase_core.dart' show FirebaseException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/firebase_providers.dart';
@@ -11,9 +12,16 @@ final attachmentStoreProvider = Provider<AttachmentStore>(
   (ref) => FirebaseAttachmentStore(),
 );
 
-/// A fájl túl nagy (több mint [TaskAttachment.maxBytes]).
+/// A fájl nagyobb, mint amit a csomag megenged.
 class AttachmentTooLarge implements Exception {
   const AttachmentTooLarge(this.name);
+  final String name;
+}
+
+/// A szerver elutasította a feltöltést (nincs fizetős csomag, vagy megtelt
+/// a projekt tulajdonosának tárhelye).
+class AttachmentNotAllowed implements Exception {
+  const AttachmentNotAllowed(this.name);
   final String name;
 }
 
@@ -26,13 +34,17 @@ class AttachmentActions {
 
   AttachmentStore get _store => _ref.read(attachmentStoreProvider);
 
-  /// Feltöltés a feladathoz; túl nagy fájlnál [AttachmentTooLarge].
+  /// Feltöltés a feladathoz; [maxBytes]-nál nagyobb fájlnál
+  /// [AttachmentTooLarge]. A fájl a [billTo] felhasználó (a projekt
+  /// tulajdonosa, gyors listán én) tárhelykvótájába számít.
   Future<TaskAttachment> upload({
     required String taskId,
     required String name,
     required Uint8List bytes,
+    required String billTo,
+    required int maxBytes,
   }) async {
-    if (bytes.length > TaskAttachment.maxBytes) throw AttachmentTooLarge(name);
+    if (bytes.length > maxBytes) throw AttachmentTooLarge(name);
     final uid = _ref.read(currentUidProvider);
     if (uid == null) throw StateError('signed-out');
     final id =
@@ -41,7 +53,17 @@ class AttachmentActions {
     final safe = name.replaceAll(RegExp(r'[/\\#?\[\]*]'), '_');
     final path = 'users/$uid/tasks/$taskId/$id-$safe';
     final type = contentTypeOf(name);
-    await _store.upload(path, bytes, contentType: type);
+    try {
+      await _store.upload(
+        path,
+        bytes,
+        contentType: type,
+        metadata: {'billTo': billTo},
+      );
+    } on FirebaseException catch (e) {
+      if (e.code == 'unauthorized') throw AttachmentNotAllowed(name);
+      rethrow;
+    }
     return TaskAttachment(
       id: id,
       name: name,

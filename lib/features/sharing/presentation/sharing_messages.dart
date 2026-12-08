@@ -9,5 +9,7 @@ String sharingErrorText(SharingException e, AppLocalizations l10n) =>
       SharingError.wrongEmail => l10n.shareErrorWrongEmail,
       SharingError.notPending => l10n.inviteNoLongerValid,
       SharingError.notFound => l10n.inviteNotFound,
+      SharingError.proRequired => l10n.proGuests,
+      SharingError.guestLimit => l10n.shareErrorGuestLimit,
       SharingError.other => l10n.shareErrorGeneric,
     };

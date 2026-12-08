@@ -579,22 +579,37 @@
   "noteDeleteMessage": "The note “{name}” will be deleted. This can’t be undone.",
   "noteUntitled": "Untitled note",
   "noteLiveEditing": "Also editing: {names}",
-  "@noteLiveEditing": {"placeholders": {"names": {"type": "String"}}},
+  "@noteLiveEditing": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
   "noteEditLockedBy": "{name} is editing this note. It is read-only until they finish; their saved changes appear here too.",
-  "@noteEditLockedBy": {"placeholders": {"name": {"type": "String"}}},
+  "@noteEditLockedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "noteLiveOffline": "No live connection, so co-editing is off right now. Your changes are saved as usual.",
   "noteContentHint": "Start writing…",
   "noteSaving": "Saving…",
   "noteSaved": "Saved",
   "taskAttachments": "Attachments",
   "taskAttach": "Browse",
-  "taskAttachHint": "Up to 5 MB per file, 10 files per task.",
+  "taskAttachHint": "Up to {mb} MB per file, 10 files per task.",
   "taskAttachUploading": "Uploading…",
-  "taskAttachTooLarge": "“{name}” is too large (5 MB max).",
+  "taskAttachTooLarge": "“{name}” is too large ({mb} MB max).",
   "@taskAttachTooLarge": {
     "placeholders": {
       "name": {
         "type": "String"
+      },
+      "mb": {
+        "type": "int"
       }
     }
   },
@@ -829,7 +844,6 @@
   "taskClose": "Close",
   "taskCloseHint": "Close without completing (no longer relevant)",
   "taskClosed": "Closed",
-  "taskReopen": "Reopen",
   "taskAssignToMe": "Assign to me",
   "taskSaved": "Saved",
   "taskUnsavedTitle": "Unsaved changes",
@@ -991,14 +1005,38 @@
   "noteRestoredSnack": "Note restored",
   "noteDeleteForever": "Delete permanently",
   "notesArchivedLink": "Archived notes ({count})",
-  "@notesArchivedLink": {"placeholders": {"count": {"type": "int"}}},
+  "@notesArchivedLink": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "notesArchivedTitle": "Archived notes",
   "notesArchivedEmpty": "No archived notes in this project",
   "noteArchivedBanner": "This note is archived.",
   "activityNoteArchived": "{actor} archived the note \"{title}\"",
-  "@activityNoteArchived": {"placeholders": {"actor": {"type": "String"}, "title": {"type": "String"}}},
+  "@activityNoteArchived": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "activityNoteRestored": "{actor} restored the note \"{title}\"",
-  "@activityNoteRestored": {"placeholders": {"actor": {"type": "String"}, "title": {"type": "String"}}},
+  "@activityNoteRestored": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "commentReply": "Reply",
   "commentReplyHint": "Write a reply…",
   "notesColArchived": "Archived",
@@ -1006,7 +1044,13 @@
   "navTimeReport": "Time report",
   "timeSpent": "Time spent",
   "timeSpentTotal": "Time spent · {total}",
-  "@timeSpentTotal": {"placeholders": {"total": {"type": "String"}}},
+  "@timeSpentTotal": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "timeLog": "Log time",
   "timeLogTitle": "Log time spent",
   "timeDuration": "Duration",
@@ -1021,7 +1065,13 @@
   "timeReportEmpty": "No time logged in this month.",
   "timeReportTotal": "Total",
   "timeReportActiveDays": "{count, plural, =1{1 working day} other{{count} working days}}",
-  "@timeReportActiveDays": {"placeholders": {"count": {"type": "int"}}},
+  "@timeReportActiveDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "timeReportByProject": "By project",
   "timeReportByTask": "By task",
   "timeReportByPerson": "By person",
@@ -1033,29 +1083,74 @@
   "timeReportCopied": "Report copied to the clipboard (paste it into a spreadsheet).",
   "timeReportDeletedTask": "Deleted task",
   "durationHm": "{h}h {m}m",
-  "@durationHm": {"placeholders": {"h": {"type": "int"}, "m": {"type": "int"}}},
+  "@durationHm": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      },
+      "m": {
+        "type": "int"
+      }
+    }
+  },
   "durationH": "{h}h",
-  "@durationH": {"placeholders": {"h": {"type": "int"}}},
+  "@durationH": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      }
+    }
+  },
   "timeColProject": "Project",
   "timeColTask": "Task",
   "timeColPerson": "Person",
   "timeColHours": "Hours",
   "timeColNote": "Note",
   "durationM": "{m}m",
-  "@durationM": {"placeholders": {"m": {"type": "int"}}},
+  "@durationM": {
+    "placeholders": {
+      "m": {
+        "type": "int"
+      }
+    }
+  },
   "syncOffline": "Offline – your changes are kept on this device and will sync when you are back online",
   "syncOfflinePending": "{count, plural, =1{1 change waiting} other{{count} changes waiting}}",
-  "@syncOfflinePending": {"placeholders": {"count": {"type": "int"}}},
+  "@syncOfflinePending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "syncSyncing": "{count, plural, =1{Syncing 1 change…} other{Syncing {count} changes…}}",
-  "@syncSyncing": {"placeholders": {"count": {"type": "int"}}},
+  "@syncSyncing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "syncDone": "Back online – all changes synced",
   "syncConflictBanner": "{count, plural, =1{1 conflicting change in shared items} other{{count} conflicting changes in shared items}}",
-  "@syncConflictBanner": {"placeholders": {"count": {"type": "int"}}},
+  "@syncConflictBanner": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "syncConflictReview": "Review",
   "syncConflictsTitle": "Conflicting changes",
   "syncConflictsIntro": "Someone else changed these at the same time as you (for example while you were offline), so your change was overwritten. Choose which version to keep.",
   "syncConflictBy": "Changed by {name}",
-  "@syncConflictBy": {"placeholders": {"name": {"type": "String"}}},
+  "@syncConflictBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "syncConflictMine": "Your version",
   "syncConflictTheirs": "Current version",
   "syncConflictKeepMine": "Restore mine",
@@ -1063,7 +1158,13 @@
   "syncConflictNone": "No conflicts left.",
   "syncSaveConflictTitle": "Changed in the meantime",
   "syncSaveConflictMessage": "Since you opened this task, {name} changed the same parts. Which version should be kept?",
-  "@syncSaveConflictMessage": {"placeholders": {"name": {"type": "String"}}},
+  "@syncSaveConflictMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "syncSaveKeepMine": "Save mine",
   "syncSaveKeepTheirs": "Keep theirs",
   "syncGroupTitle": "Title",
@@ -1086,12 +1187,219 @@
   "syncValueNone": "None",
   "syncValueRepeats": "repeats",
   "syncValueSubtasks": "{done}/{total} done",
-  "@syncValueSubtasks": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+  "@syncValueSubtasks": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "syncValueAttachments": "{count, plural, =1{1 attachment} other{{count} attachments}}",
-  "@syncValueAttachments": {"placeholders": {"count": {"type": "int"}}},
+  "@syncValueAttachments": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "syncStateSynced": "Synced",
   "syncStateOffline": "Not synced – no internet connection",
   "syncStateSyncing": "Syncing…",
   "syncStateFailed": "Not synced – saving failed",
-  "timeColLink": "Link"
+  "timeColLink": "Link",
+  "settingsSubscription": "Subscription",
+  "proFeatureTitle": "Pro feature",
+  "subscribeButton": "Subscribe",
+  "subscriptionTrialStarted": "Your 14-day Pro trial has started.",
+  "subscriptionTrialUsed": "You have already used your free Pro trial.",
+  "subscriptionFreeForever": "Free plan, no expiry",
+  "subscriptionNoExpiry": "No expiry",
+  "subscriptionTrialUntil": "Trial ends on {date}",
+  "@subscriptionTrialUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "subscriptionValidUntil": "Valid until {date}",
+  "@subscriptionValidUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "subscriptionTrial": "trial",
+  "subscriptionCurrent": "Current plan",
+  "subscriptionProjects": "Own projects",
+  "subscriptionStorage": "File storage",
+  "subscriptionNoUploads": "No file uploads",
+  "subscriptionReadOnlyProjects": "On the Free plan only {max} of your projects are editable; the rest are read-only (nothing is deleted).",
+  "@subscriptionReadOnlyProjects": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "subscriptionStartTrial": "Start 14-day Pro trial",
+  "subscriptionManage": "Manage subscription",
+  "subscriptionProIncludes": "Pro includes",
+  "subscriptionFreeIncludes": "Free includes tasks, notes, offline mode, reminders, time tracking, and joining projects shared with you.",
+  "proFeatureProjects": "Unlimited projects",
+  "proFeatureUploads": "File attachments: 5 GB storage, up to 25 MB per file",
+  "proFeatureGuests": "Share projects with up to 3 guests",
+  "proFeatureLive": "Real-time co-editing of notes",
+  "proFeatureExport": "Time report export (CSV, PDF)",
+  "proFeatureKeySync": "Locked notes on all your devices",
+  "tierFree": "Free",
+  "tierPro": "Pro",
+  "tierTeam": "Team",
+  "proProjectLimit": "The Free plan includes up to {max} projects of your own. More projects are a Pro feature.",
+  "@proProjectLimit": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "projectReadOnlyOwner": "This project is read-only: the Free plan allows only 3 editable projects. Nothing has been deleted.",
+  "projectReadOnlyMember": "This project is read-only because of its owner's plan.",
+  "proLearnMore": "Details",
+  "proUploads": "Attaching files is a Pro feature. Pro includes 5 GB of storage and files up to 25 MB.",
+  "proUploadsShort": "Attaching files is a Pro feature.",
+  "taskAttachQuotaFull": "Your storage is full.",
+  "taskAttachNotAllowed": "Upload not allowed: the project owner's storage is full or their Pro plan has expired.",
+  "proGuests": "Inviting guests to your projects is a Pro feature (up to 3 guests).",
+  "shareErrorGuestLimit": "You've reached the guest limit (3 guests across all your projects).",
+  "proExport": "Exporting the time report (table, CSV, PDF) is a Pro feature. Time tracking itself stays free.",
+  "timeReportExport": "Export",
+  "timeReportCsv": "Save as CSV",
+  "timeReportPdf": "Save as PDF",
+  "timeReportSaved": "Report saved.",
+  "timeReportExportFailed": "Couldn't save the report.",
+  "@taskAttachHint": {
+    "placeholders": {
+      "mb": {
+        "type": "int"
+      }
+    }
+  },
+  "subscriptionBuyYearly": "Pro – yearly",
+  "subscriptionBuyMonthly": "Pro – monthly",
+  "subscriptionInvoices": "Invoices and payment details",
+  "subscriptionAlreadyActive": "You already have an active subscription. You can manage it under Manage subscription.",
+  "subscriptionPaymentFailed": "Couldn't open the payment page. Please try again.",
+  "subscriptionRenews": "Renews on {date}",
+  "@subscriptionRenews": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "subscriptionCancelledUntil": "Cancelled, valid until {date}",
+  "@subscriptionCancelledUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsTeam": "Team",
+  "teamIntro": "Work together in a team: shared team projects, one invoice, a common storage quota (20 GB per seat). Your personal projects stay hidden from the team, even from admins.",
+  "teamCreate": "Create team",
+  "teamName": "Team name",
+  "teamRename": "Rename team",
+  "teamInvitesForMe": "Team invitations",
+  "teamInviteFrom": "{name} invited you to the \"{team}\" team.",
+  "@teamInviteFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "teamAccept": "Join",
+  "teamDecline": "Decline",
+  "teamJoined": "You joined the team.",
+  "teamMembers": "Members",
+  "teamInvite": "Invite member",
+  "teamInviteEmailHint": "Email address",
+  "teamInviteSent": "Invitation sent.",
+  "teamInviteSaved": "Invitation created. The email could not be sent, they will see it in the app under Settings → Team.",
+  "teamPendingInvites": "Pending invitations",
+  "teamRevoke": "Revoke",
+  "teamRoleOwner": "Owner",
+  "teamRoleAdmin": "Admin",
+  "teamRoleMember": "Member",
+  "teamMakeAdmin": "Make admin",
+  "teamMakeMember": "Make member",
+  "teamRemove": "Remove from team",
+  "teamRemoveTitle": "Remove {name}?",
+  "@teamRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "teamRemoveMessage": "They lose access to the team projects. Team projects they own are taken over by:",
+  "teamRemoved": "Member removed.",
+  "teamLeave": "Leave team",
+  "teamLeaveMessage": "Your team projects are taken over by the team owner, your personal projects stay with you.",
+  "teamDelete": "Delete team",
+  "teamDeleteMessage": "Team projects stay with their owners but are no longer shared with the whole team.",
+  "teamSeats": "{members} members · {seats} paid seats",
+  "@teamSeats": {
+    "placeholders": {
+      "members": {
+        "type": "int"
+      },
+      "seats": {
+        "type": "int"
+      }
+    }
+  },
+  "teamSeatsHint": "Billed per seat (at least 2). Adding or removing a member changes the price proportionally.",
+  "teamNotActive": "The team has no active Team subscription.",
+  "teamOwnerPays": "The team owner manages the subscription.",
+  "teamBuyYearly": "Team yearly – €49.99 / user",
+  "teamBuyMonthly": "Team monthly – €4.99 / user",
+  "teamPrivacyNote": "Personal projects are never visible to the team, not even to admins. Only projects created as team projects are shared.",
+  "teamErrorAlreadyInTeam": "You are already in a team. Leave it first.",
+  "teamErrorAlreadyMember": "They are already a member.",
+  "teamErrorActiveSubscription": "Cancel the team subscription first.",
+  "teamErrorPermission": "You don't have permission for this.",
+  "teamProject": "Team project",
+  "teamProjectHint": "Every member of \"{team}\" gets access.",
+  "@teamProjectHint": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "subscriptionViaTeam": "Through the \"{team}\" team",
+  "@subscriptionViaTeam": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "subscriptionViaTeamShort": "Through your team",
+  "notePrivate": "Private",
+  "noteMakePrivate": "Make private",
+  "noteMakeShared": "Share with project",
+  "notePrivateHint": "Only you can see this note.",
+  "notePrivateTeamOnly": "Private notes in shared projects are part of the Team plan.",
+  "proFeatureTeam": "Team: shared projects, roles, private notes, 1-year activity log"
 }

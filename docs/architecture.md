@@ -105,3 +105,8 @@ megosztott adatok ütközéseit; a feladatok mentése mezőszintű, az
 A Flutter 3.47 óta a Material widgetek a `material_ui` csomagban vannak
 (`package:flutter/material.dart` elavult). A kód ezért a
 `package:material_ui/material_ui.dart` importot használja.
+
+## Előfizetés (Free / Pro)
+
+Csomagok, korlátok, a `subscriptions/{uid}` modell, a kézi aktiváló végpont
+és a platformszabályok: `subscriptions.md`.

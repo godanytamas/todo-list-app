@@ -16,12 +16,12 @@
         ".read": "auth != null && root.child('noteAccess').child($noteId).child(auth.uid).exists()",
 
         "checkpoint": {
-          ".write": "auth != null && root.child('noteAccess').child($noteId).child(auth.uid).exists()",
+          ".write": "auth != null && root.child('noteAccess').child($noteId).child(auth.uid).val() === true",
           ".validate": "newData.hasChildren(['rev', 'doc', 'epoch']) && newData.child('rev').isNumber() && newData.child('doc').isString() && newData.child('epoch').isString() && newData.child('doc').val().length < 2000000"
         },
 
         "history": {
-          ".write": "auth != null && root.child('noteAccess').child($noteId).child(auth.uid).exists()",
+          ".write": "auth != null && root.child('noteAccess').child($noteId).child(auth.uid).val() === true",
           "$rev": {
             ".validate": "!data.exists() && $rev.matches(/^r[0-9]{10}$/) && newData.hasChildren(['a', 'i', 'o', 't']) && newData.child('a').val() === auth.uid && newData.child('i').isString() && newData.child('o').isString() && newData.child('o').val().length < 500000 && newData.child('t').isNumber() && newData.child('t').val() <= now"
           }
@@ -29,7 +29,7 @@
 
         "presence": {
           "$uid": {
-            ".write": "auth != null && auth.uid === $uid && root.child('noteAccess').child($noteId).child(auth.uid).exists()",
+            ".write": "auth != null && auth.uid === $uid && root.child('noteAccess').child($noteId).child(auth.uid).val() === true",
             ".validate": "newData.hasChildren(['n', 's', 'e', 't']) && newData.child('n').isString() && newData.child('n').val().length < 200 && newData.child('s').isNumber() && newData.child('e').isNumber() && newData.child('t').isNumber()"
           }
         },

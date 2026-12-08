@@ -22,6 +22,7 @@ import '../../projects/application/projects_providers.dart';
 import '../../projects/presentation/widgets/project_breadcrumb.dart';
 import '../../sync/application/connectivity.dart';
 import '../../sync/presentation/sync_indicator.dart';
+import '../../subscription/application/subscription_providers.dart';
 import '../application/live_providers.dart';
 import '../application/note_lock_providers.dart';
 import '../application/notes_providers.dart';
@@ -100,12 +101,37 @@ class NoteScreen extends ConsumerWidget {
                 padding: const EdgeInsets.all(16),
                 child: LockedNoteView(note: note),
               )
+            : project.readOnly
+            ? _NoteEditor(
+                // Csak olvasható projekt (free csomag korlátja fölött).
+                key: ValueKey('editor-${note.id}-readonly'),
+                note: note,
+                noteKey: key,
+                readOnly: true,
+              )
             : note.isLocked
             ? _NoteEditor(
                 // Feloldáskor (vagy másik jegyzetre váltva) új szerkesztő.
                 key: ValueKey('editor-${note.id}-locked'),
                 note: note,
                 noteKey: key,
+              )
+            : note.isPrivate
+            ? _NoteEditor(
+                // Privát jegyzet: csak a szerzője látja, nincs közös munka.
+                key: ValueKey('editor-${note.id}-private'),
+                note: note,
+                noteKey: null,
+                editLock: false,
+              )
+            : !ref.watch(projectOwnerLimitsProvider(projectId)).liveEditing
+            ? _NoteEditor(
+                // Élő közös szerkesztés csak fizetős tulajdonos projektjében;
+                // egyébként megosztott projektben szerkesztési zárral.
+                key: ValueKey('editor-${note.id}-plain'),
+                note: note,
+                noteKey: null,
+                editLock: project.isShared,
               )
             : _LiveNoteEditor(
                 // Új korszaknál (zárolás/feloldás után) a szerkesztő maga
@@ -438,9 +464,22 @@ class _LiveNoteEditorState extends ConsumerState<_LiveNoteEditor> {
 /// rajta, és a mentett változásokat. Ha felszabadul, automatikusan
 /// átvehetik (a legfrissebb tartalommal).
 class _NoteEditor extends ConsumerStatefulWidget {
-  const _NoteEditor({super.key, required this.note, required this.noteKey});
+  const _NoteEditor({
+    super.key,
+    required this.note,
+    required this.noteKey,
+    bool? editLock,
+    this.readOnly = false,
+  }) : editLock = editLock ?? noteKey != null;
 
   final ProjectNote note;
+
+  /// Egyszerre csak egy ember szerkesztheti (szerkesztési zár). Zárolt
+  /// jegyzetnél mindig, nyílt jegyzetnél akkor, ha nincs élő szerkesztés.
+  final bool editLock;
+
+  /// Csak olvasható (pl. a free csomag korlátja fölötti projektben).
+  final bool readOnly;
 
   /// A zárolt jegyzet kulcsa (nyílt jegyzetnél null). A szerkesztő
   /// megnyitásakor rögzítjük, így a visszazárás után is el tudja menteni
@@ -468,7 +507,7 @@ class _NoteEditorState extends ConsumerState<_NoteEditor> {
 
   static const _saveDelay = Duration(milliseconds: 800);
 
-  bool get _usesLock => widget.noteKey != null;
+  bool get _usesLock => widget.editLock && !widget.readOnly;
 
   @override
   void initState() {
@@ -478,7 +517,10 @@ class _NoteEditorState extends ConsumerState<_NoteEditor> {
       document: _documentFrom(_open(widget.note)),
     );
     _listenChanges();
-    if (_usesLock) {
+    if (widget.readOnly) {
+      _canEdit = false;
+      _controller.readOnly = true;
+    } else if (_usesLock) {
       _canEdit = false;
       _controller.readOnly = true;
       unawaited(_startLock());
@@ -564,7 +606,7 @@ class _NoteEditorState extends ConsumerState<_NoteEditor> {
       // A legfrissebb mentett tartalomból folytatjuk.
       final fresh = await _repo.fetch(widget.note.id);
       if (!mounted) return;
-      if (fresh != null && fresh.isLocked) _replaceContent(fresh);
+      if (fresh != null) _replaceContent(fresh);
       _setEditable(true);
     } finally {
       _acquiring = false;
@@ -582,7 +624,9 @@ class _NoteEditorState extends ConsumerState<_NoteEditor> {
   void didUpdateWidget(_NoteEditor old) {
     super.didUpdateWidget(old);
     // Olvasható nézetben a mentett változások azonnal megjelennek.
-    if (!_canEdit && widget.note.sealed != old.note.sealed) {
+    if (!_canEdit &&
+        (widget.note.sealed != old.note.sealed ||
+            widget.note.content != old.note.content)) {
       _replaceContent(widget.note);
     }
   }
