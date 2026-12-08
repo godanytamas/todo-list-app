@@ -2184,7 +2184,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get teamSeatsHint =>
-      'Billed per seat (at least 2). Adding or removing a member changes the price proportionally.';
+      'Each paid seat holds one member or pending invite (at least 2). Only the owner can change the number of seats; Paddle bills the change proportionally.';
 
   @override
   String get teamNotActive => 'The team has no active Team subscription.';
@@ -2251,4 +2251,184 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get proFeatureTeam =>
       'Team: shared projects, roles, private notes, 1-year activity log';
+
+  @override
+  String get navScope => 'View';
+
+  @override
+  String get navScopePersonal => 'My projects';
+
+  @override
+  String get projectReadOnlyTeam =>
+      'The team\'s subscription has expired, so team projects are read-only until the owner renews it.';
+
+  @override
+  String get projectReadOnlyGuest =>
+      'The owner\'s plan allows fewer guests, so this project is read-only for you.';
+
+  @override
+  String get teamProjectsInactive =>
+      'The team has no active subscription, so new team projects can\'t be created. Switch to your own projects in the sidebar, or ask the owner to renew.';
+
+  @override
+  String get teamSeatsFullTitle => 'No free seats';
+
+  @override
+  String get teamSeatsFullAskOwner =>
+      'All paid seats are taken (members and pending invites). Ask the team owner to add more seats.';
+
+  @override
+  String get teamSeatsFullMessage =>
+      'All paid seats are taken (members and pending invites). Increase the number of seats to invite more people.';
+
+  @override
+  String get teamSeatsChange => 'Change seats';
+
+  @override
+  String teamSeatsSaved(int seats) {
+    return 'Seats: $seats';
+  }
+
+  @override
+  String teamSeatsUsed(int used, int seats) {
+    return '$used of $seats paid seats taken';
+  }
+
+  @override
+  String get teamSeatsInUse =>
+      'There are more members and pending invites than that. Remove someone or revoke an invite first.';
+
+  @override
+  String get teamSeatsProrated =>
+      'Paddle bills the change proportionally right away.';
+
+  @override
+  String teamSeatsMinHint(int min) {
+    return 'At least $min (members and pending invites).';
+  }
+
+  @override
+  String get teamTransferOwner => 'Make owner';
+
+  @override
+  String teamTransferMessage(String name) {
+    return '$name becomes the owner of the team and will manage billing. You stay in the team as an admin.';
+  }
+
+  @override
+  String get teamTransferConfirm => 'Transfer';
+
+  @override
+  String teamTransferred(String name) {
+    return '$name is now the owner';
+  }
+
+  @override
+  String get teamOwnerMustTransfer =>
+      'As the owner you can\'t leave the team. Make another member the owner first, or delete the team.';
+
+  @override
+  String get teamDoublePayTitle => 'You already have Pro';
+
+  @override
+  String get teamDoublePayMessage =>
+      'Your own Pro subscription stays active next to the team subscription, so you would pay for both. You can cancel Pro separately under Subscription.';
+
+  @override
+  String get teamDoublePayContinue => 'Continue';
+
+  @override
+  String get subscriptionChangePlan => 'Change plan';
+
+  @override
+  String get subscriptionChangePlanHint =>
+      'The unused part of the current period is credited.';
+
+  @override
+  String get teamToProMonthly => 'Switch to my own Pro, monthly';
+
+  @override
+  String get teamToProYearly => 'Switch to my own Pro, yearly';
+
+  @override
+  String get teamToProTitle => 'Switch team to Pro?';
+
+  @override
+  String get teamToProMessage =>
+      'The team subscription becomes your own Pro subscription. The team loses its paid plan: after the grace period team projects become read-only.';
+
+  @override
+  String get subscriptionPlanChanged => 'Plan changed';
+
+  @override
+  String get subscriptionSamePlan => 'This is already your plan';
+
+  @override
+  String get subscriptionAlreadyPro =>
+      'You already have your own Pro subscription';
+
+  @override
+  String get subscriptionNoActive =>
+      'There is no active subscription to change';
+
+  @override
+  String get accountDelete => 'Delete account';
+
+  @override
+  String get accountDeleteButton => 'Delete permanently';
+
+  @override
+  String get accountDeleteConfirm =>
+      'Your account, your own projects with their tasks and notes, and your uploaded files are deleted permanently. You leave shared projects. Team projects stay with the team. This can\'t be undone.';
+
+  @override
+  String get accountDeleteCancelFirst =>
+      'You have an active subscription. Cancel it first under Settings → Subscription → Manage subscription, then delete your account.';
+
+  @override
+  String get accountDeleteCancelTeamFirst =>
+      'You own a team with an active subscription. Cancel the team subscription first (Settings → Team), then delete your account.';
+
+  @override
+  String get teamPick => 'Team';
+
+  @override
+  String get subscriptionMyTeams => 'My teams';
+
+  @override
+  String get subscriptionTeamsSeparate =>
+      'Team projects use the team\'s plan. Your own plan applies to your personal projects, and the two are billed and cancelled separately.';
+
+  @override
+  String get navScopeTeams => 'Teams';
+
+  @override
+  String get tierBadgeFree => 'Free';
+
+  @override
+  String get tierBadgePro => 'Pro';
+
+  @override
+  String teamErrorPaddle(String code) {
+    return 'The payment provider (Paddle) rejected the change. Error code: $code';
+  }
+
+  @override
+  String teamSeatsIncreaseWarning(int added, int total) {
+    return 'This changes your subscription automatically: Paddle charges the prorated price of the +$added seats to your saved payment method right away, and bills $total seats from the next renewal.';
+  }
+
+  @override
+  String get teamSeatsContinue => 'Continue';
+
+  @override
+  String get teamSeatsConfirmTitle => 'Change your subscription?';
+
+  @override
+  String teamSeatsConfirmMessage(int from, int to) {
+    return 'Paid seats go from $from to $to. Your subscription changes right away and Paddle charges the difference now. Do you want to continue?';
+  }
+
+  @override
+  String get teamSeatsConfirmAction => 'Yes, change and pay';
 }

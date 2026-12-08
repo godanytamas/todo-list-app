@@ -14,7 +14,7 @@ import '../../navigation/presentation/app_shell.dart';
 import '../../sharing/application/sharing_providers.dart';
 import '../../sharing/presentation/widgets/invite_card.dart';
 import '../application/project_stats.dart';
-import '../application/projects_providers.dart';
+import '../../team/application/team_providers.dart';
 import '../domain/project.dart';
 import 'widgets/project_editor_dialog.dart';
 import 'widgets/project_row.dart';
@@ -40,7 +40,9 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final projects = ref.watch(projectsProvider);
+    // A csapatválasztó szerint: személyes vagy egy csapat projektjei.
+    final projects = ref.watch(scopedProjectsProvider);
+    final scopeTeam = ref.watch(scopedTeamProvider);
     final stats = ref.watch(projectStatsProvider);
     final l10n = context.l10n;
     final wide = Breakpoints.isWide(context);
@@ -68,7 +70,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
     return Scaffold(
       appBar: AppBar(
         leading: shellMenuButton(context),
-        title: Text(l10n.navProjects),
+        title: Text(scopeTeam?.name ?? l10n.navProjects),
         actions: appBarActions(),
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -80,12 +82,15 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
         value: projects,
         data: (all) {
           final active = all
-              .where((p) => !p.archived && p.isOwner(uid))
+              .where(
+                (p) => !p.archived && (scopeTeam != null || p.isOwner(uid)),
+              )
               .toList();
-          // A velem megosztott projektek külön szakaszban.
-          final shared = all
-              .where((p) => !p.archived && !p.isOwner(uid))
-              .toList();
+          // A velem megosztott projektek külön szakaszban (csapat nézetben
+          // a csapat minden projektje egy listában).
+          final shared = scopeTeam != null
+              ? const <Project>[]
+              : all.where((p) => !p.archived && !p.isOwner(uid)).toList();
           final archived = all.where((p) => p.archived).toList();
           if (all.isEmpty && invites.isEmpty) {
             return EmptyState(

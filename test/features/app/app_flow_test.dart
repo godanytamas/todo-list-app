@@ -11,6 +11,7 @@ import 'package:alpha_todo/features/notifications/application/notifications_prov
 import 'package:alpha_todo/features/home/presentation/widgets/coffee_illustration.dart';
 import 'package:alpha_todo/features/settings/presentation/settings_screen.dart';
 import 'package:alpha_todo/features/navigation/presentation/app_sidebar.dart';
+import 'package:alpha_todo/features/team/application/team_providers.dart';
 import 'package:alpha_todo/features/tasks/presentation/widgets/quick_add_field.dart';
 import 'package:alpha_todo/features/notes/presentation/widgets/note_card.dart';
 import 'package:alpha_todo/features/tasks/presentation/widgets/task_editor_sheet.dart';
@@ -396,22 +397,11 @@ void main() {
     expect(find.text('1/5'), findsOneWidget);
   });
 
-  testWidgets('gyors feladat Enterrel közvetlenül a listába kerül', (
-    tester,
-  ) async {
+  testWidgets('a főoldalon nincs gyors feladat mező', (tester) async {
     final db = await _seed();
     await _pumpApp(tester, db);
-    await tester.enterText(find.byType(QuickAddField), 'Kenyeret venni');
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pumpAndSettle();
-    expect(find.text('Feladat szerkesztése'), findsNothing);
-    expect(find.text('Új feladat'), findsNothing);
-    expect(find.text('Kenyeret venni'), findsOneWidget);
-    final snap = await db
-        .collection('tasks')
-        .where('title', isEqualTo: 'Kenyeret venni')
-        .get();
-    expect(snap.docs.single.data()['projectId'], '');
+    expect(find.byType(QuickAddField), findsNothing);
+    expect(find.byType(FloatingActionButton), findsOneWidget);
   });
 
   testWidgets('keresés: cím, leírás, ékezet nélkül is', (tester) async {
@@ -2370,8 +2360,7 @@ void main() {
   Future<void> seedTeam(FakeFirebaseFirestore db) async {
     await db.doc('subscriptions/u1').set({
       'tier': 'free',
-      'teamId': 'team1',
-      'teamRole': 'owner',
+      'teams': {'team1': 'owner'},
       'teamTier': 'team',
     });
     await db.doc('teams/team1').set({
@@ -2415,12 +2404,13 @@ void main() {
     expect(find.byKey(const Key('teamCreate')), findsOneWidget);
   });
 
-  testWidgets('csapattagként az új projekt alapból csapatprojekt', (
+  testWidgets('csapat nézetben az új projekt alapból csapatprojekt', (
     tester,
   ) async {
     final db = await _seed();
     await seedTeam(db);
     final container = await _pumpApp(tester, db);
+    await container.read(projectScopeProvider.notifier).set('team1');
     container.read(appRouterProvider).go(AppRoutes.projects);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Új projekt').last);
@@ -2441,11 +2431,65 @@ void main() {
     expect(created.data()['teamId'], 'team1');
   });
 
+  testWidgets('oldalsáv: tagsági jelvény, nézetválasztó, megosztott jel', (
+    tester,
+  ) async {
+    final db = await _seed();
+    await seedTeam(db);
+    await db.doc('projects/p1').update({
+      'members': ['u1', 'u2'],
+    });
+    await _pumpApp(tester, db);
+    await tester.pumpAndSettle();
+    // Saját tier free → Free jelvény a név mellett.
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('navTierBadge')),
+        matching: find.text('Free'),
+      ),
+      findsOneWidget,
+    );
+    // Megosztott projekt szürke jele a menüben.
+    expect(find.byKey(const Key('navShared-p1')), findsOneWidget);
+    // Nézetválasztó: saját projektek, alatta CSAPATOK csoport.
+    await tester.tap(find.byKey(const Key('scopePickerButton')));
+    await tester.pumpAndSettle();
+    expect(find.text('CSAPATOK'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('scopeOption-team1')).last);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('scopePickerButton')),
+        matching: find.text('Alfa csapat'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('oldalsáv: Pro jelvény', (tester) async {
+    final db = await _seed();
+    await db.doc('subscriptions/u1').set({
+      'tier': 'pro',
+      'tierUntil': DateTime.now().add(const Duration(days: 30)),
+    });
+    await _pumpApp(tester, db);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('navTierBadge')),
+        matching: find.text('Pro'),
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('privát jegyzet közös projektben (Team)', (tester) async {
     final db = await _seed();
     await seedTeam(db);
     await db.doc('projects/p1').update({
       'members': ['u1', 'u2'],
+      'teamId': 'team1',
+      'ownerTier': 'team',
     });
     await db.doc('notes/n1').update({
       'access': ['u1', 'u2'],
@@ -2494,6 +2538,202 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('projectReadOnlyBanner')), findsOneWidget);
     expect(find.byType(FloatingActionButton), findsNothing);
+  });
+
+  testWidgets('csapatválasztó: személyes vagy csapat projektjei', (
+    tester,
+  ) async {
+    final db = await _seed();
+    await seedTeam(db);
+    await db.doc('projects/tp1').set({
+      'ownerId': 'u2',
+      'members': ['u1', 'u2'],
+      'name': 'Csapatmunka',
+      'colorValue': 0xFF003049,
+      'iconKey': 'folder',
+      'teamId': 'team1',
+      'ownerTier': 'team',
+      'createdAt': DateTime(2026, 1, 2),
+    });
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go(AppRoutes.projects);
+    await tester.pumpAndSettle();
+    final sidebar = find.byType(AppSidebar);
+    expect(
+      find.descendant(of: sidebar, matching: find.text('Otthon')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: sidebar, matching: find.text('Csapatmunka')),
+      findsNothing,
+    );
+    await container.read(projectScopeProvider.notifier).set('team1');
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: sidebar, matching: find.text('Csapatmunka')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: sidebar, matching: find.text('Otthon')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('csapat: elfogyott hely, meghívás helyett helynövelés', (
+    tester,
+  ) async {
+    final db = await _seed();
+    await seedTeam(db);
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go('/settings/team');
+    await tester.pumpAndSettle();
+    expect(find.text('2 / 2 fizetett hely foglalt'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('teamInviteButton')));
+    await tester.pumpAndSettle();
+    expect(find.text('Nincs szabad hely'), findsOneWidget);
+    await tester.tap(find.text('Helyek módosítása').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('teamSeatsValue')), findsOneWidget);
+    expect(find.text('2'), findsWidgets);
+    await tester.tap(find.byKey(const Key('teamSeatsPlus')));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<Text>(find.byKey(const Key('teamSeatsValue'))).data,
+      '3',
+    );
+  });
+
+  testWidgets('csapat: élő előfizetésnél a helynövelés kétszer megerősítendő', (
+    tester,
+  ) async {
+    final db = await _seed();
+    await seedTeam(db);
+    await db.doc('teams/team1').update({
+      'paddleStatus': 'active',
+      'paddleSubscriptionId': 'sub_1',
+      'paddlePriceId': 'pri_1',
+    });
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go('/settings/team');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Helyek módosítása').first);
+    await tester.tap(find.text('Helyek módosítása').first);
+    await tester.pumpAndSettle();
+    // Változatlan helyszámnál nincs számlázási figyelmeztetés.
+    expect(find.byKey(const Key('teamSeatsBillingWarning')), findsNothing);
+    await tester.tap(find.byKey(const Key('teamSeatsPlus')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('teamSeatsBillingWarning')), findsOneWidget);
+    expect(find.textContaining('automatikusan módosítja'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('teamSeatsSave')));
+    await tester.pumpAndSettle();
+    // Második lépés: külön megerősítés.
+    expect(find.text('Módosítod az előfizetést?'), findsOneWidget);
+    await tester.tap(find.text('Mégse'));
+    await tester.pumpAndSettle();
+    expect(find.text('Módosítod az előfizetést?'), findsNothing);
+    expect((await db.doc('teams/team1').get()).data()!['seats'], 2);
+  });
+
+  testWidgets(
+    'csapat: több csapatnál a létrehozás gomb a választóval egy magas',
+    (tester) async {
+      final db = await _seed();
+      await seedTeam(db);
+      await db.doc('teams/team2').set({
+        'name': 'Béta csapat',
+        'ownerId': 'u1',
+        'members': ['u1'],
+        'roles': {'u1': 'owner'},
+        'memberInfo': {
+          'u1': {'name': 'Én', 'email': 'en@pelda.hu'},
+        },
+        'seats': 2,
+        'tier': 'free',
+        'storageBytes': 0,
+      });
+      await db.doc('subscriptions/u1').update({
+        'teams': {'team1': 'owner', 'team2': 'owner'},
+      });
+      final container = await _pumpApp(tester, db);
+      container.read(appRouterProvider).go('/settings/team');
+      await tester.pumpAndSettle();
+      final picker = find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('teamPicker-'),
+      );
+      expect(picker, findsOneWidget);
+      expect(
+        tester.getSize(find.byKey(const Key('teamCreateAnother'))).height,
+        tester.getSize(picker).height,
+      );
+    },
+  );
+
+  testWidgets('csapat: a tulajdonos csak átadás után léphet ki', (
+    tester,
+  ) async {
+    final db = await _seed();
+    await seedTeam(db);
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go('/settings/team');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('teamLeave')));
+    await tester.tap(find.byKey(const Key('teamLeave')));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Tulajdonosként nem léphetsz ki'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const Key('messageDialogOk')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('teamMemberMenu-u2')));
+    await tester.tap(find.byKey(const Key('teamMemberMenu-u2')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('teamTransferOwner')), findsOneWidget);
+  });
+
+  testWidgets('vendégkorlát fölötti vendégnek csak olvasható', (tester) async {
+    final db = await _seed();
+    await db.doc('projects/p1').update({
+      'ownerId': 'u9',
+      'members': ['u9', 'u1'],
+      'readOnlyMembers': ['u1'],
+    });
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('projectReadOnlyBanner')), findsOneWidget);
+    expect(find.textContaining('kevesebb vendéget enged'), findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsNothing);
+  });
+
+  testWidgets('fióktörlés élő előfizetéssel: előbb le kell mondani', (
+    tester,
+  ) async {
+    final db = await _seed();
+    await db.doc('subscriptions/u1').set({
+      'tier': 'pro',
+      'source': 'paddle',
+      'paddleStatus': 'active',
+    });
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go('/settings/profile');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('profileDeleteAccount')));
+    await tester.tap(find.byKey(const Key('profileDeleteAccount')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Élő előfizetésed van'), findsOneWidget);
+  });
+
+  testWidgets('volt Pro: nincs próba gomb', (tester) async {
+    final db = await _seed();
+    await db.doc('subscriptions/u1').set({'tier': 'free', 'proEver': true});
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go('/settings/subscription');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('subscriptionStartTrial')), findsNothing);
   });
 
   testWidgets('időkimutatás exportja free csomagban Pro funkció', (

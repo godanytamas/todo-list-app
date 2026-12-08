@@ -204,9 +204,12 @@ class ProjectRow extends StatelessWidget {
 
 /// Megosztott projekt jele (a nevek mellett).
 class SharedProjectMark extends StatelessWidget {
-  const SharedProjectMark({super.key, this.size = 16});
+  const SharedProjectMark({super.key, this.size = 16, this.color});
 
   final double size;
+
+  /// Alapból szürke (onSurfaceVariant).
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => Tooltip(
@@ -214,7 +217,7 @@ class SharedProjectMark extends StatelessWidget {
     child: Icon(
       Icons.group_outlined,
       size: size,
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
+      color: color ?? Theme.of(context).colorScheme.onSurfaceVariant,
     ),
   );
 }

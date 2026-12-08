@@ -16,6 +16,11 @@ import '../../auth/application/validators.dart';
 import '../../auth/presentation/widgets/auth_layout.dart';
 import '../../notifications/application/notifications_providers.dart';
 import '../../notifications/application/push_service.dart';
+import '../../subscription/application/subscription_providers.dart';
+import '../../subscription/data/subscription_repository.dart'
+    show SubscriptionException;
+import '../../subscription/domain/subscription.dart';
+import '../../team/presentation/team_view.dart' show subscriptionErrorText;
 import '../application/user_profile.dart';
 import 'name_fields.dart';
 
@@ -140,12 +145,66 @@ class ProfileView extends ConsumerWidget {
                     },
                   ),
                 ),
+                const SizedBox(height: 8),
+                Card(
+                  child: ListTile(
+                    key: const Key('profileDeleteAccount'),
+                    leading: Icon(
+                      Icons.person_remove_outlined,
+                      color: theme.colorScheme.error,
+                    ),
+                    title: Text(
+                      l10n.accountDelete,
+                      style: TextStyle(color: theme.colorScheme.error),
+                    ),
+                    onTap: () => _deleteAccount(context, ref),
+                  ),
+                ),
               ],
             ),
           ),
         ),
       ],
     );
+  }
+
+  /// A fiók végleges törlése. Élő előfizetést a felhasználónak magának
+  /// kell előbb lemondania (a szerver is ellenőrzi).
+  Future<void> _deleteAccount(BuildContext context, WidgetRef ref) async {
+    final l10n = context.l10n;
+    final sub = ref.read(subscriptionProvider).value ?? Subscription.none;
+    if (sub.paddleActive && !sub.cancelAtPeriodEnd) {
+      await showMessageDialog(
+        context,
+        title: l10n.accountDelete,
+        message: l10n.accountDeleteCancelFirst,
+      );
+      return;
+    }
+    final ok = await showConfirmDialog(
+      context,
+      title: l10n.accountDelete,
+      message: l10n.accountDeleteConfirm,
+      confirmLabel: l10n.accountDeleteButton,
+    );
+    if (!ok || !context.mounted) return;
+    try {
+      await PushService.instance.stop(
+        ref.read(notificationsRepositoryProvider),
+      );
+      await ref.read(subscriptionRepositoryProvider).deleteAccount();
+      await ref.read(authServiceProvider).signOut();
+    } on SubscriptionException catch (e) {
+      if (context.mounted) {
+        await showMessageDialog(
+          context,
+          title: l10n.accountDelete,
+          message: subscriptionErrorText(l10n, e.error),
+        );
+      }
+    } catch (_) {
+      if (context.mounted) showSnack(context, l10n.shareErrorGeneric);
+    }
   }
 
   Future<void> _run(

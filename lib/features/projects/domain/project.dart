@@ -30,6 +30,7 @@ class Project {
     this.ownerTier = Tier.free,
     this.ownerTierUntil,
     this.readOnly = false,
+    this.guestReadOnly = false,
     this.teamId,
   });
 
@@ -50,9 +51,16 @@ class Project {
   /// jelöli, nem törlődik).
   final bool readOnly;
 
+  /// A tulajdonos vendégkorlátja fölötti vendég vagyok: nekem csak
+  /// olvasható (a szerver jelöli: `readOnlyMembers`).
+  final bool guestReadOnly;
+
+  /// Nekem csak olvasható (a projekt egésze, vagy vendégként én).
+  bool get readOnlyForMe => readOnly || guestReadOnly;
+
   /// Nem lehet benne új feladatot, jegyzetet létrehozni (archivált vagy
   /// csak olvasható).
-  bool get locked => archived || readOnly;
+  bool get locked => archived || readOnlyForMe;
 
   /// A tulajdonos (ő hívhat meg és távolíthat el tagot, ő archiválhatja).
   final String ownerId;
@@ -109,5 +117,7 @@ class Project {
     ownerTier: ownerTier,
     ownerTierUntil: ownerTierUntil,
     readOnly: readOnly,
+    guestReadOnly: guestReadOnly,
+    teamId: teamId,
   );
 }

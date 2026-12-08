@@ -101,7 +101,7 @@ class NoteScreen extends ConsumerWidget {
                 padding: const EdgeInsets.all(16),
                 child: LockedNoteView(note: note),
               )
-            : project.readOnly
+            : project.readOnlyForMe
             ? _NoteEditor(
                 // Csak olvasható projekt (free csomag korlátja fölött).
                 key: ValueKey('editor-${note.id}-readonly'),

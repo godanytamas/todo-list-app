@@ -28,10 +28,12 @@ class SubscriptionRepository {
   Future<void> startTrial() => _fn.httpsCallable('startTrial').call<Object?>();
 
   /// Paddle fizetési link a csomaghoz (`pro.monthly`, `pro.yearly`,
-  /// `team.monthly`, `team.yearly`; a csapatnál a helyszám a taglétszám).
-  Future<String> checkoutUrl(String plan) async {
+  /// `team.monthly`, `team.yearly`; a csapatnál [teamId] csapatának
+  /// fizetett helyeivel).
+  Future<String> checkoutUrl(String plan, {String? teamId}) async {
     final res = await _fn.httpsCallable('createCheckout').call<Object?>({
       'plan': plan,
+      'teamId': ?teamId,
     });
     final data = res.data;
     final url = data is Map ? data['url'] : null;
@@ -40,14 +42,47 @@ class SubscriptionRepository {
   }
 
   /// A Paddle ügyfélportál linkje (kártya, számlák, lemondás).
-  Future<String> portalUrl({bool team = false}) async {
+  Future<String> portalUrl({String? teamId}) async {
     final res = await _fn.httpsCallable('paddlePortal').call<Object?>({
-      if (team) 'team': true,
+      if (teamId != null) 'team': true,
+      'teamId': ?teamId,
     });
     final data = res.data;
     final url = data is Map ? data['url'] : null;
     if (url is! String || url.isEmpty) throw StateError('no-portal-url');
     return url;
+  }
+
+  /// Csomagváltás arányos jóváírással: havi ↔ éves, vagy a csapat
+  /// előfizetéséből saját Pro ([teamId] csapatáé, `pro.*` csomaggal).
+  Future<void> changePlan(String plan, {String? teamId}) async {
+    try {
+      await _fn.httpsCallable('changePlan').call<Object?>({
+        'plan': plan,
+        'teamId': ?teamId,
+      });
+    } on FirebaseFunctionsException catch (e) {
+      throw SubscriptionException(switch (e.message) {
+        'same-plan' => SubscriptionError.samePlan,
+        'already-subscribed' => SubscriptionError.alreadySubscribed,
+        'no-subscription' => SubscriptionError.noSubscription,
+        _ => SubscriptionError.other,
+      });
+    }
+  }
+
+  /// A fiók végleges törlése. Élő előfizetésnél a szerver elutasítja: azt
+  /// a felhasználónak magának kell lemondania.
+  Future<void> deleteAccount() async {
+    try {
+      await _fn.httpsCallable('deleteAccount').call<Object?>();
+    } on FirebaseFunctionsException catch (e) {
+      throw SubscriptionException(switch (e.message) {
+        'cancel-subscription-first' => SubscriptionError.cancelFirst,
+        'cancel-team-subscription-first' => SubscriptionError.cancelTeamFirst,
+        _ => SubscriptionError.other,
+      });
+    }
   }
 
   static Subscription fromMap(Map<String, dynamic> d) => Subscription(
@@ -62,10 +97,30 @@ class SubscriptionRepository {
     cancelAtPeriodEnd: d['cancelAtPeriodEnd'] as bool? ?? false,
     currentPeriodEnd: FirestoreConverters.toDateTime(d['currentPeriodEnd']),
     hasPaddleCustomer: (d['paddleCustomerId'] as String?)?.isNotEmpty ?? false,
-    teamId: d['teamId'] as String?,
-    teamRole: d['teamRole'] as String?,
+    teams: {
+      for (final e in ((d['teams'] as Map?) ?? const {}).entries)
+        '${e.key}': '${e.value}',
+    },
     teamTier: Tier.parse(d['teamTier']),
     teamTierUntil: FirestoreConverters.toDateTime(d['teamTierUntil']),
-    teamQuotaFull: d['teamQuotaFull'] as bool? ?? false,
+    proEver: d['proEver'] as bool? ?? false,
   );
+}
+
+enum SubscriptionError {
+  samePlan,
+  alreadySubscribed,
+  noSubscription,
+  cancelFirst,
+  cancelTeamFirst,
+  other,
+}
+
+class SubscriptionException implements Exception {
+  const SubscriptionException(this.error);
+
+  final SubscriptionError error;
+
+  @override
+  String toString() => 'SubscriptionException($error)';
 }

@@ -29,6 +29,15 @@ class TeamRepository {
 
   Stream<Team?> watchTeam(String id) => _teams.watch(id);
 
+  /// Az összes csapatom, név szerint.
+  Stream<List<Team>> watchMyTeams(String uid) => _teams
+      .watchAll(query: (q) => q.where('members', arrayContains: uid))
+      .map(
+        (list) => [
+          ...list,
+        ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase())),
+      );
+
   /// A nekem szóló függő csapatmeghívók.
   Stream<List<TeamInvite>> watchMyInvites(String email) => _invites.watchAll(
     query: (q) => q
@@ -47,8 +56,17 @@ class TeamRepository {
     try {
       return (await _fn.httpsCallable(name).call<Object?>(data)).data;
     } on FirebaseFunctionsException catch (e) {
+      if (e.code == 'internal' && e.message == 'paddle') {
+        final d = e.details;
+        final code = d is Map ? (d['code'] ?? d['status']) : null;
+        throw TeamException(TeamError.paddle, '${code ?? ''}');
+      }
       throw TeamException(switch ((e.code, e.message)) {
         ('already-exists', 'already-in-team') => TeamError.alreadyInTeam,
+        ('resource-exhausted', 'seats-full') => TeamError.seatsFull,
+        ('failed-precondition', 'seats-in-use') => TeamError.seatsInUse,
+        ('failed-precondition', 'owner-must-transfer') =>
+          TeamError.ownerMustTransfer,
         ('already-exists', _) => TeamError.alreadyMember,
         ('invalid-argument', 'email') => TeamError.invalidEmail,
         ('permission-denied', 'wrong-email') => TeamError.wrongEmail,
@@ -68,9 +86,14 @@ class TeamRepository {
     return '${(data is Map ? data['teamId'] : null) ?? ''}';
   }
 
-  /// Meghívás e-mail címmel. Igazat ad, ha az e-mail is kiment.
-  Future<bool> invite(String email) async {
-    final data = await _call('inviteToTeam', {'email': email.trim()});
+  /// Meghívás e-mail címmel. Igazat ad, ha az e-mail is kiment. Csak
+  /// annyi tag és függő meghívó lehet, ahány hely ki van fizetve
+  /// ([TeamError.seatsFull]).
+  Future<bool> invite(String teamId, String email) async {
+    final data = await _call('inviteToTeam', {
+      'teamId': teamId,
+      'email': email.trim(),
+    });
     return data is Map && data['mailed'] == true;
   }
 
@@ -81,18 +104,34 @@ class TeamRepository {
       _call('respondToTeamInvite', {'inviteId': inviteId, 'accept': accept});
 
   /// Tag eltávolítása; a csapatprojektjeit [takeoverBy] veszi át (alapból
-  /// a műveletet végző). Kilépéshez a saját azonosítómat kell megadni.
-  Future<void> removeMember(String uid, {String? takeoverBy}) =>
-      _call('removeTeamMember', {'uid': uid, 'takeoverBy': ?takeoverBy});
+  /// a műveletet végző).
+  Future<void> removeMember(String teamId, String uid, {String? takeoverBy}) =>
+      _call('removeTeamMember', {
+        'teamId': teamId,
+        'uid': uid,
+        'takeoverBy': ?takeoverBy,
+      });
 
-  Future<void> leave() => _call('removeTeamMember');
+  /// Kilépés a csapatból (a tulajdonos előbb átadja a csapatot).
+  Future<void> leave(String teamId) =>
+      _call('removeTeamMember', {'teamId': teamId});
 
-  Future<void> setRole(String uid, TeamRole role) =>
-      _call('setTeamRole', {'uid': uid, 'role': role.name});
+  Future<void> setRole(String teamId, String uid, TeamRole role) =>
+      _call('setTeamRole', {'teamId': teamId, 'uid': uid, 'role': role.name});
 
-  Future<void> rename(String name) => _call('renameTeam', {'name': name});
+  /// A tulajdonjog átadása egy tagnak (én admin leszek).
+  Future<void> transferOwnership(String teamId, String uid) =>
+      _call('transferTeamOwnership', {'teamId': teamId, 'uid': uid});
 
-  Future<void> delete() => _call('deleteTeam');
+  /// A fizetett helyek száma (csak a tulajdonos; élő előfizetésnél
+  /// arányosan számláz a Paddle).
+  Future<void> setSeats(String teamId, int seats) =>
+      _call('setTeamSeats', {'teamId': teamId, 'seats': seats});
+
+  Future<void> rename(String teamId, String name) =>
+      _call('renameTeam', {'teamId': teamId, 'name': name});
+
+  Future<void> delete(String teamId) => _call('deleteTeam', {'teamId': teamId});
 
   static Team teamFrom(String id, Map<String, dynamic> d) {
     final roles = (d['roles'] as Map?) ?? const {};

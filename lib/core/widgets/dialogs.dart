@@ -44,6 +44,26 @@ Future<bool> showConfirmDialog(
   return result ?? false;
 }
 
+/// Tájékoztató üzenet egyetlen „Rendben” gombbal.
+Future<void> showMessageDialog(
+  BuildContext context, {
+  required String title,
+  required String message,
+}) => showAdaptiveForm<void>(
+  context,
+  builder: (context) => AdaptiveForm(
+    title: Text(title),
+    content: Text(message),
+    actions: [
+      FilledButton(
+        key: const Key('messageDialogOk'),
+        onPressed: () => Navigator.pop(context),
+        child: Text(context.l10n.commonOk),
+      ),
+    ],
+  ),
+);
+
 /// Egysoros szövegbekérő (pl. lista neve).
 Future<String?> showTextInputDialog(
   BuildContext context, {

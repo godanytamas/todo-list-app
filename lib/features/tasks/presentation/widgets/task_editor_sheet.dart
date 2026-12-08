@@ -43,7 +43,11 @@ import '../../../sharing/presentation/member_label.dart';
 import '../../../timetracking/presentation/task_time_section.dart';
 import '../../../sync/presentation/sync_conflicts_sheet.dart';
 import '../../data/task_sync.dart';
+
 import 'package:firebase_kit/firebase_kit.dart' show FieldSync;
+
+import '../../../team/application/team_providers.dart';
+import '../../../team/domain/team.dart';
 import '../../../subscription/application/subscription_providers.dart';
 import '../../../subscription/presentation/pro_gate.dart';
 
@@ -483,10 +487,25 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
       return;
     }
     final me = ref.read(currentUidProvider) ?? '';
-    final ownerId = serverProject.isEmpty
+    final project = serverProject.isEmpty
+        ? null
+        : ref.read(projectProvider(serverProject));
+    final ownerId = project?.ownerId ?? me;
+    // Csapatprojektnél a csapat közös kvótája fizet (`team:<id>`).
+    final team = project?.isTeamProject ?? false
+        ? (ref.read(myTeamsProvider).value ?? const <Team>[])
+              .where((t) => t.id == project!.teamId)
+              .firstOrNull
+        : null;
+    if (team != null && team.quotaFull) {
+      say(l10n.taskAttachQuotaFull);
+      return;
+    }
+    final billTo = project?.isTeamProject ?? false
+        ? 'team:${project!.teamId}'
+        : ownerId.isEmpty
         ? me
-        : ref.read(projectProvider(serverProject))?.ownerId ?? me;
-    final billTo = ownerId.isEmpty ? me : ownerId;
+        : ownerId;
     var used = billTo == me
         ? ref.read(subscriptionProvider).value?.storageBytes ?? 0
         : 0;
@@ -688,9 +707,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     // Írás a helyi cache-be azonnal; a szinkron a háttérben fut.
     unawaited(repo.save(toSave, previous: _saveBase));
     if (toSave.isDone != wasDone) {
-      unawaited(
-        repo.setDone(toSave, toSave.isDone, closed: toSave.isClosed),
-      );
+      unawaited(repo.setDone(toSave, toSave.isDone, closed: toSave.isClosed));
     }
     _saveBase = toSave;
     unawaited(tags.ensure(toSave.tags, known: knownTags));

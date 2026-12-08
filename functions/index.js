@@ -13,6 +13,7 @@
  * szerkesztése után) nem küldjük ki, csak kiküldöttnek jelöljük.
  */
 const { onSchedule } = require("firebase-functions/v2/scheduler");
+const functionsV1 = require("firebase-functions/v1");
 const {
   onDocumentCreated,
   onDocumentWritten,
@@ -343,7 +344,7 @@ exports.escrowNoteKey = onCall({ region: "europe-west1" }, async (req) => {
     return { ok: true };
   }
   // Free csomagban a jegyzetzár csak egy eszközön él: nincs kulcsletét.
-  if (!tiers.limitsOf(await tierOf(uid)).noteKeySync) {
+  if (!tiers.limitsOf(await accountTierOf(uid)).noteKeySync) {
     throw new HttpsError("permission-denied", "pro-required");
   }
   const key = Buffer.from(String(data.key), "base64");
@@ -497,21 +498,31 @@ function inviteMail({ hu, inviter, project, link, registered }) {
  * különböző vendég (tag vagy függő meghívó) lehet. Aki már vendég valamelyik
  * projektjében, az nem számít újnak.
  */
-async function checkGuestLimit(ownerId, email, existingUser) {
+async function checkGuestLimit(ownerId, email, existingUser, project) {
+  // Csapatprojektben a vendégek száma korlátlan (a csapat kvótájára), ha a
+  // csapat fizet.
+  const teamId = project && project.get("teamId");
+  if (teamId) {
+    const team = await db.doc(`teams/${teamId}`).get();
+    if (!teamPaid(team.data())) throw new HttpsError("resource-exhausted", "pro-required");
+    return;
+  }
   const limits = tiers.limitsOf(await tierOf(ownerId));
   if (limits.maxGuests == null) return;
   if (limits.maxGuests === 0) throw new HttpsError("resource-exhausted", "pro-required");
-  const [projects, invites] = await Promise.all([
+  const [all, invites] = await Promise.all([
     db.collection("projects").where("ownerId", "==", ownerId).get(),
     db.collection("invites").where("ownerId", "==", ownerId).where("status", "==", "pending").get(),
   ]);
+  const projects = all.docs.filter((d) => !d.get("teamId"));
+  const personal = new Set(projects.map((d) => d.id));
   const guests = new Set();
-  for (const p of projects.docs) {
+  for (const p of projects) {
     for (const m of p.get("members") || []) if (m !== ownerId) guests.add(`uid:${m}`);
   }
-  const emails = new Set(invites.docs.map((d) => d.get("email")));
+  const emails = new Set(invites.docs.filter((d) => personal.has(d.get("projectId"))).map((d) => d.get("email")));
   // A függő meghívók közül azok, akik már tagként is szerepelnek, egynek számítanak.
-  for (const p of projects.docs) {
+  for (const p of projects) {
     const info = p.get("memberInfo") || {};
     for (const m of p.get("members") || []) {
       const e = info[m] && info[m].email;
@@ -537,7 +548,7 @@ exports.inviteToProject = onCall({ region: "europe-west1", secrets: [SMTP_URI] }
   if (existing && members.includes(existing.uid)) {
     throw new HttpsError("already-exists", "already-member");
   }
-  await checkGuestLimit(uid, email, existing);
+  await checkGuestLimit(uid, email, existing, project);
 
   const inviter = await memberInfoOf(uid);
   // A tulajdonos adatai is legyenek a tagok között.
@@ -945,15 +956,23 @@ async function subscriptionOf(uid) {
   return snap.exists ? snap.data() : {};
 }
 
-/** Az érvényes csomag lejárata (a saját vagy a csapaté, amelyik ad). */
-function effectiveUntil(sub) {
-  const tier = tiers.effectiveTier(sub);
-  if (tier === "free") return null;
-  const own = tiers.validTier(sub.tier, sub.tierUntil, Date.now());
-  return (own === tier ? sub.tierUntil : sub.teamTierUntil) || null;
+/** A saját (nem csapaton keresztüli) érvényes csomag. */
+function ownTier(sub, now = Date.now()) {
+  return tiers.validTier(sub && sub.tier, sub && sub.tierUntil, now);
 }
 
+/** A saját csomag lejárata (free esetén null). */
+function ownUntil(sub) {
+  return ownTier(sub) === "free" ? null : (sub.tierUntil || null);
+}
+
+/** A saját csomag (a személyes projektekre ez vonatkozik). */
 async function tierOf(uid) {
+  return ownTier(await subscriptionOf(uid));
+}
+
+/** Fiókszintű funkciókhoz (pl. jegyzetkulcs szinkron): saját vagy bármely csapat. */
+async function accountTierOf(uid) {
   return tiers.effectiveTier(await subscriptionOf(uid));
 }
 
@@ -966,23 +985,25 @@ function projectOwnerTier(projectData) {
 }
 
 /**
- * A csomag érvényesítése egy felhasználó minden saját projektjén: tükrözött
- * csomag, csak olvasható projektek, élő szerkesztés hozzáférése.
+ * A saját csomag érvényesítése a felhasználó személyes projektjein (a
+ * csapatprojektekre a csapat csomagja vonatkozik, lásd applyTeam): tükrözött
+ * csomag, csak olvasható projektek, csak olvasó vendégek, élő szerkesztés.
  */
 async function applyTier(uid) {
   const sub = await subscriptionOf(uid);
-  const tier = tiers.effectiveTier(sub);
+  const tier = ownTier(sub);
   const limits = tiers.limitsOf(tier);
-  const owned = await db.collection("projects").where("ownerId", "==", uid).get();
+  const all = await db.collection("projects").where("ownerId", "==", uid).get();
+  const owned = all.docs.filter((d) => !d.get("teamId"));
+  const ms = (d, f) => tiers.toMillis(d.get(f)) || 0;
 
   // Free csomagban az aktív (nem archivált), legutóbb használt projektek
   // maradnak írhatók, a többi csak olvasható lesz. Semmi nem törlődik.
   const writable = new Set();
   if (limits.maxOwnedProjects == null) {
-    owned.docs.forEach((d) => writable.add(d.id));
+    owned.forEach((d) => writable.add(d.id));
   } else {
-    const ms = (d, f) => tiers.toMillis(d.get(f)) || 0;
-    const ranked = [...owned.docs].sort((a, b) => {
+    const ranked = [...owned].sort((a, b) => {
       const arch = (a.get("archived") === true) - (b.get("archived") === true);
       if (arch !== 0) return arch;
       if (!!a.get("readOnly") !== !!b.get("readOnly")) return a.get("readOnly") ? 1 : -1;
@@ -991,24 +1012,35 @@ async function applyTier(uid) {
     ranked.slice(0, limits.maxOwnedProjects).forEach((d) => writable.add(d.id));
   }
 
-  const until = effectiveUntil(sub);
-  for (let i = 0; i < owned.docs.length; i += 400) {
+  // Vendégkorlát: a korlát fölötti vendégek (a csatlakozás sorrendjében a
+  // későbbiek) csak olvasási jogot kapnak, nem kerülnek ki.
+  const guests = [];
+  const byCreated = [...owned].sort((a, b) => ms(a, "createdAt") - ms(b, "createdAt"));
+  for (const p of byCreated) {
+    for (const m of p.get("members") || []) if (m !== uid && !guests.includes(m)) guests.push(m);
+  }
+  const allowed = new Set(limits.maxGuests == null ? guests : guests.slice(0, limits.maxGuests));
+
+  const until = ownUntil(sub);
+  for (let i = 0; i < owned.length; i += 400) {
     const batch = db.batch();
-    for (const d of owned.docs.slice(i, i + 400)) {
+    for (const d of owned.slice(i, i + 400)) {
       batch.update(d.ref, {
         ownerTier: tier,
         ownerTierUntil: tier === "free" ? null : until,
         readOnly: !writable.has(d.id),
+        readOnlyMembers: (d.get("members") || []).filter((m) => m !== uid && !allowed.has(m)),
       });
     }
     await batch.commit();
   }
-  await subRef(uid).set({ ownedProjects: owned.size }, { merge: true });
+  await subRef(uid).set({ ownedProjects: owned.length }, { merge: true });
+  await trackUnpaidStorage(subRef(uid), sub, tier !== "free");
 
   // Élő szerkesztés: fizetős tulajdonosnál teljes, egyébként csak a
   // szerkesztési zár (lásd database.rules.json).
   const rtdb = liveDb();
-  for (const project of owned.docs) {
+  for (const project of owned) {
     const notes = await db.collection("notes").where("projectId", "==", project.id).get();
     if (notes.empty) continue;
     const updates = {};
@@ -1017,7 +1049,7 @@ async function applyTier(uid) {
     }
     await rtdb.ref().update(updates);
   }
-  logger.info(`Csomag érvényesítve: ${uid} → ${tier}`, { projects: owned.size });
+  logger.info(`Csomag érvényesítve: ${uid} → ${tier}`, { projects: owned.length });
   return tier;
 }
 
@@ -1055,6 +1087,13 @@ exports.expireSubscriptions = onSchedule(
         updatedAt: FieldValue.serverTimestamp(),
       });
     }
+    // Csapatok: a türelmi idő lejárta után a csapatprojektek csak olvashatók
+    // lesznek, a tagok a saját csomagjukra esnek vissza (onTeamWritten).
+    const teams = await db.collection("teams").where("tierUntil", "<=", Timestamp.now()).get();
+    for (const t of teams.docs) {
+      if ((t.get("tier") || "free") === "free") continue;
+      await t.ref.update({ tier: "free", tierUntil: null, previousTier: t.get("tier"), expiredAt: FieldValue.serverTimestamp() });
+    }
   },
 );
 
@@ -1064,26 +1103,27 @@ exports.onProjectCreated = onDocumentCreated(
   async (event) => {
     const ownerId = event.data.get("ownerId");
     if (!ownerId) return;
+    // Csapatprojekt: a csapat minden tagja tag lesz, a csapat csomagja dönt.
+    const teamId = event.data.get("teamId");
+    if (teamId && await shareWithTeam(event.data.ref, teamId, ownerId)) return;
     const sub = await subscriptionOf(ownerId);
-    const tier = tiers.effectiveTier(sub);
+    const tier = ownTier(sub);
     const limits = tiers.limitsOf(tier);
-    const owned = await db.collection("projects").where("ownerId", "==", ownerId).get();
-    // Hányadik saját projekt ez (létrehozás szerint; egyszerre több
+    const owned = (await db.collection("projects").where("ownerId", "==", ownerId).get())
+      .docs.filter((d) => !d.get("teamId") || d.id === event.data.id);
+    // Hányadik személyes projekt ez (létrehozás szerint; egyszerre több
     // létrehozásnál is egyértelmű). A korlát fölötti új projekt csak
     // olvasható; a szabályok ezt normál esetben meg sem engedik.
     const ms = (d) => tiers.toMillis(d.get("createdAt")) || 0;
     const mine = ms(event.data);
-    const rank = owned.docs.filter((d) =>
+    const rank = owned.filter((d) =>
       ms(d) < mine || (ms(d) === mine && d.id <= event.data.id)).length;
     await event.data.ref.update({
       ownerTier: tier,
-      ownerTierUntil: effectiveUntil(sub),
+      ownerTierUntil: ownUntil(sub),
       readOnly: limits.maxOwnedProjects != null && rank > limits.maxOwnedProjects,
     });
-    await subRef(ownerId).set({ ownedProjects: owned.size }, { merge: true });
-    // Csapatprojekt: a csapat minden tagja tag lesz benne.
-    const teamId = event.data.get("teamId");
-    if (teamId) await shareWithTeam(event.data.ref, teamId, ownerId);
+    await subRef(ownerId).set({ ownedProjects: owned.length }, { merge: true });
   },
 );
 
@@ -1092,9 +1132,9 @@ exports.onProjectDeleted = onDocumentDeleted(
   async (event) => {
     const ownerId = event.data.get("ownerId");
     if (!ownerId) return;
-    const count = (await db.collection("projects")
-      .where("ownerId", "==", ownerId).count().get()).data().count;
-    await subRef(ownerId).set({ ownedProjects: count }, { merge: true });
+    const owned = (await db.collection("projects").where("ownerId", "==", ownerId).get())
+      .docs.filter((d) => !d.get("teamId"));
+    await subRef(ownerId).set({ ownedProjects: owned.length }, { merge: true });
   },
 );
 
@@ -1105,8 +1145,9 @@ exports.startTrial = onCall({ region: "europe-west1" }, async (req) => {
   return db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     const d = snap.exists ? snap.data() : {};
-    if (d.trialUsed) throw new HttpsError("failed-precondition", "trial-used");
-    if (tiers.effectiveTier(d) !== "free") throw new HttpsError("failed-precondition", "already-paid");
+    // Csapattag is kaphat próbát, ha még soha nem volt Pro előfizetése.
+    if (d.trialUsed || d.proEver) throw new HttpsError("failed-precondition", "trial-used");
+    if (ownTier(d) !== "free") throw new HttpsError("failed-precondition", "already-paid");
     const until = Timestamp.fromMillis(Date.now() + tiers.TRIAL_DAYS * 86400000);
     tx.set(ref, {
       tier: "pro",
@@ -1207,10 +1248,15 @@ exports.adminSubscription = onRequest(
         return;
       }
 
-      // Csapat előfizetés kézzel: {"team": true, "email": <bármely tag>}.
+      // Csapat előfizetés kézzel: {"team": true, "teamId": ...}, vagy
+      // teamId nélkül a felhasználó (email/uid) első saját csapata.
       if (body.team === true) {
-        const teamId = current.teamId;
+        let teamId = typeof body.teamId === "string" && !body.teamId.includes("/") ? body.teamId : null;
         if (!teamId) {
+          const own = await db.collection("teams").where("ownerId", "==", uid).limit(1).get();
+          if (!own.empty) teamId = own.docs[0].id;
+        }
+        if (!teamId || !(await db.doc(`teams/${teamId}`).get()).exists) {
           res.status(404).json({ error: "team-not-found" });
           return;
         }
@@ -1241,8 +1287,10 @@ exports.adminSubscription = onRequest(
           return;
         }
         await teamRef.update({ ...tu, source: "manual" });
-        await mirrorTeam(await teamRef.get());
-        for (const m of team.members || []) await applyTier(m);
+        // A tükrözést és a csapatprojekteket az onTeamWritten is elvégzi; itt
+        // azonnal, hogy a válasz már a végállapotot tükrözze.
+        for (const m of team.members || []) await refreshUserTeams(m);
+        await applyTeam(teamId);
         logger.info(`Csapat előfizetés kézzel: ${action} ${teamId}`);
         res.json({ ok: true, teamId, tier: tu.tier, tierUntil: tu.tierUntil ? new Date(tu.tierUntil.toMillis()).toISOString() : null });
         return;
@@ -1265,6 +1313,7 @@ exports.adminSubscription = onRequest(
             until = Timestamp.fromMillis(now + (days || 30) * 86400000);
           }
           update = { tier: tier || "pro", tierUntil: until, source: "manual" };
+          if (update.tier === "pro") update.proEver = true;
           break;
         }
         case "extend": {
@@ -1316,13 +1365,19 @@ exports.adminSubscription = onRequest(
 
 const TASK_FILE = /^users\/([^/]+)\/tasks\/([^/]+)\/[^/]+$/;
 
-/** Kinek a kvótájába számít a feladat csatolmánya. */
-async function billingOwner(uploader, taskId) {
+/**
+ * Kinek a kvótájába számít a feladat csatolmánya: csapatprojektben a
+ * csapatéba ("team:<id>"), személyes projektben a tulajdonoséba, gyors
+ * listán a feltöltőjébe.
+ */
+async function billingTarget(uploader, taskId) {
   const task = await db.doc(`tasks/${taskId}`).get();
   const projectId = task.exists ? task.get("projectId") : "";
   if (!projectId) return uploader;
   const project = await db.doc(`projects/${projectId}`).get();
-  return (project.exists && project.get("ownerId")) || uploader;
+  if (!project.exists) return uploader;
+  if (project.get("teamId")) return `team:${project.get("teamId")}`;
+  return project.get("ownerId") || uploader;
 }
 
 exports.onAttachmentUploaded = onObjectFinalized({ region: "us-east1" }, async (event) => {
@@ -1334,44 +1389,48 @@ exports.onAttachmentUploaded = onObjectFinalized({ region: "us-east1" }, async (
   if (meta.billed === "yes") return;
   const size = Number(obj.size) || 0;
   const file = admin.storage().bucket(obj.bucket).file(obj.name);
-  const owner = await billingOwner(uploader, taskId);
+  const target = await billingTarget(uploader, taskId);
 
-  let accepted = meta.billTo === owner;
+  let accepted = meta.billTo === target;
   let billedTeam = "";
-  if (accepted) {
+  let owner = target;
+  if (accepted && target.startsWith("team:")) {
+    // Csapat közös kvótája (helyenként 20 GB), csak fizetett csapatnál.
+    const teamRef = db.doc(`teams/${target.slice(5)}`);
+    const limits = tiers.TIERS.team;
     accepted = await db.runTransaction(async (tx) => {
-      const snap = await tx.get(subRef(owner));
+      const team = await tx.get(teamRef);
+      if (!team.exists || !teamPaid(team.data()) || size > limits.maxFileBytes) return false;
+      if (!(team.get("members") || []).includes(uploader)) return false;
+      const quota = teamQuota(team.get("seats"));
+      const used = team.get("storageBytes") || 0;
+      if (used + size > quota) return false;
+      tx.update(teamRef, {
+        storageBytes: FieldValue.increment(size),
+        quotaFull: used + size >= quota - limits.maxFileBytes,
+      });
+      return true;
+    });
+    billedTeam = teamRef.id;
+    owner = "";
+  } else if (accepted) {
+    accepted = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(subRef(target));
       const d = snap.exists ? snap.data() : {};
-      const tier = tiers.effectiveTier(d);
-      const limits = tiers.limitsOf(tier);
+      const limits = tiers.limitsOf(ownTier(d));
       if (!limits.uploads || size > limits.maxFileBytes) return false;
-      // Team csomagban a csapat közös kvótájába (helyenként 20 GB).
-      if (tier === "team" && d.teamId) {
-        const teamRef = db.doc(`teams/${d.teamId}`);
-        const team = await tx.get(teamRef);
-        if (!team.exists) return false;
-        const quota = limits.storageQuotaBytes * Math.max(tiers.TEAM_MIN_SEATS, team.get("seats") || 0);
-        const used = team.get("storageBytes") || 0;
-        if (used + size > quota) return false;
-        tx.update(teamRef, {
-          storageBytes: FieldValue.increment(size),
-          quotaFull: used + size >= quota - limits.maxFileBytes,
-        });
-        billedTeam = d.teamId;
-        return true;
-      }
       const used = d.storageBytes || 0;
       if (used + size > limits.storageQuotaBytes) return false;
-      tx.set(subRef(owner), { storageBytes: FieldValue.increment(size) }, { merge: true });
+      tx.set(subRef(target), { storageBytes: FieldValue.increment(size) }, { merge: true });
       return true;
     });
   }
   if (!accepted) {
-    logger.warn(`Csatolmány elutasítva (kvóta/jogosultság): ${obj.name}`, { owner, billTo: meta.billTo });
+    logger.warn(`Csatolmány elutasítva (kvóta/jogosultság): ${obj.name}`, { target, billTo: meta.billTo });
     await file.delete({ ignoreNotFound: true });
     return;
   }
-  await file.setMetadata({ metadata: { billed: "yes", billTo: owner, billTeam: billedTeam } });
+  await file.setMetadata({ metadata: { billed: "yes", billTo: owner || target, billTeam: billedTeam } });
 });
 
 exports.onAttachmentDeleted = onObjectDeleted({ region: "us-east1" }, async (event) => {
@@ -1386,8 +1445,7 @@ exports.onAttachmentDeleted = onObjectDeleted({ region: "us-east1" }, async (eve
       const team = await tx.get(teamRef);
       if (!team.exists) return;
       const used = Math.max(0, (team.get("storageBytes") || 0) - size);
-      const quota = tiers.TIERS.team.storageQuotaBytes *
-        Math.max(tiers.TEAM_MIN_SEATS, team.get("seats") || 0);
+      const quota = teamQuota(team.get("seats"));
       tx.update(teamRef, {
         storageBytes: used,
         quotaFull: used >= quota - tiers.TIERS.team.maxFileBytes,
@@ -1469,7 +1527,12 @@ async function paddleApi(method, path, body) {
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {
     logger.error(`Paddle API hiba: ${method} ${path}`, { status: res.status, error: json.error });
-    throw new HttpsError("internal", "paddle");
+    // A Paddle hibakódja a kliensnek is megy (pl. forbidden = az API kulcs
+    // jogosultsága hiányzik), hogy a hibaüzenetből látszódjon az ok.
+    throw new HttpsError("internal", "paddle", {
+      status: res.status,
+      code: (json.error && json.error.code) || null,
+    });
   }
   return json.data;
 }
@@ -1508,11 +1571,13 @@ exports.createCheckout = onCall(
     if (price.tier === "team") {
       // Csapat előfizetés: csak a tulajdonos indíthatja, a helyek száma a
       // tagok száma (legalább 2).
-      const { snap: team } = await teamOf(uid, ["owner"]);
+      const { snap: team } = await teamOf(uid, (req.data || {}).teamId, ["owner"]);
       if (PADDLE_ACTIVE.includes(team.get("paddleStatus"))) {
         throw new HttpsError("already-exists", "already-subscribed");
       }
-      quantity = Math.max(tiers.TEAM_MIN_SEATS, (team.get("members") || []).length);
+      // A fizetett helyek: a beállított szám, de legalább a tagok és függő
+      // meghívók száma (és legalább 2).
+      quantity = Math.max(tiers.TEAM_MIN_SEATS, team.get("seats") || 0, await seatsTaken(team));
       custom.teamId = team.id;
     } else if (current.source === "paddle" && current.paddleSubscriptionId &&
         PADDLE_ACTIVE.includes(current.paddleStatus)) {
@@ -1542,7 +1607,7 @@ exports.paddlePortal = onCall(
     let current = await subscriptionOf(uid);
     // A csapat előfizetését a tulajdonosa kezeli.
     if ((req.data || {}).team === true) {
-      const { snap: team } = await teamOf(uid, ["owner"]);
+      const { snap: team } = await teamOf(uid, (req.data || {}).teamId, ["owner"]);
       current = team.data();
     }
     if (!current.paddleCustomerId) throw new HttpsError("failed-precondition", "no-customer");
@@ -1550,6 +1615,89 @@ exports.paddlePortal = onCall(
       subscription_ids: current.paddleSubscriptionId ? [current.paddleSubscriptionId] : [],
     });
     return { url: session.urls.general.overview };
+  },
+);
+
+/**
+ * Csomagváltás arányos jóváírással (prorated_immediately):
+ * - saját előfizetés: pro.monthly ↔ pro.yearly;
+ * - csapat (teamId, csak a tulajdonos): team.monthly ↔ team.yearly (a
+ *   helyek száma marad), vagy Team → Pro (plan: pro.*): az előfizetés a
+ *   tulajdonos saját Pro előfizetése lesz, a csapat csomagja megszűnik.
+ */
+exports.changePlan = onCall(
+  { region: "europe-west1", secrets: [PADDLE_API_KEY] },
+  async (req) => {
+    const uid = requireUid(req);
+    const data = req.data || {};
+    const plan = String(data.plan || "");
+    const price = paddlePrices()[plan];
+    if (!price || !price.priceId) throw new HttpsError("invalid-argument", "plan");
+    if (!data.teamId) {
+      const cur = await subscriptionOf(uid);
+      if (price.tier !== "pro" || cur.source !== "paddle" || !cur.paddleSubscriptionId ||
+          !PADDLE_ACTIVE.includes(cur.paddleStatus)) {
+        throw new HttpsError("failed-precondition", "no-subscription");
+      }
+      if (cur.paddlePriceId === price.priceId) throw new HttpsError("already-exists", "same-plan");
+      await paddleApi("PATCH", `/subscriptions/${cur.paddleSubscriptionId}`, {
+        items: [{ price_id: price.priceId, quantity: 1 }],
+        proration_billing_mode: "prorated_immediately",
+      });
+      return { ok: true };
+    }
+    const { ref, snap: team } = await teamOf(uid, data.teamId, ["owner"]);
+    const subId = team.get("paddleSubscriptionId");
+    if (!subId || !PADDLE_ACTIVE.includes(team.get("paddleStatus"))) {
+      throw new HttpsError("failed-precondition", "no-subscription");
+    }
+    if (price.tier === "team") {
+      if (team.get("paddlePriceId") === price.priceId) throw new HttpsError("already-exists", "same-plan");
+      await paddleApi("PATCH", `/subscriptions/${subId}`, {
+        items: [{ price_id: price.priceId, quantity: Math.max(tiers.TEAM_MIN_SEATS, team.get("seats") || 0) }],
+        proration_billing_mode: "prorated_immediately",
+      });
+      return { ok: true };
+    }
+    // Team → Pro: a saját élő Pro mellé nem lehet.
+    const cur = await subscriptionOf(uid);
+    if (cur.source === "paddle" && PADDLE_ACTIVE.includes(cur.paddleStatus)) {
+      throw new HttpsError("already-exists", "already-subscribed");
+    }
+    const t = team.data();
+    const paddleFields = ["paddleSubscriptionId", "paddleStatus", "paddlePriceId", "paddleEventAt",
+      "currentPeriodEnd", "cancelAtPeriodEnd"];
+    // Előbb a csapatról vesszük le az előfizetést, hogy a közben érkező
+    // webhook már a felhasználóhoz kerüljön.
+    const cleared = { tier: "free", tierUntil: null, source: "switched-to-pro" };
+    for (const f of paddleFields) cleared[f] = FieldValue.delete();
+    await ref.update(cleared);
+    try {
+      await paddleApi("PATCH", `/subscriptions/${subId}`, {
+        items: [{ price_id: price.priceId, quantity: 1 }],
+        custom_data: { uid },
+        proration_billing_mode: "prorated_immediately",
+      });
+    } catch (e) {
+      const restore = { tier: t.tier, tierUntil: t.tierUntil || null, source: t.source || "paddle" };
+      for (const f of paddleFields) if (t[f] !== undefined) restore[f] = t[f];
+      await ref.update(restore);
+      throw e;
+    }
+    await subRef(uid).set({
+      source: "paddle",
+      tier: "pro",
+      tierUntil: t.tierUntil || null,
+      paddleSubscriptionId: subId,
+      paddleStatus: t.paddleStatus,
+      paddlePriceId: price.priceId,
+      paddleCustomerId: t.paddleCustomerId || cur.paddleCustomerId || null,
+      currentPeriodEnd: t.currentPeriodEnd || null,
+      cancelAtPeriodEnd: false,
+      proEver: true,
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    return { ok: true, switchedToPro: true };
   },
 );
 
@@ -1630,8 +1778,11 @@ exports.paddleWebhook = onRequest(
             !["active", "trialing", "past_due"].includes(data.status)) {
           return false;
         }
+        const fields = toFirestoreTimes(subscriptionFromPaddle(data));
+        // Volt már Pro előfizetése: próbát később sem kaphat.
+        if (!teamId && fields.tier === "pro") fields.proEver = true;
         tx.set(ref, {
-          ...toFirestoreTimes(subscriptionFromPaddle(data)),
+          ...fields,
           ...teamFields,
           paddleEventAt: Timestamp.fromMillis(occurred),
           updatedAt: FieldValue.serverTimestamp(),
@@ -1653,14 +1804,20 @@ exports.paddleWebhook = onRequest(
 // Csapatok (Team csomag).
 //
 // `teams/{teamId}`: { name, ownerId, members[uid], roles{uid: owner|admin|
-//   member}, memberInfo{uid:{name,email}}, seats (fizetett helyek, min. 2),
-//   tier, tierUntil (a csapat előfizetése, Paddle-ből), storageBytes,
-//   quotaFull, paddle* mezők }. Csak ezek a függvények írják.
+//   member}, memberInfo{uid:{name,email}}, seats (fizetett helyek, min. 2;
+//   a tulajdonos állítja, Paddle-ben ez a mennyiség), tier, tierUntil (a
+//   csapat előfizetése), storageBytes, quotaFull, unpaidSince, paddle* }.
+//   Csak ezek a függvények írják.
 // `teamInvites/{id}`: { teamId, teamName, email, invitedBy, invitedByName,
-//   status: pending | accepted | declined | revoked }.
-// A tagok `subscriptions/{uid}` dokumentumában: teamId, teamRole, teamTier,
-//   teamTierUntil, teamQuotaFull (tükrözés; az érvényes csomag a saját és a
-//   csapaté közül a magasabb).
+//   status: pending | accepted | declined | revoked }. A függő meghívó
+//   foglal egy helyet.
+// Egy felhasználó több csapatnak is tagja lehet. A tagok
+//   `subscriptions/{uid}` dokumentumán: teams{teamId: role}, és az
+//   összesített teamTier / teamTierUntil (a legjobb fizetett csapat; ez csak a
+//   fiókszintű funkciókhoz kell, pl. időkimutatás export).
+// A saját (Pro) előfizetés és a csapattagság külön kezelendő: a csapat
+//   csomagja csak a csapatprojektekre vonatkozik, a személyes projektekre a
+//   saját csomag.
 // Csapatprojekt: `projects/{id}.teamId`; a csapat minden tagja tagja. A
 // személyes projektek (teamId nélkül) a csapat elől rejtve maradnak, az admin
 // sem látja őket.
@@ -1668,120 +1825,160 @@ exports.paddleWebhook = onRequest(
 
 const TEAM_ROLES = ["owner", "admin", "member"];
 
-/** A hívó csapata; [roles] megadásakor ellenőrzi a szerepkörét is. */
-async function teamOf(uid, roles = null) {
-  const sub = await subscriptionOf(uid);
-  if (!sub.teamId) throw new HttpsError("failed-precondition", "no-team");
-  const ref = db.doc(`teams/${sub.teamId}`);
+/** A csapat fizetett Team csomagban van (a türelmi időt is beleértve). */
+function teamPaid(d, now = Date.now()) {
+  return !!d && tiers.validTier(d.tier, d.tierUntil, now) === "team";
+}
+
+/** A hívó egy csapata; [roles] megadásakor a szerepkörét is ellenőrzi. */
+async function teamOf(uid, teamId, roles = null) {
+  const ref = db.doc(`teams/${cleanId(teamId, "teamId")}`);
   const snap = await ref.get();
   if (!snap.exists || !(snap.get("members") || []).includes(uid)) {
-    throw new HttpsError("failed-precondition", "no-team");
+    throw new HttpsError("not-found", "team");
   }
-  const role = (snap.get("roles") || {})[uid] || "member";
+  const role = snap.get("ownerId") === uid ? "owner" : ((snap.get("roles") || {})[uid] || "member");
   if (roles && !roles.includes(role)) throw new HttpsError("permission-denied", "role");
   return { ref, snap, role };
 }
 
-/** A csapat csomagjának tükrözése a tagok előfizetésére. */
-async function mirrorTeam(teamSnap, uids = null) {
-  const d = teamSnap.data() || {};
-  const valid = tiers.validTier(d.tier, d.tierUntil, Date.now());
-  const roles = d.roles || {};
-  const batch = db.batch();
-  for (const uid of uids || d.members || []) {
-    batch.set(subRef(uid), {
-      teamId: teamSnap.id,
-      teamRole: roles[uid] || "member",
-      teamTier: valid === "free" ? "free" : d.tier,
-      teamTierUntil: valid === "free" ? null : (d.tierUntil || null),
-      teamQuotaFull: d.quotaFull === true,
-    }, { merge: true });
-  }
-  await batch.commit();
+async function pendingTeamInvites(teamId) {
+  return (await db.collection("teamInvites").where("teamId", "==", teamId)
+    .where("status", "==", "pending").get()).docs;
 }
 
-function clearTeamFields() {
-  return {
+/** Foglalt helyek: tagok + függő meghívók. */
+async function seatsTaken(teamSnap) {
+  return (teamSnap.get("members") || []).length + (await pendingTeamInvites(teamSnap.id)).length;
+}
+
+function teamQuota(seats) {
+  return tiers.TIERS.team.storageQuotaBytes * Math.max(tiers.TEAM_MIN_SEATS, seats || 0);
+}
+
+/**
+ * A felhasználó csapatainak tükrözése az előfizetésére: teams{id: role} és
+ * az összesített teamTier / teamTierUntil.
+ */
+async function refreshUserTeams(uid) {
+  const snap = await db.collection("teams").where("members", "array-contains", uid).get();
+  const teams = {};
+  let best = null; // ezredmásodperc, Infinity = lejárat nélkül
+  for (const t of snap.docs) {
+    teams[t.id] = t.get("ownerId") === uid ? "owner" : ((t.get("roles") || {})[uid] || "member");
+    if (teamPaid(t.data())) {
+      const u = tiers.toMillis(t.get("tierUntil"));
+      const v = u == null ? Infinity : u;
+      if (best == null || v > best) best = v;
+    }
+  }
+  // Törölt fiók (vagy aki sosem volt csapatban): nem hozunk létre üres
+  // előfizetés dokumentumot.
+  if (!snap.size && !(await subRef(uid).get()).exists) return;
+  await subRef(uid).set({
+    teams,
+    teamTier: best == null ? "free" : "team",
+    teamTierUntil: best == null || best === Infinity ? null : Timestamp.fromMillis(best),
+    // Az egycsapatos változat mezői (r68).
     teamId: FieldValue.delete(),
     teamRole: FieldValue.delete(),
-    teamTier: FieldValue.delete(),
-    teamTierUntil: FieldValue.delete(),
     teamQuotaFull: FieldValue.delete(),
-  };
+  }, { merge: true });
 }
 
-/** A csapat változásakor (előfizetés, szerepkör, kvóta) tükrözés a tagokra. */
+/**
+ * A csapat csomagjának érvényesítése a csapatprojekteken: fizetett csapatnál
+ * írhatók (élő szerkesztéssel), egyébként a türelmi idő után csak
+ * olvashatók. A tárhely 90 napos számlálója is itt indul / áll le.
+ */
+async function applyTeam(teamId) {
+  const teamRef = db.doc(`teams/${teamId}`);
+  const team = await teamRef.get();
+  if (!team.exists) return;
+  const d = team.data();
+  const paid = teamPaid(d);
+  const projects = await db.collection("projects").where("teamId", "==", teamId).get();
+  for (let i = 0; i < projects.docs.length; i += 400) {
+    const batch = db.batch();
+    for (const p of projects.docs.slice(i, i + 400)) {
+      batch.update(p.ref, {
+        ownerTier: paid ? "team" : "free",
+        ownerTierUntil: paid ? (d.tierUntil || null) : null,
+        readOnly: !paid,
+        readOnlyMembers: [],
+      });
+    }
+    await batch.commit();
+  }
+  const rtdb = liveDb();
+  for (const p of projects.docs) {
+    const notes = await db.collection("notes").where("projectId", "==", p.id).get();
+    if (notes.empty) continue;
+    const updates = {};
+    for (const n of notes.docs) updates[`noteAccess/${n.id}`] = accessMap(n.get("access"), paid);
+    await rtdb.ref().update(updates);
+  }
+  await trackUnpaidStorage(teamRef, d, paid);
+}
+
+/** A nem fizetett tárhely 90 napos számlálója (lásd cleanupUnpaidStorage). */
+async function trackUnpaidStorage(ref, d, paid) {
+  if (paid && d.unpaidSince) {
+    await ref.set({ unpaidSince: FieldValue.delete(), storageWarnedAt: FieldValue.delete() }, { merge: true });
+  } else if (!paid && !d.unpaidSince && (d.storageBytes || 0) > 0) {
+    await ref.set({ unpaidSince: FieldValue.serverTimestamp() }, { merge: true });
+  }
+}
+
+/** A csapat változásakor: tükrözés a tagokra, csapatprojektek érvényesítése. */
 exports.onTeamWritten = onDocumentWritten(
   { document: "teams/{teamId}", region: "europe-west1" },
   async (event) => {
-    if (!event.data.after.exists) return;
     const b = event.data.before.exists ? event.data.before.data() : {};
-    const a = event.data.after.data();
-    const keys = ["tier", "quotaFull", "roles", "members"];
-    const changed = keys.some((k) => JSON.stringify(b[k]) !== JSON.stringify(a[k])) ||
-      tiers.toMillis(b.tierUntil) !== tiers.toMillis(a.tierUntil);
-    if (!changed) return;
-    await mirrorTeam(event.data.after);
-    // A tagok helyszáma Paddle-ben (arányos számlázás).
-    if (JSON.stringify(b.members) !== JSON.stringify(a.members)) {
-      await syncTeamSeats(event.params.teamId).catch((e) =>
-        logger.error("Helyszám frissítési hiba", { error: `${e.message}` }));
+    const a = event.data.after.exists ? event.data.after.data() : {};
+    const changed = (k) => JSON.stringify(b[k] === undefined ? null : b[k]) !==
+      JSON.stringify(a[k] === undefined ? null : a[k]);
+    const tierChanged = (b.tier || "free") !== (a.tier || "free") ||
+      tiers.toMillis(b.tierUntil) !== tiers.toMillis(a.tierUntil) ||
+      event.data.before.exists !== event.data.after.exists;
+    if (tierChanged || changed("members") || changed("roles") || changed("ownerId")) {
+      const uids = new Set([...(b.members || []), ...(a.members || [])]);
+      for (const uid of uids) await refreshUserTeams(uid);
     }
+    if (tierChanged && event.data.after.exists) await applyTeam(event.params.teamId);
   },
 );
-
-/**
- * A fizetett helyek száma = a tagok száma (legalább 2). Élő Paddle
- * előfizetésnél azonnali, arányos (prorated) módosítás.
- */
-async function syncTeamSeats(teamId) {
-  const ref = db.doc(`teams/${teamId}`);
-  const snap = await ref.get();
-  if (!snap.exists) return;
-  const want = Math.max(tiers.TEAM_MIN_SEATS, (snap.get("members") || []).length);
-  if (snap.get("seats") === want) return;
-  const subId = snap.get("paddleSubscriptionId");
-  if (subId && PADDLE_ACTIVE.includes(snap.get("paddleStatus")) && snap.get("paddlePriceId")) {
-    await paddleApi("PATCH", `/subscriptions/${subId}`, {
-      items: [{ price_id: snap.get("paddlePriceId"), quantity: want }],
-      proration_billing_mode: "prorated_immediately",
-    });
-  }
-  const t = tiers.TIERS.team;
-  await ref.update({
-    seats: want,
-    quotaFull: (snap.get("storageBytes") || 0) >= t.storageQuotaBytes * want - t.maxFileBytes,
-  });
-}
 
 /** Csapatprojekt: a csapat minden tagja tag lesz (a tulajdonos marad). */
 async function shareWithTeam(projectRef, teamId, ownerId) {
   const team = await db.doc(`teams/${teamId}`).get();
   if (!team.exists || !(team.get("members") || []).includes(ownerId)) {
     await projectRef.update({ teamId: FieldValue.delete() });
-    return;
+    return false;
   }
   const info = team.get("memberInfo") || {};
   const snap = await projectRef.get();
   const members = [...new Set([...(snap.get("members") || []), ...(team.get("members") || [])])];
   const memberInfo = {};
   for (const m of members) if (info[m]) memberInfo[`memberInfo.${m}`] = info[m];
-  await projectRef.update({ members, ...memberInfo });
+  const paid = teamPaid(team.data());
+  await projectRef.update({
+    members,
+    ...memberInfo,
+    ownerTier: paid ? "team" : "free",
+    ownerTierUntil: paid ? (team.get("tierUntil") || null) : null,
+    readOnly: !paid,
+    readOnlyMembers: [],
+  });
   await syncAccess(projectRef.id, members);
+  return true;
 }
 
-/** Csapat létrehozása (a hívó lesz a tulajdonos). */
+/** Csapat létrehozása (a hívó lesz a tulajdonos). Több csapat is lehet. */
 exports.createTeam = onCall({ region: "europe-west1" }, async (req) => {
   const uid = requireUid(req);
   const name = String((req.data || {}).name || "").trim().slice(0, 80);
   if (!name) throw new HttpsError("invalid-argument", "name");
-  const sub = await subscriptionOf(uid);
-  if (sub.teamId) {
-    const old = await db.doc(`teams/${sub.teamId}`).get();
-    if (old.exists && (old.get("members") || []).includes(uid)) {
-      throw new HttpsError("already-exists", "already-in-team");
-    }
-  }
   const me = await memberInfoOf(uid);
   const ref = db.collection("teams").doc();
   await ref.set({
@@ -1797,25 +1994,30 @@ exports.createTeam = onCall({ region: "europe-west1" }, async (req) => {
     quotaFull: false,
     createdAt: FieldValue.serverTimestamp(),
   });
-  await mirrorTeam(await ref.get(), [uid]);
   return { teamId: ref.id };
 });
 
-/** Tag meghívása e-mail címmel (tulajdonos vagy admin). */
+/**
+ * Tag meghívása e-mail címmel (tulajdonos vagy admin). Csak annyi tag és
+ * függő meghívó lehet, ahány hely elő van fizetve.
+ */
 exports.inviteToTeam = onCall({ region: "europe-west1", secrets: [SMTP_URI] }, async (req) => {
   const uid = requireUid(req);
-  const email = normalizeEmail((req.data || {}).email);
-  const { snap: team } = await teamOf(uid, ["owner", "admin"]);
+  const data = req.data || {};
+  const email = normalizeEmail(data.email);
+  const { snap: team } = await teamOf(uid, data.teamId, ["owner", "admin"]);
   const info = team.get("memberInfo") || {};
   if (Object.values(info).some((m) => m && m.email === email)) {
     throw new HttpsError("already-exists", "already-member");
   }
-  const pending = await db.collection("teamInvites")
-    .where("teamId", "==", team.id).where("email", "==", email)
-    .where("status", "==", "pending").limit(1).get();
+  const pending = await pendingTeamInvites(team.id);
+  const same = pending.find((d) => d.get("email") === email);
+  if (!same && (team.get("members") || []).length + pending.length >= (team.get("seats") || tiers.TEAM_MIN_SEATS)) {
+    throw new HttpsError("resource-exhausted", "seats-full");
+  }
   const me = await memberInfoOf(uid);
   const inviter = me.name || me.email;
-  const ref = pending.empty ? db.collection("teamInvites").doc() : pending.docs[0].ref;
+  const ref = same ? same.ref : db.collection("teamInvites").doc();
   await ref.set({
     teamId: team.id,
     teamName: team.get("name") || "",
@@ -1842,7 +2044,8 @@ exports.inviteToTeam = onCall({ region: "europe-west1", secrets: [SMTP_URI] }, a
       to: email,
       subject: `${inviter} meghívott az Alpha Plus „${team.get("name")}” csapatába`,
       text: `Szia!\n\n${inviter} meghívott az Alpha Plus „${team.get("name")}” csapatába.\n` +
-        `Jelentkezz be (vagy regisztrálj) ezzel az e-mail címmel: ${appUrl()}/settings/team\n`,
+        `Jelentkezz be (vagy regisztrálj) ezzel az e-mail címmel: ${appUrl()}/settings/team\n` +
+        "Regisztráció után automatikusan a csapat tagja leszel.\n",
     });
     mailed = true;
   } catch (e) {
@@ -1851,99 +2054,128 @@ exports.inviteToTeam = onCall({ region: "europe-west1", secrets: [SMTP_URI] }, a
   return { inviteId: ref.id, registered: !!existing, mailed };
 });
 
-/** Függő csapatmeghívó visszavonása (tulajdonos vagy admin). */
+/** Függő csapatmeghívó visszavonása (tulajdonos vagy admin); a hely felszabadul. */
 exports.revokeTeamInvite = onCall({ region: "europe-west1" }, async (req) => {
   const uid = requireUid(req);
-  const { snap: team } = await teamOf(uid, ["owner", "admin"]);
   const ref = db.doc(`teamInvites/${cleanId((req.data || {}).inviteId, "inviteId")}`);
   const snap = await ref.get();
-  if (!snap.exists || snap.get("teamId") !== team.id) throw new HttpsError("not-found", "invite");
+  if (!snap.exists) throw new HttpsError("not-found", "invite");
+  await teamOf(uid, snap.get("teamId"), ["owner", "admin"]);
   if (snap.get("status") === "pending") await ref.update({ status: "revoked" });
   return { ok: true };
 });
 
-/** Csapatmeghívó elfogadása vagy elutasítása. */
-exports.respondToTeamInvite = onCall({ region: "europe-west1" }, async (req) => {
-  const uid = requireUid(req);
-  const data = req.data || {};
-  const accept = data.accept === true;
-  const ref = db.doc(`teamInvites/${cleanId(data.inviteId, "inviteId")}`);
-  const myEmail = String(req.auth.token.email || "").toLowerCase();
-  const invite = await ref.get();
-  if (!invite.exists) throw new HttpsError("not-found", "invite");
-  if (invite.get("email") !== myEmail) throw new HttpsError("permission-denied", "wrong-email");
-  if (invite.get("status") !== "pending") throw new HttpsError("failed-precondition", invite.get("status"));
-  if (!accept) {
-    await ref.update({ status: "declined", respondedAt: FieldValue.serverTimestamp() });
-    return { teamId: null };
-  }
-  const sub = await subscriptionOf(uid);
-  if (sub.teamId && sub.teamId !== invite.get("teamId")) {
-    const old = await db.doc(`teams/${sub.teamId}`).get();
-    if (old.exists && (old.get("members") || []).includes(uid)) {
-      throw new HttpsError("already-exists", "already-in-team");
-    }
-  }
+/** Belépés a csapatba (elfogadott meghívó): tag lesz a csapatprojektekben is. */
+async function joinTeam(uid, inviteRef, info) {
+  const invite = await inviteRef.get();
   const teamRef = db.doc(`teams/${invite.get("teamId")}`);
-  const me = await memberInfoOf(uid);
   await db.runTransaction(async (tx) => {
     const team = await tx.get(teamRef);
     if (!team.exists) throw new HttpsError("not-found", "team");
     tx.update(teamRef, {
       members: FieldValue.arrayUnion(uid),
       [`roles.${uid}`]: "member",
-      [`memberInfo.${uid}`]: { name: me.name, email: me.email || myEmail },
+      [`memberInfo.${uid}`]: info,
     });
-    tx.update(ref, { status: "accepted", respondedBy: uid, respondedAt: FieldValue.serverTimestamp() });
+    tx.update(inviteRef, { status: "accepted", respondedBy: uid, respondedAt: FieldValue.serverTimestamp() });
   });
-  // A csapat projektjeibe is bekerül.
   const projects = await db.collection("projects").where("teamId", "==", teamRef.id).get();
   for (const p of projects.docs) {
     const members = [...new Set([...(p.get("members") || []), uid])];
-    await p.ref.update({ members, [`memberInfo.${uid}`]: { name: me.name, email: me.email || myEmail } });
+    await p.ref.update({ members, [`memberInfo.${uid}`]: info });
     await syncAccess(p.id, members);
   }
-  return { teamId: teamRef.id };
+  return teamRef.id;
+}
+
+/** Csapatmeghívó elfogadása vagy elutasítása. */
+exports.respondToTeamInvite = onCall({ region: "europe-west1" }, async (req) => {
+  const uid = requireUid(req);
+  const data = req.data || {};
+  const ref = db.doc(`teamInvites/${cleanId(data.inviteId, "inviteId")}`);
+  const myEmail = String(req.auth.token.email || "").toLowerCase();
+  const invite = await ref.get();
+  if (!invite.exists) throw new HttpsError("not-found", "invite");
+  if (invite.get("email") !== myEmail) throw new HttpsError("permission-denied", "wrong-email");
+  if (invite.get("status") !== "pending") throw new HttpsError("failed-precondition", invite.get("status"));
+  if (data.accept !== true) {
+    await ref.update({ status: "declined", respondedAt: FieldValue.serverTimestamp() });
+    return { teamId: null };
+  }
+  const me = await memberInfoOf(uid);
+  const teamId = await joinTeam(uid, ref, { name: me.name, email: me.email || myEmail });
+  return { teamId };
+});
+
+/**
+ * Regisztrációkor a még nem regisztrált e-mail címre szóló függő
+ * csapatmeghívók automatikusan aktiválódnak (a hely már foglalt volt).
+ */
+exports.onUserCreatedJoinTeams = functionsV1.region("europe-west1").auth.user().onCreate(async (user) => {
+  const email = String(user.email || "").toLowerCase();
+  if (!email) return;
+  const invites = await db.collection("teamInvites").where("email", "==", email)
+    .where("status", "==", "pending").get();
+  for (const inv of invites.docs) {
+    try {
+      await joinTeam(user.uid, inv.ref, { name: user.displayName || "", email });
+    } catch (e) {
+      logger.warn("Automatikus csapatcsatlakozás hiba", { invite: inv.id, error: `${e.message}` });
+    }
+  }
 });
 
 /**
  * Tag eltávolítása (tulajdonos/admin), vagy kilépés (saját magát). A
- * távozó csapatprojektjeit az átvevő kapja meg (alapból a műveletet végző
- * admin, kilépéskor a csapat tulajdonosa); a távozó kikerül a
- * csapatprojektekből. A személyes projektjei nála maradnak.
+ * távozó csapatprojektjei a csapatnál maradnak: az átvevő (alapból a
+ * műveletet végző admin, kilépéskor a csapat tulajdonosa) lesz a
+ * tulajdonosuk. A távozó visszaesik a saját csomagjára, a személyes
+ * projektjei nála maradnak. A tulajdonos csak a tulajdonjog átadása után
+ * léphet ki (vagy megszüntetheti a csapatot).
  */
 exports.removeTeamMember = onCall({ region: "europe-west1" }, async (req) => {
   const uid = requireUid(req);
   const data = req.data || {};
   const target = data.uid ? cleanId(data.uid, "uid") : uid;
   const leaving = target === uid;
-  const { ref: teamRef, snap: team, role } = await teamOf(uid, leaving ? null : ["owner", "admin"]);
+  const { ref: teamRef, snap: team, role } = await teamOf(uid, data.teamId, leaving ? null : ["owner", "admin"]);
   const roles = team.get("roles") || {};
+  const ownerId = team.get("ownerId");
   if (!(team.get("members") || []).includes(target)) throw new HttpsError("not-found", "member");
-  if (roles[target] === "owner") throw new HttpsError("failed-precondition", "owner");
+  if (target === ownerId) throw new HttpsError("failed-precondition", "owner-must-transfer");
   if (!leaving && role === "admin" && roles[target] === "admin") {
     throw new HttpsError("permission-denied", "role");
   }
-  let heir = data.takeoverBy ? cleanId(data.takeoverBy, "takeoverBy") : (leaving ? team.get("ownerId") : uid);
+  let heir = data.takeoverBy ? cleanId(data.takeoverBy, "takeoverBy") : (leaving ? ownerId : uid);
   if (!(team.get("members") || []).includes(heir) || heir === target ||
-      !["owner", "admin"].includes(roles[heir])) {
-    heir = team.get("ownerId");
+      !(heir === ownerId || roles[heir] === "admin")) {
+    heir = ownerId;
   }
-  const heirInfo = (team.get("memberInfo") || {})[heir] || null;
+  const taken = await removeFromTeam(teamRef, team, target, heir);
+  return { ok: true, takeoverBy: heir, projects: taken };
+});
 
+/**
+ * A tag kivétele a csapatból: a csapatprojektjei az átvevőé lesznek, a
+ * privát jegyzetei azokban szintén; a csapatprojektekből kikerül. A
+ * tükrözött mezőket az onTeamWritten frissíti.
+ */
+async function removeFromTeam(teamRef, team, target, heir) {
+  const heirInfo = (team.get("memberInfo") || {})[heir] || null;
   const projects = await db.collection("projects").where("teamId", "==", teamRef.id).get();
+  let taken = 0;
   for (const p of projects.docs) {
     const members = (p.get("members") || []).filter((m) => m !== target);
     const update = { members, [`memberInfo.${target}`]: FieldValue.delete() };
     if (p.get("ownerId") === target) {
       update.ownerId = heir;
+      taken++;
       if (!members.includes(heir)) members.push(heir);
       if (heirInfo) update[`memberInfo.${heir}`] = heirInfo;
     }
     await p.ref.update(update);
     await syncAccess(p.id, members);
-    // A távozó privát jegyzetei a csapatprojektben nála maradnak, de a
-    // projekthez már nem fér hozzá; ezeket az átvevő kapja meg.
+    // A távozó privát jegyzetei a csapatprojektben az átvevőhöz kerülnek.
     const priv = await db.collection("notes").where("projectId", "==", p.id)
       .where("private", "==", true).where("createdBy", "==", target).get();
     for (const n of priv.docs) await n.ref.update({ access: [heir], createdBy: heir });
@@ -1953,9 +2185,20 @@ exports.removeTeamMember = onCall({ region: "europe-west1" }, async (req) => {
     [`roles.${target}`]: FieldValue.delete(),
     [`memberInfo.${target}`]: FieldValue.delete(),
   });
-  await subRef(target).set({ ...clearTeamFields(), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
-  // A taglétszám-változást az onTeamWritten viszi át a Paddle-be.
-  return { ok: true, takeoverBy: heir, projects: projects.docs.filter((p) => p.get("ownerId") === target).length };
+  return taken;
+}
+
+/** A tulajdonjog átadása egy tagnak (csak a tulajdonos); ő admin lesz. */
+exports.transferTeamOwnership = onCall({ region: "europe-west1" }, async (req) => {
+  const uid = requireUid(req);
+  const data = req.data || {};
+  const target = cleanId(data.uid, "uid");
+  const { ref, snap } = await teamOf(uid, data.teamId, ["owner"]);
+  if (!(snap.get("members") || []).includes(target) || target === uid) {
+    throw new HttpsError("not-found", "member");
+  }
+  await ref.update({ ownerId: target, [`roles.${target}`]: "owner", [`roles.${uid}`]: "admin" });
+  return { ok: true };
 });
 
 /** Szerepkör módosítása (csak a tulajdonos): admin | member. */
@@ -1965,42 +2208,81 @@ exports.setTeamRole = onCall({ region: "europe-west1" }, async (req) => {
   const target = cleanId(data.uid, "uid");
   const role = String(data.role || "");
   if (!["admin", "member"].includes(role)) throw new HttpsError("invalid-argument", "role");
-  const { ref, snap } = await teamOf(uid, ["owner"]);
-  if (!(snap.get("members") || []).includes(target) || target === uid) {
+  const { ref, snap } = await teamOf(uid, data.teamId, ["owner"]);
+  if (!(snap.get("members") || []).includes(target) || target === snap.get("ownerId")) {
     throw new HttpsError("not-found", "member");
   }
   await ref.update({ [`roles.${target}`]: role });
   return { ok: true };
 });
 
+/**
+ * A fizetett helyek száma (csak a tulajdonos). Legalább 2, és legalább
+ * annyi, ahány tag és függő meghívó van. Élő Paddle előfizetésnél azonnali,
+ * arányos (prorated) módosítás.
+ */
+exports.setTeamSeats = onCall({ region: "europe-west1", secrets: [PADDLE_API_KEY] }, async (req) => {
+  const uid = requireUid(req);
+  const data = req.data || {};
+  const seats = Number(data.seats);
+  const { ref, snap } = await teamOf(uid, data.teamId, ["owner"]);
+  if (!Number.isInteger(seats) || seats < tiers.TEAM_MIN_SEATS || seats > 1000) {
+    throw new HttpsError("invalid-argument", "seats");
+  }
+  if (seats < await seatsTaken(snap)) throw new HttpsError("failed-precondition", "seats-in-use");
+  const subId = snap.get("paddleSubscriptionId");
+  if (subId && PADDLE_ACTIVE.includes(snap.get("paddleStatus")) && snap.get("paddlePriceId")) {
+    await paddleApi("PATCH", `/subscriptions/${subId}`, {
+      items: [{ price_id: snap.get("paddlePriceId"), quantity: seats }],
+      proration_billing_mode: "prorated_immediately",
+    });
+  }
+  const t = tiers.TIERS.team;
+  await ref.update({
+    seats,
+    quotaFull: (snap.get("storageBytes") || 0) >= teamQuota(seats) - t.maxFileBytes,
+  });
+  return { ok: true, seats };
+});
+
 /** A csapat átnevezése (tulajdonos vagy admin). */
 exports.renameTeam = onCall({ region: "europe-west1" }, async (req) => {
   const uid = requireUid(req);
-  const name = String((req.data || {}).name || "").trim().slice(0, 80);
+  const data = req.data || {};
+  const name = String(data.name || "").trim().slice(0, 80);
   if (!name) throw new HttpsError("invalid-argument", "name");
-  const { ref } = await teamOf(uid, ["owner", "admin"]);
+  const { ref } = await teamOf(uid, data.teamId, ["owner", "admin"]);
   await ref.update({ name });
   return { ok: true };
 });
 
 /**
  * A csapat megszüntetése (csak a tulajdonos, élő előfizetés nélkül). A
- * csapatprojektek a tulajdonosuknál maradnak, csak a csapatjelzés kerül le.
+ * csapatprojektek a tulajdonosuknál maradnak személyes projektként.
  */
 exports.deleteTeam = onCall({ region: "europe-west1" }, async (req) => {
   const uid = requireUid(req);
-  const { ref, snap } = await teamOf(uid, ["owner"]);
-  if (PADDLE_ACTIVE.includes(snap.get("paddleStatus"))) {
+  const { ref, snap } = await teamOf(uid, (req.data || {}).teamId, ["owner"]);
+  if (PADDLE_ACTIVE.includes(snap.get("paddleStatus")) && snap.get("cancelAtPeriodEnd") !== true) {
     throw new HttpsError("failed-precondition", "active-subscription");
   }
-  const projects = await db.collection("projects").where("teamId", "==", ref.id).get();
-  for (const p of projects.docs) await p.ref.update({ teamId: FieldValue.delete() });
-  const batch = db.batch();
-  for (const m of snap.get("members") || []) batch.set(subRef(m), clearTeamFields(), { merge: true });
-  batch.delete(ref);
-  await batch.commit();
+  await dissolveTeam(ref);
   return { ok: true };
 });
+
+async function dissolveTeam(ref) {
+  const projects = await db.collection("projects").where("teamId", "==", ref.id).get();
+  const owners = new Set();
+  for (const p of projects.docs) {
+    await p.ref.update({ teamId: FieldValue.delete() });
+    owners.add(p.get("ownerId"));
+  }
+  for (const inv of await pendingTeamInvites(ref.id)) await inv.ref.update({ status: "revoked" });
+  await ref.delete();
+  // A volt csapatprojektek személyes projektek lettek: a tulajdonosuk
+  // csomagja szerint újra kell érvényesíteni őket.
+  for (const o of owners) if (o) await applyTier(o);
+}
 
 // ---------------------------------------------------------------------------
 // Tevékenységnapló megőrzése csomagonként (a projekt tulajdonosáé dönt):
@@ -2044,3 +2326,145 @@ exports.cleanupActivity = onSchedule(
     logger.info(`Tevékenységnapló takarítás: ${deleted} bejegyzés törölve`);
   },
 );
+
+// ---------------------------------------------------------------------------
+// Nem fizetett tárhely: ha a saját vagy a csapat csomagja lejár, a feltöltött
+// fájlok megmaradnak és letölthetők (újat nem lehet feltölteni). 80 nap után
+// értesítés, 90 nap után a fájlok törlődnek. Az `unpaidSince` mezőt az
+// applyTier / applyTeam állítja (újra fizetéskor törlődik).
+// ---------------------------------------------------------------------------
+
+const STORAGE_WARN_DAYS = 80;
+const STORAGE_DELETE_DAYS = 90;
+
+exports.cleanupUnpaidStorage = onSchedule(
+  { schedule: "every day 04:00", timeZone: "Europe/Budapest", region: "europe-west1", timeoutSeconds: 540 },
+  async () => {
+    const now = Date.now();
+    const warnAt = Timestamp.fromMillis(now - STORAGE_WARN_DAYS * 86400000);
+    const deleteAt = now - STORAGE_DELETE_DAYS * 86400000;
+    const users = new Set();
+    const teams = new Set();
+    const warn = async (uid, hu, name) => notify(uid, {
+      title: hu ? "Csatolmányok törlése" : "Attachments will be deleted",
+      body: hu
+        ? `${name ? `A(z) „${name}” csapat` : "Az előfizetésed"} lejárt, a csatolt fájlok ${STORAGE_DELETE_DAYS - STORAGE_WARN_DAYS} nap múlva törlődnek. Töltsd le őket, vagy fizess elő újra.`
+        : `${name ? `The "${name}" team's` : "Your"} subscription has ended; attachments will be deleted in ${STORAGE_DELETE_DAYS - STORAGE_WARN_DAYS} days. Download them or subscribe again.`,
+      kind: "system",
+    });
+    const subs = await db.collection("subscriptions").where("unpaidSince", "<=", warnAt).get();
+    for (const d of subs.docs) {
+      if (ownTier(d.data()) !== "free" || !(d.get("storageBytes") > 0)) continue;
+      if (!d.get("storageWarnedAt")) {
+        await warn(d.id, ((await memberInfoOf(d.id)).locale || "hu").startsWith("hu"));
+        await d.ref.update({ storageWarnedAt: FieldValue.serverTimestamp() });
+      }
+      if (tiers.toMillis(d.get("unpaidSince")) <= deleteAt) users.add(d.id);
+    }
+    const tsnap = await db.collection("teams").where("unpaidSince", "<=", warnAt).get();
+    for (const t of tsnap.docs) {
+      if (teamPaid(t.data()) || !(t.get("storageBytes") > 0)) continue;
+      if (!t.get("storageWarnedAt")) {
+        const roles = t.get("roles") || {};
+        for (const m of t.get("members") || []) {
+          if (m !== t.get("ownerId") && roles[m] !== "admin") continue;
+          await warn(m, ((await memberInfoOf(m)).locale || "hu").startsWith("hu"), t.get("name"));
+        }
+        await t.ref.update({ storageWarnedAt: FieldValue.serverTimestamp() });
+      }
+      if (tiers.toMillis(t.get("unpaidSince")) <= deleteAt) teams.add(t.id);
+    }
+    if (!users.size && !teams.size) return;
+    const bucket = admin.storage().bucket();
+    const [files] = await bucket.getFiles({ prefix: "users/" });
+    const byTask = new Map();
+    let deleted = 0;
+    for (const f of files) {
+      const m = TASK_FILE.exec(f.name);
+      if (!m) continue;
+      const meta = (f.metadata && f.metadata.metadata) || {};
+      const hit = meta.billTeam ? teams.has(meta.billTeam) : users.has(meta.billTo);
+      if (!hit) continue;
+      await f.delete({ ignoreNotFound: true });
+      deleted++;
+      if (!byTask.has(m[2])) byTask.set(m[2], new Set());
+      byTask.get(m[2]).add(f.name);
+    }
+    // A feladatokból is lekerülnek a törölt csatolmányok.
+    for (const [taskId, paths] of byTask) {
+      const ref = db.doc(`tasks/${taskId}`);
+      const task = await ref.get();
+      if (!task.exists) continue;
+      const list = (task.get("attachments") || []).filter((a) => !(a && paths.has(a.path)));
+      await ref.update({ attachments: list });
+    }
+    const done = { unpaidSince: FieldValue.delete(), storageWarnedAt: FieldValue.delete(), storageDeletedAt: FieldValue.serverTimestamp() };
+    for (const uid of users) await subRef(uid).set(done, { merge: true });
+    for (const id of teams) await db.doc(`teams/${id}`).set(done, { merge: true });
+    logger.info(`Nem fizetett tárhely törölve: ${deleted} fájl`, { users: users.size, teams: teams.size });
+  },
+);
+
+// ---------------------------------------------------------------------------
+// Fiók törlése: csak akkor, ha a felhasználó előtte maga lemondta az
+// előfizetését (a saját és az általa birtokolt csapatokét is; a lemondott,
+// de még a periódus végéig futó előfizetés rendben van).
+// ---------------------------------------------------------------------------
+
+exports.deleteAccount = onCall({ region: "europe-west1", timeoutSeconds: 300 }, async (req) => {
+  const uid = requireUid(req);
+  const sub = await subscriptionOf(uid);
+  const live = (d) => PADDLE_ACTIVE.includes(d.paddleStatus) && d.cancelAtPeriodEnd !== true;
+  if (sub.source === "paddle" && live(sub)) {
+    throw new HttpsError("failed-precondition", "cancel-subscription-first");
+  }
+  const myTeams = await db.collection("teams").where("members", "array-contains", uid).get();
+  for (const t of myTeams.docs) {
+    if (t.get("ownerId") === uid && live(t.data())) {
+      throw new HttpsError("failed-precondition", "cancel-team-subscription-first");
+    }
+  }
+  // Csapatok: tulajdonosként átadja (admin, ha van, különben az első tag),
+  // egyedül megszünteti; tagként kilép (a csapatprojektjei a tulajdonosé).
+  for (const t of myTeams.docs) {
+    const others = (t.get("members") || []).filter((m) => m !== uid);
+    if (t.get("ownerId") === uid) {
+      if (!others.length) {
+        await dissolveTeam(t.ref);
+        continue;
+      }
+      const roles = t.get("roles") || {};
+      const heir = others.find((m) => roles[m] === "admin") || others[0];
+      await t.ref.update({ ownerId: heir, [`roles.${heir}`]: "owner" });
+      await removeFromTeam(t.ref, await t.ref.get(), uid, heir);
+    } else {
+      await removeFromTeam(t.ref, t, uid, t.get("ownerId"));
+    }
+  }
+  // Projektek: a sajátjai (tartalommal együtt) törlődnek, a többiből kilép.
+  const projects = await db.collection("projects").where("members", "array-contains", uid).get();
+  for (const p of projects.docs) {
+    if (p.get("ownerId") === uid) {
+      for (const name of ["tasks", "notes"]) {
+        const docs = await db.collection(name).where("projectId", "==", p.id).get();
+        for (const d of docs.docs) await db.recursiveDelete(d.ref);
+      }
+      await db.recursiveDelete(p.ref);
+    } else {
+      const members = (p.get("members") || []).filter((m) => m !== uid);
+      await p.ref.update({ members, [`memberInfo.${uid}`]: FieldValue.delete() });
+      await syncAccess(p.id, members);
+    }
+  }
+  const quick = await db.collection("tasks").where("access", "array-contains", uid).where("projectId", "==", "").get();
+  for (const d of quick.docs) await db.recursiveDelete(d.ref);
+  const invites = await db.collection("invites").where("ownerId", "==", uid).where("status", "==", "pending").get();
+  for (const d of invites.docs) await d.ref.update({ status: "revoked" });
+  await admin.storage().bucket().deleteFiles({ prefix: `users/${uid}/` }).catch((e) =>
+    logger.warn("Fájltörlési hiba fióktörléskor", { error: `${e.message}` }));
+  await db.recursiveDelete(db.doc(`users/${uid}`));
+  await subRef(uid).delete();
+  await admin.auth().deleteUser(uid);
+  logger.info(`Fiók törölve: ${uid}`);
+  return { ok: true };
+});

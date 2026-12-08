@@ -1368,7 +1368,7 @@
       }
     }
   },
-  "teamSeatsHint": "Billed per seat (at least 2). Adding or removing a member changes the price proportionally.",
+  "teamSeatsHint": "Each paid seat holds one member or pending invite (at least 2). Only the owner can change the number of seats; Paddle bills the change proportionally.",
   "teamNotActive": "The team has no active Team subscription.",
   "teamOwnerPays": "The team owner manages the subscription.",
   "teamBuyYearly": "Team yearly – €49.99 / user",
@@ -1401,5 +1401,119 @@
   "noteMakeShared": "Share with project",
   "notePrivateHint": "Only you can see this note.",
   "notePrivateTeamOnly": "Private notes in shared projects are part of the Team plan.",
-  "proFeatureTeam": "Team: shared projects, roles, private notes, 1-year activity log"
+  "proFeatureTeam": "Team: shared projects, roles, private notes, 1-year activity log",
+  "navScope": "View",
+  "navScopePersonal": "My projects",
+  "projectReadOnlyTeam": "The team's subscription has expired, so team projects are read-only until the owner renews it.",
+  "projectReadOnlyGuest": "The owner's plan allows fewer guests, so this project is read-only for you.",
+  "teamProjectsInactive": "The team has no active subscription, so new team projects can't be created. Switch to your own projects in the sidebar, or ask the owner to renew.",
+  "teamSeatsFullTitle": "No free seats",
+  "teamSeatsFullAskOwner": "All paid seats are taken (members and pending invites). Ask the team owner to add more seats.",
+  "teamSeatsFullMessage": "All paid seats are taken (members and pending invites). Increase the number of seats to invite more people.",
+  "teamSeatsChange": "Change seats",
+  "teamSeatsSaved": "Seats: {seats}",
+  "@teamSeatsSaved": {
+    "placeholders": {
+      "seats": {
+        "type": "int"
+      }
+    }
+  },
+  "teamSeatsUsed": "{used} of {seats} paid seats taken",
+  "@teamSeatsUsed": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "seats": {
+        "type": "int"
+      }
+    }
+  },
+  "teamSeatsInUse": "There are more members and pending invites than that. Remove someone or revoke an invite first.",
+  "teamSeatsProrated": "Paddle bills the change proportionally right away.",
+  "teamSeatsMinHint": "At least {min} (members and pending invites).",
+  "@teamSeatsMinHint": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "teamTransferOwner": "Make owner",
+  "teamTransferMessage": "{name} becomes the owner of the team and will manage billing. You stay in the team as an admin.",
+  "@teamTransferMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "teamTransferConfirm": "Transfer",
+  "teamTransferred": "{name} is now the owner",
+  "@teamTransferred": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "teamOwnerMustTransfer": "As the owner you can't leave the team. Make another member the owner first, or delete the team.",
+  "teamDoublePayTitle": "You already have Pro",
+  "teamDoublePayMessage": "Your own Pro subscription stays active next to the team subscription, so you would pay for both. You can cancel Pro separately under Subscription.",
+  "teamDoublePayContinue": "Continue",
+  "subscriptionChangePlan": "Change plan",
+  "subscriptionChangePlanHint": "The unused part of the current period is credited.",
+  "teamToProMonthly": "Switch to my own Pro, monthly",
+  "teamToProYearly": "Switch to my own Pro, yearly",
+  "teamToProTitle": "Switch team to Pro?",
+  "teamToProMessage": "The team subscription becomes your own Pro subscription. The team loses its paid plan: after the grace period team projects become read-only.",
+  "subscriptionPlanChanged": "Plan changed",
+  "subscriptionSamePlan": "This is already your plan",
+  "subscriptionAlreadyPro": "You already have your own Pro subscription",
+  "subscriptionNoActive": "There is no active subscription to change",
+  "accountDelete": "Delete account",
+  "accountDeleteButton": "Delete permanently",
+  "accountDeleteConfirm": "Your account, your own projects with their tasks and notes, and your uploaded files are deleted permanently. You leave shared projects. Team projects stay with the team. This can't be undone.",
+  "accountDeleteCancelFirst": "You have an active subscription. Cancel it first under Settings → Subscription → Manage subscription, then delete your account.",
+  "accountDeleteCancelTeamFirst": "You own a team with an active subscription. Cancel the team subscription first (Settings → Team), then delete your account.",
+  "teamPick": "Team",
+  "subscriptionMyTeams": "My teams",
+  "subscriptionTeamsSeparate": "Team projects use the team's plan. Your own plan applies to your personal projects, and the two are billed and cancelled separately.",
+  "navScopeTeams": "Teams",
+  "tierBadgeFree": "Free",
+  "tierBadgePro": "Pro",
+  "teamErrorPaddle": "The payment provider (Paddle) rejected the change. Error code: {code}",
+  "@teamErrorPaddle": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "teamSeatsIncreaseWarning": "This changes your subscription automatically: Paddle charges the prorated price of the +{added} seats to your saved payment method right away, and bills {total} seats from the next renewal.",
+  "@teamSeatsIncreaseWarning": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "teamSeatsContinue": "Continue",
+  "teamSeatsConfirmTitle": "Change your subscription?",
+  "teamSeatsConfirmMessage": "Paid seats go from {from} to {to}. Your subscription changes right away and Paddle charges the difference now. Do you want to continue?",
+  "@teamSeatsConfirmMessage": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    }
+  },
+  "teamSeatsConfirmAction": "Yes, change and pay"
 }

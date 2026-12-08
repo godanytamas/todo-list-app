@@ -139,7 +139,11 @@ Future<void> toggleNotePrivate(
   ProjectNote note,
 ) async {
   final l10n = context.l10n;
-  if (!note.isPrivate && !ref.read(myLimitsProvider).privateNotes) {
+  // Privát jegyzet csak érvényes Team csomagú csapatprojektben.
+  final project = ref.read(projectProvider(note.projectId));
+  if (!note.isPrivate &&
+      (!(project?.isTeamProject ?? false) ||
+          !ref.read(projectOwnerLimitsProvider(note.projectId)).privateNotes)) {
     await showProRequired(context, l10n.notePrivateTeamOnly);
     return;
   }

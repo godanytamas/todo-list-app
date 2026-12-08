@@ -10,7 +10,6 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/firebase_providers.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/app_logo.dart';
-import '../../projects/application/projects_providers.dart';
 import '../../projects/domain/project.dart';
 import '../../search/application/search_providers.dart';
 import '../../search/presentation/tag_cloud.dart';
@@ -18,6 +17,13 @@ import '../../projects/presentation/widgets/project_appearance.dart';
 import '../../projects/presentation/widgets/project_editor_dialog.dart';
 import '../../tasks/application/tasks_providers.dart';
 import '../../profile/application/user_profile.dart';
+import '../../../core/widgets/breakpoints.dart';
+import '../../projects/presentation/widgets/project_row.dart';
+import '../../subscription/application/subscription_providers.dart';
+import '../../subscription/domain/subscription.dart';
+import '../../subscription/domain/tier.dart';
+import '../../team/application/team_providers.dart';
+import '../../team/domain/team.dart';
 
 /// Oldalmenü: logó, Főoldal, Projektek (a projektjeimmel), Beállítások.
 class AppSidebar extends ConsumerWidget {
@@ -33,12 +39,23 @@ class AppSidebar extends ConsumerWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final uid = ref.watch(currentUidProvider);
-    final all = (ref.watch(projectsProvider).value ?? const [])
+    // Egyszerre vagy a személyes projektek, vagy egy csapat projektjei
+    // látszanak (csapatválasztó).
+    final teams = ref.watch(myTeamsProvider).value ?? const <Team>[];
+    final scopeTeam = ref.watch(scopedTeamProvider);
+    final all = (ref.watch(scopedProjectsProvider).value ?? const [])
         .where((p) => !p.archived)
         .toList();
-    // Saját projektek, alattuk külön a velem megosztottak.
-    final projects = all.where((p) => p.isOwner(uid)).toList();
-    final shared = all.where((p) => !p.isOwner(uid)).toList();
+    // Személyes nézetben a saját projektek, alattuk külön a velem
+    // megosztottak; csapat nézetben a csapat összes projektje.
+    final projects = scopeTeam != null
+        ? all
+        : all.where((p) => p.isOwner(uid)).toList();
+    final shared = scopeTeam != null
+        ? const <Project>[]
+        : all.where((p) => !p.isOwner(uid)).toList();
+    final ownTier = (ref.watch(subscriptionProvider).value ?? Subscription.none)
+        .ownEffective;
     final counts = ref.watch(openCountsProvider);
     final tags = ref.watch(tagUsageProvider);
     final unread = ref.watch(unreadNotificationsProvider);
@@ -64,6 +81,16 @@ class AppSidebar extends ConsumerWidget {
         size: 26,
       ),
       label: p.name,
+      labelSuffix: p.isShared
+          ? (selected) => SharedProjectMark(
+              key: Key('navShared-${p.id}'),
+              size: 15,
+              color: selected
+                  ? Theme.of(context).colorScheme.onPrimary
+                        .withValues(alpha: 0.75)
+                  : null,
+            )
+          : null,
       trailing: (counts[p.id] ?? 0) > 0
           ? CountBadge(key: Key('navBadge-${p.id}'), count: counts[p.id]!)
           : null,
@@ -92,7 +119,7 @@ class AppSidebar extends ConsumerWidget {
             children: [
               const AppLogo(size: 32),
               const SizedBox(width: 10),
-              Expanded(
+              Flexible(
                 child: Text(
                   l10n.appName,
                   style: theme.textTheme.titleMedium?.copyWith(
@@ -101,6 +128,16 @@ class AppSidebar extends ConsumerWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
+              // Saját tagság jelvénye (Free / Pro); a csapattagság külön
+              // számít, ezért itt csak a saját előfizetés látszik.
+              if (ownTier != Tier.team) ...[
+                const SizedBox(width: 8),
+                _TierBadge(
+                  key: const Key('navTierBadge'),
+                  pro: ownTier == Tier.pro,
+                  onTap: () => go(AppRoutes.settingsSubscription),
+                ),
+              ],
             ],
           ),
         ),
@@ -144,13 +181,24 @@ class AppSidebar extends ConsumerWidget {
           onTap: () => go(AppRoutes.timeReport),
         ),
         const SizedBox(height: 16),
+        if (teams.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: _ScopePicker(
+              key: ValueKey('scopePicker-${scopeTeam?.id ?? ''}'),
+              teams: teams,
+              selected: scopeTeam,
+              onChanged: (id) =>
+                  ref.read(projectScopeProvider.notifier).set(id),
+            ),
+          ),
         Padding(
           padding: const EdgeInsets.only(left: 12, right: 8),
           child: Row(
             children: [
               Expanded(
                 child: _SectionHeader(
-                  label: l10n.navProjects,
+                  label: scopeTeam?.name ?? l10n.navProjects,
                   selected: location == AppRoutes.projects,
                   onTap: () => go(AppRoutes.projects),
                 ),
@@ -291,10 +339,14 @@ class _NavItem extends StatelessWidget {
     this.selectedIcon,
     this.leading,
     required this.label,
+    this.labelSuffix,
     this.trailing,
     required this.selected,
     required this.onTap,
   });
+
+  /// A név után közvetlenül megjelenő kis jel (pl. megosztott projekt).
+  final Widget Function(bool selected)? labelSuffix;
 
   final IconData? icon;
   final IconData? selectedIcon;
@@ -329,13 +381,25 @@ class _NavItem extends StatelessWidget {
                     ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    label,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: fg,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                    ),
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          label,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: fg,
+                            fontWeight: selected
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                          ),
+                        ),
+                      ),
+                      if (labelSuffix != null) ...[
+                        const SizedBox(width: 6),
+                        labelSuffix!(selected),
+                      ],
+                    ],
                   ),
                 ),
                 if (trailing != null) ...[
@@ -354,6 +418,283 @@ class _NavItem extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Free / Pro jelvény a logó melletti név után; a tagság oldalára visz.
+class _TierBadge extends StatelessWidget {
+  const _TierBadge({super.key, required this.pro, required this.onTap});
+
+  final bool pro;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final l10n = context.l10n;
+    return Material(
+      color: pro ? scheme.primary : scheme.surfaceContainerHighest,
+      shape: StadiumBorder(
+        side: pro ? BorderSide.none : BorderSide(color: scheme.outlineVariant),
+      ),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          child: Text(
+            pro ? l10n.tierBadgePro : l10n.tierBadgeFree,
+            style: theme.textTheme.labelSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.4,
+              color: pro ? scheme.onPrimary : scheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Nézetválasztó (saját projektek / egy csapat projektjei). Ugyanolyan
+/// széles és ugyanúgy tagolt, mint a fölötte lévő menüpontok: az ikon és a
+/// szöveg azok ikonjaival és szövegével egy vonalban van.
+class _ScopePicker extends StatelessWidget {
+  const _ScopePicker({
+    super.key,
+    required this.teams,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final List<Team> teams;
+  final Team? selected;
+  final ValueChanged<String?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+
+    Widget button(VoidCallback onPressed) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Material(
+        // Mint a többi választó: keret nélküli, szürke kitöltés.
+        color:
+            Theme.of(context).inputDecorationTheme.fillColor ??
+            scheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+        child: InkWell(
+          key: const Key('scopePickerButton'),
+          borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+          onTap: onPressed,
+          child: Padding(
+            // Ugyanakkora, mint egy menüpont (ikon és szöveg egy vonalban).
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              children: [
+                Icon(
+                  selected == null ? Icons.person_outline : Icons.groups,
+                  size: 22,
+                  color: scheme.onSurface,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    selected?.name ?? l10n.navScopePersonal,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: scheme.onSurface),
+                  ),
+                ),
+                Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  size: 22,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    if (Breakpoints.isWide(context)) {
+      // Széles nézetben ugyanaz a Material lenyíló, mint a többi
+      // választónál (AdaptiveDropdown).
+      final theme = Theme.of(context);
+      final textStyle = theme.textTheme.bodyMedium?.copyWith(
+        color: scheme.onSurface,
+      );
+      Widget option(IconData icon, String label) => Row(
+        children: [
+          Icon(icon, size: 20, color: scheme.onSurfaceVariant),
+          const SizedBox(width: 12),
+          Expanded(child: Text(label, overflow: TextOverflow.ellipsis)),
+        ],
+      );
+      final names = [
+        l10n.navScopePersonal,
+        l10n.navScopeTeams,
+        for (final t in teams) t.name,
+      ];
+      // alignedDropdown: a lenyíló menü pontosan a gomb szélességét kapja
+      // (különben a Flutter 16/24 px-lel szélesebbre nyitja).
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: ButtonTheme(
+          alignedDropdown: true,
+          child: DropdownButtonFormField<String>(
+            key: const Key('scopePickerButton'),
+            initialValue: selected?.id ?? '',
+            isExpanded: true,
+            isDense: true,
+            style: textStyle,
+            // A menü a lenyíló teljes szélességét kapja: az ikon és a belső
+            // térköz ezért nem a mezőé, hanem a gomb tartalmáé.
+            icon: Icon(
+              Icons.keyboard_arrow_down_rounded,
+              size: 22,
+              color: scheme.onSurfaceVariant,
+            ),
+            borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+            decoration: const InputDecoration(
+              isDense: true,
+              contentPadding: EdgeInsets.symmetric(vertical: 10),
+            ),
+            selectedItemBuilder: (context) => [
+              for (final n in names)
+                // Az igazított gomb már ad belső térközt; így az ikon a
+                // menüpontok ikonjaival egy vonalban van.
+                Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: Row(
+                    children: [
+                      Icon(
+                        selected == null ? Icons.person_outline : Icons.groups,
+                        size: 22,
+                        color: scheme.onSurface,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text(n, overflow: TextOverflow.ellipsis)),
+                    ],
+                  ),
+                ),
+            ],
+            items: [
+              DropdownMenuItem(
+                key: const Key('scopeOption-personal'),
+                value: '',
+                child: option(Icons.person_outline, l10n.navScopePersonal),
+              ),
+              // Csoportcím: a Saját projektek alatt a csapatok következnek.
+              DropdownMenuItem(
+                value: _teamsHeader,
+                enabled: false,
+                child: _MenuHeader(label: l10n.navScopeTeams, dense: true),
+              ),
+              for (final t in teams)
+                DropdownMenuItem(
+                  key: Key('scopeOption-${t.id}'),
+                  value: t.id,
+                  child: option(Icons.groups_outlined, t.name),
+                ),
+            ],
+            onChanged: (v) {
+              if (v == null || v == _teamsHeader) return;
+              onChanged(v.isEmpty ? null : v);
+            },
+          ),
+        ),
+      );
+    }
+    return button(() => _openSheet(context));
+  }
+
+  Future<void> _openSheet(BuildContext context) {
+    final l10n = context.l10n;
+    return showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheet) {
+        Widget tile(
+          Key key,
+          IconData icon,
+          String label,
+          bool checked,
+          String? id,
+        ) => ListTile(
+          key: key,
+          leading: Icon(icon),
+          title: Text(label, overflow: TextOverflow.ellipsis),
+          trailing: checked ? const Icon(Icons.check) : null,
+          onTap: () {
+            Navigator.pop(sheet);
+            onChanged(id);
+          },
+        );
+        return ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(sheet).height * 0.7,
+          ),
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.only(bottom: 16),
+            children: [
+              tile(
+                const Key('scopeOption-personal'),
+                Icons.person_outline,
+                l10n.navScopePersonal,
+                selected == null,
+                null,
+              ),
+              const Divider(),
+              _MenuHeader(label: l10n.navScopeTeams),
+              for (final t in teams)
+                tile(
+                  Key('scopeOption-${t.id}'),
+                  Icons.groups_outlined,
+                  t.name,
+                  selected?.id == t.id,
+                  t.id,
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+const _teamsHeader = '__teams__';
+
+/// Csoportcím a nézetválasztó listájában (CSAPATOK).
+class _MenuHeader extends StatelessWidget {
+  const _MenuHeader({required this.label, this.dense = false});
+
+  final String label;
+
+  /// A lenyíló menüben a sor saját térközt ad, ott nem kell behúzás.
+  final bool dense;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: dense
+          ? const EdgeInsets.only(top: 8)
+          : const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      child: Text(
+        label.toUpperCase(),
+        style: theme.textTheme.labelSmall?.copyWith(
+          letterSpacing: 0.8,
+          fontWeight: FontWeight.w600,
+          color: theme.colorScheme.onSurfaceVariant,
         ),
       ),
     );

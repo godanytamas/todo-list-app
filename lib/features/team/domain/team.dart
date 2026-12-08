@@ -55,7 +55,8 @@ class Team {
   /// A tagok szerepkörrel, a tulajdonos elöl, utána név szerint.
   final List<TeamMember> members;
 
-  /// Fizetett helyek (a tagok száma, legalább 2).
+  /// Fizetett helyek (a tulajdonos állítja, legalább 2; a tagok és a
+  /// függő meghívók foglalják).
   final int seats;
   final Tier tier;
   final DateTime? tierUntil;
@@ -108,12 +109,18 @@ class TeamInvite {
 /// A csapatműveletek hibái.
 enum TeamError {
   alreadyInTeam,
+  seatsFull,
+  seatsInUse,
+  ownerMustTransfer,
   alreadyMember,
   invalidEmail,
   wrongEmail,
   notPending,
   permission,
   activeSubscription,
+
+  /// A Paddle elutasította a kérést (a részletben a hibakódja).
+  paddle,
   other,
 }
 

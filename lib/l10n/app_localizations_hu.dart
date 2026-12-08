@@ -2112,7 +2112,7 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get teamSeatsHint =>
-      'Helyenként fizetendő (legalább 2). Tag felvételekor vagy eltávolításakor az ár arányosan változik.';
+      'Minden fizetett hely egy tagot vagy függő meghívót foglal (legalább 2). A helyek számát a tulajdonos módosíthatja, a Paddle arányosan számláz.';
 
   @override
   String get teamNotActive => 'A csapatnak nincs aktív Team előfizetése.';
@@ -2179,4 +2179,182 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String get proFeatureTeam =>
       'Team: csapatprojektek, szerepkörök, privát jegyzetek, 1 éves tevékenységnapló';
+
+  @override
+  String get navScope => 'Nézet';
+
+  @override
+  String get navScopePersonal => 'Saját projektek';
+
+  @override
+  String get projectReadOnlyTeam =>
+      'A csapat előfizetése lejárt, ezért a csapatprojektek csak olvashatók, amíg a tulajdonos meg nem újítja.';
+
+  @override
+  String get projectReadOnlyGuest =>
+      'A tulajdonos csomagja kevesebb vendéget enged, ezért ez a projekt számodra csak olvasható.';
+
+  @override
+  String get teamProjectsInactive =>
+      'A csapatnak nincs érvényes előfizetése, ezért új csapatprojekt nem hozható létre. Válts a saját projektjeidre az oldalmenüben, vagy kérd meg a tulajdonost, hogy újítsa meg.';
+
+  @override
+  String get teamSeatsFullTitle => 'Nincs szabad hely';
+
+  @override
+  String get teamSeatsFullAskOwner =>
+      'Minden fizetett hely foglalt (tagok és függő meghívók). Kérd meg a csapat tulajdonosát, hogy növelje a helyek számát.';
+
+  @override
+  String get teamSeatsFullMessage =>
+      'Minden fizetett hely foglalt (tagok és függő meghívók). Növeld a helyek számát, ha többeket szeretnél meghívni.';
+
+  @override
+  String get teamSeatsChange => 'Helyek módosítása';
+
+  @override
+  String teamSeatsSaved(int seats) {
+    return 'Helyek száma: $seats';
+  }
+
+  @override
+  String teamSeatsUsed(int used, int seats) {
+    return '$used / $seats fizetett hely foglalt';
+  }
+
+  @override
+  String get teamSeatsInUse =>
+      'Ennél több tag és függő meghívó van. Előbb távolíts el valakit, vagy vonj vissza egy meghívót.';
+
+  @override
+  String get teamSeatsProrated =>
+      'A változást a Paddle azonnal, arányosan számlázza.';
+
+  @override
+  String teamSeatsMinHint(int min) {
+    return 'Legalább $min (tagok és függő meghívók).';
+  }
+
+  @override
+  String get teamTransferOwner => 'Tulajdonjog átadása';
+
+  @override
+  String teamTransferMessage(String name) {
+    return '$name lesz a csapat tulajdonosa, és ő kezeli a számlázást. Te adminként a csapatban maradsz.';
+  }
+
+  @override
+  String get teamTransferConfirm => 'Átadás';
+
+  @override
+  String teamTransferred(String name) {
+    return '$name lett a tulajdonos';
+  }
+
+  @override
+  String get teamOwnerMustTransfer =>
+      'Tulajdonosként nem léphetsz ki a csapatból. Előbb add át a tulajdonjogot egy másik tagnak, vagy szüntesd meg a csapatot.';
+
+  @override
+  String get teamDoublePayTitle => 'Már van Pro előfizetésed';
+
+  @override
+  String get teamDoublePayMessage =>
+      'A saját Pro előfizetésed a csapat előfizetése mellett is megmarad, így mindkettőért fizetnél. A Pro-t külön lemondhatod az Előfizetés oldalon.';
+
+  @override
+  String get teamDoublePayContinue => 'Folytatom';
+
+  @override
+  String get subscriptionChangePlan => 'Csomag váltása';
+
+  @override
+  String get subscriptionChangePlanHint =>
+      'A jelenlegi időszak fel nem használt részét jóváírjuk.';
+
+  @override
+  String get teamToProMonthly => 'Váltás saját Pro-ra, havi';
+
+  @override
+  String get teamToProYearly => 'Váltás saját Pro-ra, éves';
+
+  @override
+  String get teamToProTitle => 'Váltasz Team-ről Pro-ra?';
+
+  @override
+  String get teamToProMessage =>
+      'A csapat előfizetése a saját Pro előfizetésed lesz. A csapat elveszti a fizetős csomagot: a türelmi idő után a csapatprojektek csak olvashatók.';
+
+  @override
+  String get subscriptionPlanChanged => 'Csomag módosítva';
+
+  @override
+  String get subscriptionSamePlan => 'Már ez a csomagod';
+
+  @override
+  String get subscriptionAlreadyPro => 'Már van saját Pro előfizetésed';
+
+  @override
+  String get subscriptionNoActive => 'Nincs módosítható élő előfizetés';
+
+  @override
+  String get accountDelete => 'Fiók törlése';
+
+  @override
+  String get accountDeleteButton => 'Végleges törlés';
+
+  @override
+  String get accountDeleteConfirm =>
+      'A fiókod, a saját projektjeid a feladatokkal és jegyzetekkel, valamint a feltöltött fájljaid véglegesen törlődnek. A megosztott projektekből kilépsz, a csapatprojektek a csapatnál maradnak. Ez nem vonható vissza.';
+
+  @override
+  String get accountDeleteCancelFirst =>
+      'Élő előfizetésed van. Előbb mondd le a Beállítások → Előfizetés → Előfizetés kezelése alatt, utána törölheted a fiókodat.';
+
+  @override
+  String get accountDeleteCancelTeamFirst =>
+      'Élő előfizetésű csapat tulajdonosa vagy. Előbb mondd le a csapat előfizetését (Beállítások → Csapat), utána törölheted a fiókodat.';
+
+  @override
+  String get teamPick => 'Csapat';
+
+  @override
+  String get subscriptionMyTeams => 'Csapataim';
+
+  @override
+  String get subscriptionTeamsSeparate =>
+      'A csapatprojektekre a csapat csomagja érvényes. A személyes projektjeidre a saját csomagod vonatkozik, a kettőt külön számlázzuk és külön mondható le.';
+
+  @override
+  String get navScopeTeams => 'Csapatok';
+
+  @override
+  String get tierBadgeFree => 'Free';
+
+  @override
+  String get tierBadgePro => 'Pro';
+
+  @override
+  String teamErrorPaddle(String code) {
+    return 'A fizetési szolgáltató (Paddle) elutasította a módosítást. Hibakód: $code';
+  }
+
+  @override
+  String teamSeatsIncreaseWarning(int added, int total) {
+    return 'Ez automatikusan módosítja az előfizetésedet: a +$added hely időarányos díját a Paddle most azonnal kiszámlázza a mentett fizetési módodra, és a következő megújítástól $total hellyel számol.';
+  }
+
+  @override
+  String get teamSeatsContinue => 'Tovább';
+
+  @override
+  String get teamSeatsConfirmTitle => 'Módosítod az előfizetést?';
+
+  @override
+  String teamSeatsConfirmMessage(int from, int to) {
+    return 'A fizetett helyek új száma $to lesz (most $from). Ezzel az előfizetésed azonnal módosul, és a különbözetet a Paddle most kiszámlázza. Biztosan folytatod?';
+  }
+
+  @override
+  String get teamSeatsConfirmAction => 'Igen, módosítom és fizetek';
 }

@@ -14,11 +14,10 @@ class Subscription {
     this.cancelAtPeriodEnd = false,
     this.currentPeriodEnd,
     this.hasPaddleCustomer = false,
-    this.teamId,
-    this.teamRole,
+    this.teams = const {},
     this.teamTier = Tier.free,
     this.teamTierUntil,
-    this.teamQuotaFull = false,
+    this.proEver = false,
   });
 
   static const none = Subscription();
@@ -42,26 +41,32 @@ class Subscription {
   /// Saját projektek száma (a szerver számolja).
   final int ownedProjects;
 
-  /// A csapatom (ha tagja vagyok egynek) és benne a szerepköröm
-  /// (`owner`, `admin`, `member`).
-  final String? teamId;
-  final String? teamRole;
+  /// A csapataim és bennük a szerepköröm (`owner`, `admin`, `member`).
+  /// Egyszerre több csapatnak is tagja lehetek.
+  final Map<String, String> teams;
 
-  /// A csapat csomagja (a szerver tükrözi a csapat dokumentumából).
+  /// A legjobb fizetett csapatom csomagja (a szerver tükrözi). Csak a
+  /// fiókszintű funkciókhoz számít (pl. kulcsszinkron, időexport); a
+  /// személyes projektekre mindig a saját csomag érvényes.
   final Tier teamTier;
   final DateTime? teamTierUntil;
 
-  /// A csapat közös tárhelye megtelt.
-  final bool teamQuotaFull;
+  /// Volt már Pro előfizetése (próbaidőszakot ezután nem kaphat).
+  final bool proEver;
 
-  /// A saját előfizetésem szerint érvényes csomag.
+  /// A saját előfizetésem szerint érvényes csomag (személyes projektek).
   Tier get ownEffective => effectiveTier(tier, tierUntil);
 
   /// A csapaton keresztül érvényes csomag.
   Tier get teamEffective => effectiveTier(teamTier, teamTierUntil);
 
-  /// A most érvényes csomag: a saját és a csapaté közül a jobb.
+  /// Fiókszintű csomag: a saját és a csapaté közül a jobb.
   Tier get effective => higherTier(ownEffective, teamEffective);
+
+  /// Indíthat 14 napos Pro próbát: még sosem volt próbája vagy Pro
+  /// előfizetése, és most nincs saját fizetős csomagja. (A csapattagság
+  /// nem zárja ki.)
+  bool get canStartTrial => !trialUsed && !proEver && ownEffective == Tier.free;
 
   /// A csomagot a csapat adja (nem a saját előfizetésem).
   bool get viaTeam =>
@@ -70,6 +75,9 @@ class Subscription {
       ownEffective != effective;
 
   TierLimits get limits => effective.limits;
+
+  /// A személyes projektjeimre érvényes korlátok.
+  TierLimits get ownLimits => ownEffective.limits;
 
   /// A Paddle előfizetés állapota (active, trialing, past_due, paused,
   /// canceled), ha Paddle-ön keresztül fizet.

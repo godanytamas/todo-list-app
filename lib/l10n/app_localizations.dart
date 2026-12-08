@@ -3767,7 +3767,7 @@ abstract class AppLocalizations {
   /// No description provided for @teamSeatsHint.
   ///
   /// In en, this message translates to:
-  /// **'Billed per seat (at least 2). Adding or removing a member changes the price proportionally.'**
+  /// **'Each paid seat holds one member or pending invite (at least 2). Only the owner can change the number of seats; Paddle bills the change proportionally.'**
   String get teamSeatsHint;
 
   /// No description provided for @teamNotActive.
@@ -3883,6 +3883,300 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Team: shared projects, roles, private notes, 1-year activity log'**
   String get proFeatureTeam;
+
+  /// No description provided for @navScope.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get navScope;
+
+  /// No description provided for @navScopePersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'My projects'**
+  String get navScopePersonal;
+
+  /// No description provided for @projectReadOnlyTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'The team\'s subscription has expired, so team projects are read-only until the owner renews it.'**
+  String get projectReadOnlyTeam;
+
+  /// No description provided for @projectReadOnlyGuest.
+  ///
+  /// In en, this message translates to:
+  /// **'The owner\'s plan allows fewer guests, so this project is read-only for you.'**
+  String get projectReadOnlyGuest;
+
+  /// No description provided for @teamProjectsInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'The team has no active subscription, so new team projects can\'t be created. Switch to your own projects in the sidebar, or ask the owner to renew.'**
+  String get teamProjectsInactive;
+
+  /// No description provided for @teamSeatsFullTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No free seats'**
+  String get teamSeatsFullTitle;
+
+  /// No description provided for @teamSeatsFullAskOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'All paid seats are taken (members and pending invites). Ask the team owner to add more seats.'**
+  String get teamSeatsFullAskOwner;
+
+  /// No description provided for @teamSeatsFullMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'All paid seats are taken (members and pending invites). Increase the number of seats to invite more people.'**
+  String get teamSeatsFullMessage;
+
+  /// No description provided for @teamSeatsChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change seats'**
+  String get teamSeatsChange;
+
+  /// No description provided for @teamSeatsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Seats: {seats}'**
+  String teamSeatsSaved(int seats);
+
+  /// No description provided for @teamSeatsUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} of {seats} paid seats taken'**
+  String teamSeatsUsed(int used, int seats);
+
+  /// No description provided for @teamSeatsInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'There are more members and pending invites than that. Remove someone or revoke an invite first.'**
+  String get teamSeatsInUse;
+
+  /// No description provided for @teamSeatsProrated.
+  ///
+  /// In en, this message translates to:
+  /// **'Paddle bills the change proportionally right away.'**
+  String get teamSeatsProrated;
+
+  /// No description provided for @teamSeatsMinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'At least {min} (members and pending invites).'**
+  String teamSeatsMinHint(int min);
+
+  /// No description provided for @teamTransferOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Make owner'**
+  String get teamTransferOwner;
+
+  /// No description provided for @teamTransferMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} becomes the owner of the team and will manage billing. You stay in the team as an admin.'**
+  String teamTransferMessage(String name);
+
+  /// No description provided for @teamTransferConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer'**
+  String get teamTransferConfirm;
+
+  /// No description provided for @teamTransferred.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is now the owner'**
+  String teamTransferred(String name);
+
+  /// No description provided for @teamOwnerMustTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'As the owner you can\'t leave the team. Make another member the owner first, or delete the team.'**
+  String get teamOwnerMustTransfer;
+
+  /// No description provided for @teamDoublePayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have Pro'**
+  String get teamDoublePayTitle;
+
+  /// No description provided for @teamDoublePayMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own Pro subscription stays active next to the team subscription, so you would pay for both. You can cancel Pro separately under Subscription.'**
+  String get teamDoublePayMessage;
+
+  /// No description provided for @teamDoublePayContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get teamDoublePayContinue;
+
+  /// No description provided for @subscriptionChangePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Change plan'**
+  String get subscriptionChangePlan;
+
+  /// No description provided for @subscriptionChangePlanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The unused part of the current period is credited.'**
+  String get subscriptionChangePlanHint;
+
+  /// No description provided for @teamToProMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to my own Pro, monthly'**
+  String get teamToProMonthly;
+
+  /// No description provided for @teamToProYearly.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to my own Pro, yearly'**
+  String get teamToProYearly;
+
+  /// No description provided for @teamToProTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch team to Pro?'**
+  String get teamToProTitle;
+
+  /// No description provided for @teamToProMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The team subscription becomes your own Pro subscription. The team loses its paid plan: after the grace period team projects become read-only.'**
+  String get teamToProMessage;
+
+  /// No description provided for @subscriptionPlanChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan changed'**
+  String get subscriptionPlanChanged;
+
+  /// No description provided for @subscriptionSamePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'This is already your plan'**
+  String get subscriptionSamePlan;
+
+  /// No description provided for @subscriptionAlreadyPro.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have your own Pro subscription'**
+  String get subscriptionAlreadyPro;
+
+  /// No description provided for @subscriptionNoActive.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no active subscription to change'**
+  String get subscriptionNoActive;
+
+  /// No description provided for @accountDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get accountDelete;
+
+  /// No description provided for @accountDeleteButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete permanently'**
+  String get accountDeleteButton;
+
+  /// No description provided for @accountDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account, your own projects with their tasks and notes, and your uploaded files are deleted permanently. You leave shared projects. Team projects stay with the team. This can\'t be undone.'**
+  String get accountDeleteConfirm;
+
+  /// No description provided for @accountDeleteCancelFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'You have an active subscription. Cancel it first under Settings → Subscription → Manage subscription, then delete your account.'**
+  String get accountDeleteCancelFirst;
+
+  /// No description provided for @accountDeleteCancelTeamFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'You own a team with an active subscription. Cancel the team subscription first (Settings → Team), then delete your account.'**
+  String get accountDeleteCancelTeamFirst;
+
+  /// No description provided for @teamPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get teamPick;
+
+  /// No description provided for @subscriptionMyTeams.
+  ///
+  /// In en, this message translates to:
+  /// **'My teams'**
+  String get subscriptionMyTeams;
+
+  /// No description provided for @subscriptionTeamsSeparate.
+  ///
+  /// In en, this message translates to:
+  /// **'Team projects use the team\'s plan. Your own plan applies to your personal projects, and the two are billed and cancelled separately.'**
+  String get subscriptionTeamsSeparate;
+
+  /// No description provided for @navScopeTeams.
+  ///
+  /// In en, this message translates to:
+  /// **'Teams'**
+  String get navScopeTeams;
+
+  /// No description provided for @tierBadgeFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get tierBadgeFree;
+
+  /// No description provided for @tierBadgePro.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro'**
+  String get tierBadgePro;
+
+  /// No description provided for @teamErrorPaddle.
+  ///
+  /// In en, this message translates to:
+  /// **'The payment provider (Paddle) rejected the change. Error code: {code}'**
+  String teamErrorPaddle(String code);
+
+  /// No description provided for @teamSeatsIncreaseWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'This changes your subscription automatically: Paddle charges the prorated price of the +{added} seats to your saved payment method right away, and bills {total} seats from the next renewal.'**
+  String teamSeatsIncreaseWarning(int added, int total);
+
+  /// No description provided for @teamSeatsContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get teamSeatsContinue;
+
+  /// No description provided for @teamSeatsConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change your subscription?'**
+  String get teamSeatsConfirmTitle;
+
+  /// No description provided for @teamSeatsConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid seats go from {from} to {to}. Your subscription changes right away and Paddle charges the difference now. Do you want to continue?'**
+  String teamSeatsConfirmMessage(int from, int to);
+
+  /// No description provided for @teamSeatsConfirmAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, change and pay'**
+  String get teamSeatsConfirmAction;
 }
 
 class _AppLocalizationsDelegate

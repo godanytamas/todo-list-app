@@ -376,7 +376,8 @@ class _InviteFormState extends ConsumerState<_InviteForm> {
       return;
     }
     // Free csomagban nem lehet vendéget hívni (a szerver is ellenőrzi).
-    if (ref.read(myLimitsProvider).maxGuests == 0) {
+    // Csapatprojektnél a csapat csomagja, személyesnél a saját számít.
+    if (ref.read(projectOwnerLimitsProvider(widget.projectId)).maxGuests == 0) {
       await showProRequired(context, l10n.proGuests);
       return;
     }

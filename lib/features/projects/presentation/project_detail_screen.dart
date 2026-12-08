@@ -1,5 +1,6 @@
 import '../../subscription/domain/tier.dart';
 import '../../subscription/presentation/pro_gate.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -208,17 +209,21 @@ class ProjectDetailScreen extends ConsumerWidget {
             ),
       body: Column(
         children: [
-          if (project.readOnly && !project.archived)
+          if (project.readOnlyForMe && !project.archived)
             MaterialBanner(
               key: const Key('projectReadOnlyBanner'),
               leading: const Icon(Icons.lock_outline),
               content: Text(
-                owner
+                project.isTeamProject && project.readOnly
+                    ? l10n.projectReadOnlyTeam
+                    : !project.readOnly
+                    ? l10n.projectReadOnlyGuest
+                    : owner
                     ? l10n.projectReadOnlyOwner
                     : l10n.projectReadOnlyMember,
               ),
               actions: [
-                if (owner)
+                if (owner && project.readOnly && !project.isTeamProject)
                   TextButton(
                     onPressed: () => showProRequired(
                       context,

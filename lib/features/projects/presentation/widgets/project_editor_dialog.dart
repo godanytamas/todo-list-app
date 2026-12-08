@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/widgets/dialogs.dart';
 import '../../../subscription/application/subscription_providers.dart';
+import '../../../subscription/domain/tier.dart';
 import '../../../subscription/presentation/pro_gate.dart';
 import '../../../team/application/team_providers.dart';
 import '../../application/projects_providers.dart';
@@ -34,22 +35,40 @@ Future<ProjectDraft?> showProjectEditor(
 /// Free csomagban legfeljebb a csomag korlátjának megfelelő saját projekt
 /// lehet; e fölött „Pro funkció” üzenet jelenik meg.
 Future<String?> createProjectFlow(BuildContext context, WidgetRef ref) async {
-  final max = ref.read(myLimitsProvider).maxOwnedProjects;
-  if (max != null && ref.read(ownedProjectCountProvider) >= max) {
-    await showProRequired(context, context.l10n.proProjectLimit(max));
+  final l10n = context.l10n;
+  // Csapat nézetben csapatprojekt (ha a csapat előfizetése érvényes),
+  // személyes nézetben személyes projekt a saját csomag korlátjával.
+  final team = ref.read(scopedTeamProvider);
+  if (team != null && team.effective != Tier.team) {
+    await showMessageDialog(
+      context,
+      title: team.name,
+      message: l10n.teamProjectsInactive,
+    );
     return null;
   }
-  // Csapattagként csapatprojektet is létrehozhat (alapból az lesz).
-  final team = ref.read(myTeamProvider).value;
+  Future<bool> personalAllowed() async {
+    final max = ref.read(ownLimitsProvider).maxOwnedProjects;
+    if (max != null && ref.read(ownedProjectCountProvider) >= max) {
+      await showProRequired(context, l10n.proProjectLimit(max));
+      return false;
+    }
+    return true;
+  }
+
+  if (team == null && !await personalAllowed()) return null;
+  if (!context.mounted) return null;
   final draft = await showProjectEditor(context, teamName: team?.name);
-  if (draft == null) return null;
+  if (draft == null || !context.mounted) return null;
+  final asTeam = team != null && draft.teamProject;
+  if (team != null && !asTeam && !await personalAllowed()) return null;
   return ref
       .read(projectsRepositoryProvider)
       .create(
         name: draft.name,
         colorValue: draft.colorValue,
         iconKey: draft.iconKey,
-        teamId: draft.teamProject ? team?.id : null,
+        teamId: asTeam ? team.id : null,
       );
 }
 

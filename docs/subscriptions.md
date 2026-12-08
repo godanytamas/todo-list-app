@@ -191,43 +191,65 @@ PADDLE_PRICE_TEAM_YEARLY=pri_...    # €49.99 / fő / év
 Adatmodell:
 
 - `teams/{teamId}`: `name`, `ownerId`, `members[]`, `roles{uid: owner|admin|member}`,
-  `memberInfo{uid:{name,email}}`, `seats` (= taglétszám, legalább 2),
-  `tier`/`tierUntil`, `storageBytes`, `quotaFull`, `paddle*`. A tagok
-  olvassák, csak a Cloud Functions írja.
+  `memberInfo{uid:{name,email}}`, `seats` (fizetett helyek: a tulajdonos
+  állítja, legalább 2, és legalább a tagok + függő meghívók száma),
+  `tier`/`tierUntil`, `storageBytes`, `quotaFull`, `unpaidSince`, `paddle*`.
+  A tagok olvassák, csak a Cloud Functions írja.
 - `teamInvites/{id}`: `teamId`, `teamName`, `email`, `invitedByName`,
-  `status`. A meghívott és a csapat tagjai olvassák.
-- A tagok `subscriptions/{uid}` dokumentumára a szerver tükrözi: `teamId`,
-  `teamRole`, `teamTier`, `teamTierUntil`, `teamQuotaFull`. A ténylegesen
-  érvényes csomag a saját és a csapat csomagja közül a jobb.
-- Csapatprojekt: `projects/{id}.teamId`. Létrehozáskor a csapat minden tagja
-  bekerül, új tag elfogadáskor az összes csapatprojektbe. A személyes projekt
-  (teamId nélkül) a csapat elől rejtve marad, az admin sem látja.
-- Privát jegyzet: `notes/{id}.private == true`, `access == [szerző]`. Csak a
-  szerző kapcsolhatja, csak Team csomaggal. A tagság szinkronja nem nyúl hozzá.
+  `status`. A függő meghívó helyet foglal. Regisztrálatlan e-mailnél a
+  regisztrációkor automatikusan csatlakozik (`onUserCreatedJoinTeams`).
+- Egy felhasználó több csapatnak is tagja lehet. A `subscriptions/{uid}`
+  dokumentumra a szerver tükrözi: `teams{teamId: szerepkör}` és a legjobb
+  fizetett csapat `teamTier`/`teamTierUntil` mezőjét. Ez utóbbi csak
+  fiókszintű funkciókhoz számít (kulcsszinkron, időexport).
+- **A saját csomag és a csapat külön kezelendő.** A személyes projektekre
+  mindig a saját csomag érvényes (projektkorlát, vendégek, feltöltés), a
+  csapatprojektekre a csapaté (`projects.ownerTier` = `team`, ha a csapat
+  fizet). A csapattagság nem mondja le és nem helyettesíti a saját Pro-t;
+  a Team megvásárlásakor az app figyelmeztet a dupla fizetésre.
+- Csapatprojekt: `projects/{id}.teamId`. Létrehozni csak fizetett csapatban
+  lehet. A személyes projekt (teamId nélkül) a csapat elől rejtve marad.
+- Nem fizető csapat (lemondás, lejárt kártya): a Paddle `past_due`
+  időszaka + 2 nap türelmi idő, utána a csapatprojektek `readOnly`, a tagok
+  a saját csomagjukra esnek vissza. 80 nap után értesítés, 90 nap után a
+  csapat fájljai törlődnek (`cleanupUnpaidStorage`). Ugyanez a Pro → Free
+  váltásnál a saját fájlokra.
+- Vendégkorlát: a személyes projektek vendégei a saját csomag szerint
+  (Free 0, Pro 3); a korlát fölöttiek `projects.readOnlyMembers` listába
+  kerülnek (nekik csak olvasható), semmi nem törlődik.
+- Privát jegyzet: `notes/{id}.private == true`, `access == [szerző]`. Csak
+  fizetett csapatprojektben.
 
-Szerepkörök: a tulajdonos mindent tehet (szerepkör, előfizetés, törlés); az
-admin meghív, tagot távolít el (adminot nem), átnevez; a tag kiléphet.
-Eltávolításkor (vagy kilépéskor) a távozó csapatprojektjeit és az azokban
-lévő privát jegyzeteit az átvevő kapja (alapból a műveletet végző admin,
-kilépéskor a tulajdonos).
+Szerepkörök: a tulajdonos mindent tehet (szerepkör, helyek, előfizetés,
+átadás, megszüntetés); az admin meghív, tagot távolít el (adminot nem),
+átnevez; a tag kiléphet. A tulajdonos csak a tulajdonjog átadása után léphet
+ki (`owner-must-transfer`), vagy megszüntetheti a csapatot. Eltávolításkor
+(kilépéskor) a távozó csapatprojektjeit és privát jegyzeteit az átvevő kapja;
+a csapatprojektek a csapatnál maradnak, a személyesek a felhasználónál.
 
-Függvények: `createTeam`, `inviteToTeam`, `revokeTeamInvite`,
-`respondToTeamInvite`, `removeTeamMember`, `setTeamRole`, `renameTeam`,
-`deleteTeam`, `onTeamWritten` (tükrözés, Paddle helyszám), `cleanupActivity`
-(naponta 03:30, a projekt tulajdonosának csomagja szerinti megőrzés).
+Függvények: `createTeam`, `inviteToTeam` (helykorlát: `seats-full`),
+`revokeTeamInvite`, `respondToTeamInvite`, `onUserCreatedJoinTeams`,
+`removeTeamMember`, `transferTeamOwnership`, `setTeamRole`, `setTeamSeats`,
+`renameTeam`, `deleteTeam`, `onTeamWritten`, `changePlan` (havi ↔ éves,
+Team → saját Pro, arányos jóváírással), `deleteAccount` (élő előfizetésnél
+`cancel-subscription-first`), `cleanupUnpaidStorage` (naponta 04:00),
+`cleanupActivity` (naponta 03:30).
 
-Paddle: a Team havi és éves ár helyenkénti ár. A fizetést csak a csapat
-tulajdonosa indíthatja (Beállítások → Csapat), a mennyiség a taglétszám
-(legalább 2). Tag felvételekor vagy eltávolításakor a szerver azonnal,
-arányos számlázással (`prorated_immediately`) módosítja a mennyiséget.
+Paddle: a Team ár helyenkénti. A fizetést a tulajdonos indítja, a mennyiség
+a beállított helyszám. Helyszám-változáskor a szerver azonnal, arányosan
+(`prorated_immediately`) módosítja a mennyiséget. Próba: csak az kaphat, aki
+még sosem volt Pro (`proEver`) és nem használta el a próbát.
 
-Kézi kezelés a végponton (`email` bármely csapattagé):
+Kézi kezelés a végponton (`teamId`, vagy a tulajdonos e-mailje):
 
 ```sh
 curl -X POST "$URL" -H "x-admin-key: $KEY" -H 'Content-Type: application/json' \
-  -d '{"action":"activate","team":true,"email":"tulajdonos@pelda.hu","days":30}'
+  -d '{"action":"activate","team":true,"teamId":"<id>","email":"tulajdonos@pelda.hu","days":30}'
 # extend / cancel / status ugyanígy, "team": true mellett
 ```
+
+Tesztelési táblázat: az összes eset a „Alpha Plus – előfizetési esetek”
+táblázatban (artifact).
 
 ## Platformok
 

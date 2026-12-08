@@ -39,16 +39,19 @@ void main() {
     expect(sub.storageBytes, 1024);
   });
 
-  test('a csapat csomagja felülírja a gyengébb sajátot', () {
+  test('a csapat csomagja csak fiókszinten számít, a saját külön marad', () {
     final sub = SubscriptionRepository.fromMap({
       'tier': 'pro',
-      'teamId': 't1',
-      'teamRole': 'member',
+      'teams': {'t1': 'member', 't2': 'owner'},
       'teamTier': 'team',
     });
     expect(sub.effective, Tier.team);
     expect(sub.viaTeam, isTrue);
     expect(sub.limits.privateNotes, isTrue);
+    // A személyes projektekre a saját Pro érvényes.
+    expect(sub.ownEffective, Tier.pro);
+    expect(sub.ownLimits.privateNotes, isFalse);
+    expect(sub.teams, {'t1': 'member', 't2': 'owner'});
     final expired = SubscriptionRepository.fromMap({
       'tier': 'pro',
       'teamTier': 'team',
@@ -56,6 +59,32 @@ void main() {
     });
     expect(expired.effective, Tier.pro);
     expect(expired.viaTeam, isFalse);
+  });
+
+  test('próba: csak aki még sosem volt Pro', () {
+    expect(
+      SubscriptionRepository.fromMap({'tier': 'free'}).canStartTrial,
+      isTrue,
+    );
+    expect(
+      SubscriptionRepository.fromMap({'tier': 'free', 'proEver': true})
+          .canStartTrial,
+      isFalse,
+    );
+    expect(
+      SubscriptionRepository.fromMap({'tier': 'free', 'trialUsed': true})
+          .canStartTrial,
+      isFalse,
+    );
+    // Csapattagként (saját Pro nélkül) kaphat próbát.
+    expect(
+      SubscriptionRepository.fromMap({
+        'tier': 'free',
+        'teams': {'t1': 'member'},
+        'teamTier': 'team',
+      }).canStartTrial,
+      isTrue,
+    );
   });
 
   test('a tevékenységnapló megőrzése csomagonként', () {

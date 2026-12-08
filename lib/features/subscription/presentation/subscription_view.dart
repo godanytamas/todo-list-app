@@ -7,7 +7,10 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../settings/presentation/settings_heading.dart';
 import '../../tasks/domain/task_attachment.dart' show formatFileSize;
+import '../../team/application/team_providers.dart';
+import '../../team/presentation/team_view.dart' show subscriptionErrorText;
 import '../application/subscription_providers.dart';
+import '../data/subscription_repository.dart' show SubscriptionException;
 import '../domain/subscription.dart';
 import '../domain/tier.dart';
 import '../../../core/widgets/rich_text_editor.dart' show openExternalLink;
@@ -55,6 +58,54 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
     }
   }
 
+  /// Havi ↔ éves váltás arányos jóváírással.
+  Future<void> _changePlan() async {
+    final l10n = context.l10n;
+    final plan = await showAdaptiveSheet<String>(
+      context,
+      builder: (context) => SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ListTile(
+              title: Text(
+                l10n.subscriptionChangePlan,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              subtitle: Text(l10n.subscriptionChangePlanHint),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              key: const Key('planPick-pro.monthly'),
+              title: Text(l10n.subscriptionBuyMonthly),
+              onTap: () => Navigator.pop(context, 'pro.monthly'),
+            ),
+            ListTile(
+              key: const Key('planPick-pro.yearly'),
+              title: Text(l10n.subscriptionBuyYearly),
+              onTap: () => Navigator.pop(context, 'pro.yearly'),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (plan == null || !mounted) return;
+    setState(() => _paddleBusy = 'plan');
+    try {
+      await ref.read(subscriptionRepositoryProvider).changePlan(plan);
+      if (mounted) showSnack(context, l10n.subscriptionPlanChanged);
+    } on SubscriptionException catch (e) {
+      if (mounted) showSnack(context, subscriptionErrorText(l10n, e.error));
+    } catch (_) {
+      if (mounted) showSnack(context, l10n.subscriptionPaymentFailed);
+    } finally {
+      if (mounted) setState(() => _paddleBusy = null);
+    }
+  }
+
   Future<void> _startTrial() async {
     final l10n = context.l10n;
     setState(() => _starting = true);
@@ -84,8 +135,11 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
     final scheme = theme.colorScheme;
     final async = ref.watch(subscriptionProvider);
     final sub = async.value ?? Subscription.none;
-    final tier = sub.effective;
+    // A személyes projektekre a saját csomag érvényes; a csapatoké külön
+    // látszik (a kettő egymástól függetlenül fizethető és mondható le).
+    final tier = sub.ownEffective;
     final limits = tier.limits;
+    final teams = ref.watch(myTeamsProvider).value ?? const [];
     final owned = ref.watch(ownedProjectCountProvider);
     final date = DateFormat.yMMMMd(l10n.localeName);
     final decimal = l10n.localeName.startsWith('hu') ? ',' : '.';
@@ -97,7 +151,6 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
     final periodEnd = sub.currentPeriodEnd;
     final String validity = switch (tier) {
       Tier.free => l10n.subscriptionFreeForever,
-      _ when sub.viaTeam => l10n.subscriptionViaTeamShort,
       _ when sub.paddleActive && periodEnd != null && sub.cancelAtPeriodEnd =>
         l10n.subscriptionCancelledUntil(date.format(periodEnd)),
       _ when sub.paddleActive && periodEnd != null => l10n.subscriptionRenews(
@@ -214,10 +267,7 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
                               : '$owned / $maxProjects',
                           maxProjects == null ? null : owned / maxProjects,
                         ),
-                        // Csapaton keresztül a közös tárhely a Csapat oldalon látszik.
-                        if (sub.viaTeam)
-                          const SizedBox.shrink()
-                        else if (limits.uploads)
+                        if (limits.uploads)
                           usage(
                             l10n.subscriptionStorage,
                             '${formatFileSize(sub.storageBytes, decimal: decimal)}'
@@ -244,7 +294,7 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
                 ),
                 if (tier == Tier.free) ...[
                   const SizedBox(height: 12),
-                  if (!sub.trialUsed)
+                  if (sub.canStartTrial)
                     FilledButton.icon(
                       key: const Key('subscriptionStartTrial'),
                       onPressed: _starting ? null : _startTrial,
@@ -265,10 +315,10 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
                 ],
                 // Fizetés és kezelés csak weben/Windowson (áruházas
                 // platformon nincs ár és link).
-                if (subscriptionPurchaseAvailable && !sub.viaTeam) ...[
+                if (subscriptionPurchaseAvailable) ...[
                   const SizedBox(height: 12),
                   if (sub.paddleActive ||
-                      (sub.hasPaddleCustomer && tier.isPaid))
+                      (sub.hasPaddleCustomer && tier.isPaid)) ...[
                     OutlinedButton.icon(
                       key: const Key('subscriptionManage'),
                       onPressed: _paddleBusy != null
@@ -276,8 +326,17 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
                           : () => _openPaddle('portal'),
                       icon: _busyIcon('portal', Icons.open_in_new),
                       label: Text(l10n.subscriptionManage),
-                    )
-                  else ...[
+                    ),
+                    if (sub.paddleActive) ...[
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        key: const Key('subscriptionChangePlan'),
+                        onPressed: _paddleBusy != null ? null : _changePlan,
+                        icon: _busyIcon('plan', Icons.swap_vert),
+                        label: Text(l10n.subscriptionChangePlan),
+                      ),
+                    ],
+                  ] else ...[
                     FilledButton.icon(
                       key: const Key('subscriptionBuyYearly'),
                       onPressed: _paddleBusy != null
@@ -307,6 +366,37 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
                     ],
                   ],
                 ],
+                // A csapataim csomagja: a csapatprojektekre ez érvényes, a
+                // saját előfizetéstől függetlenül.
+                if (teams.isNotEmpty) ...[
+                  SettingsHeading(l10n.subscriptionMyTeams),
+                  Card(
+                    child: Column(
+                      children: [
+                        for (final t in teams)
+                          ListTile(
+                            key: Key('subscriptionTeam-${t.id}'),
+                            leading: Icon(
+                              t.effective == Tier.team
+                                  ? Icons.groups
+                                  : Icons.groups_outlined,
+                              color: scheme.primary,
+                            ),
+                            title: Text(t.name),
+                            subtitle: Text(
+                              t.effective == Tier.team
+                                  ? (t.tierUntil == null
+                                        ? l10n.tierTeam
+                                        : '${l10n.tierTeam} · ${l10n.subscriptionValidUntil(date.format(t.tierUntil!))}')
+                                  : l10n.teamNotActive,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(l10n.subscriptionTeamsSeparate, style: muted),
+                ],
                 SettingsHeading(l10n.subscriptionProIncludes),
                 Card(
                   child: Column(
@@ -324,7 +414,7 @@ class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
                         dense: true,
                         leading: Icon(teamFeature.$1, color: scheme.primary),
                         title: Text(teamFeature.$2),
-                        trailing: tier == Tier.team
+                        trailing: sub.effective == Tier.team
                             ? Icon(Icons.check, color: scheme.primary)
                             : null,
                       ),

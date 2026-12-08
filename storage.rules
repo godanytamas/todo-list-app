@@ -24,27 +24,29 @@ service firebase.storage {
         && (s.get('tierUntil', null) == null || s.tierUntil > request.time);
     }
 
-    // Csapat csomag (a tag előfizetésére tükrözve): a csapat közös kvótája,
-    // amelynek telítettségét a szerver jelzi (teamQuotaFull).
-    function teamPaid(s) {
-      return s.get('teamTier', 'free') == 'team'
-        && (s.get('teamTierUntil', null) == null || s.teamTierUntil > request.time);
-    }
-
-    function paid(s) {
-      return ownPaid(s) || teamPaid(s);
-    }
-
+    // Személyes számlázás: a projekt tulajdonosának SAJÁT csomagja számít
+    // (a csapattagság nem ad tárhelyet a személyes projektekhez).
     function fitsQuota(s, size) {
-      return (teamPaid(s)
-          && s.get('teamQuotaFull', false) != true
-          && size <= 50 * 1024 * 1024)
-        || (ownPaid(s) && s.tier == 'pro'
+      return (ownPaid(s) && s.tier == 'pro'
           && size <= 25 * 1024 * 1024
           && s.get('storageBytes', 0) + size <= 5 * 1024 * 1024 * 1024)
         || (ownPaid(s) && s.tier == 'team'
           && size <= 50 * 1024 * 1024
           && s.get('storageBytes', 0) + size <= 20 * 1024 * 1024 * 1024);
+    }
+
+    function teamOf(teamId) {
+      return firestore.get(/databases/(default)/documents/teams/$(teamId)).data;
+    }
+
+    // Csapatprojekt: billTo = "team:<id>", a csapat közös kvótájába számít
+    // (telítettségét a szerver jelzi: quotaFull). A feltöltő a csapat tagja.
+    function teamUploadOk(t, size) {
+      return request.auth.uid in t.members
+        && t.get('tier', 'free') == 'team'
+        && (t.get('tierUntil', null) == null || t.tierUntil > request.time)
+        && t.get('quotaFull', false) != true
+        && size <= 50 * 1024 * 1024;
     }
 
     match /users/{uid}/{allPaths=**} {
@@ -57,10 +59,13 @@ service firebase.storage {
       allow create: if request.auth != null
         && request.auth.uid == uid
         && request.resource.metadata.billTo is string
-        && (request.resource.metadata.billTo == uid
-          || request.resource.metadata.billTo in taskAccess(taskId))
-        && paid(subOf(request.resource.metadata.billTo))
-        && fitsQuota(subOf(request.resource.metadata.billTo), request.resource.size);
+        && request.auth.uid in taskAccess(taskId)
+        && (request.resource.metadata.billTo.matches('team:.+')
+          ? teamUploadOk(teamOf(request.resource.metadata.billTo.split(':')[1]),
+              request.resource.size)
+          : ((request.resource.metadata.billTo == uid
+              || request.resource.metadata.billTo in taskAccess(taskId))
+            && fitsQuota(subOf(request.resource.metadata.billTo), request.resource.size)));
     }
   }
 }

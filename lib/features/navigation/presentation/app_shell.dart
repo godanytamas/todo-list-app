@@ -77,7 +77,7 @@ class _KeepSubscription extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.listen(subscriptionProvider, (_, _) {});
     // A csapatom is legyen betöltve (pl. az új projekt csapat kapcsolójához).
-    ref.listen(myTeamProvider, (_, _) {});
+    ref.listen(myTeamsProvider, (_, _) {});
     return child;
   }
 }

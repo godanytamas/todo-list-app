@@ -11,6 +11,9 @@ import '../../../core/widgets/rich_text_editor.dart' show openExternalLink;
 import '../../settings/presentation/settings_heading.dart';
 import '../../sharing/presentation/member_label.dart' show MemberAvatar;
 import '../../subscription/application/subscription_providers.dart';
+import '../../subscription/data/subscription_repository.dart'
+    show SubscriptionException, SubscriptionError;
+import '../../subscription/domain/subscription.dart';
 import '../../subscription/domain/tier.dart';
 import '../../subscription/presentation/pro_gate.dart';
 import '../../tasks/domain/task_attachment.dart' show formatFileSize;
@@ -41,7 +44,7 @@ class _TeamViewState extends ConsumerState<TeamView> {
       await action();
       if (mounted && done != null) showSnack(context, done);
     } on TeamException catch (e) {
-      if (mounted) showSnack(context, teamErrorText(l10n, e.error));
+      if (mounted) showSnack(context, teamErrorText(l10n, e.error, e.detail));
     } catch (_) {
       if (mounted) showSnack(context, l10n.shareErrorGeneric);
     } finally {
@@ -58,7 +61,12 @@ class _TeamViewState extends ConsumerState<TeamView> {
       confirmLabel: l10n.teamCreate,
     );
     if (name == null || !mounted) return;
-    await _run('create', () => ref.read(teamRepositoryProvider).create(name));
+    await _run('create', () async {
+      final id = await ref.read(teamRepositoryProvider).create(name);
+      if (id.isNotEmpty) {
+        ref.read(teamViewSelectionProvider.notifier).select(id);
+      }
+    });
   }
 
   Future<void> _rename(Team team) async {
@@ -70,11 +78,19 @@ class _TeamViewState extends ConsumerState<TeamView> {
       hint: l10n.teamName,
     );
     if (name == null || name == team.name || !mounted) return;
-    await _run('rename', () => ref.read(teamRepositoryProvider).rename(name));
+    await _run(
+      'rename',
+      () => ref.read(teamRepositoryProvider).rename(team.id, name),
+    );
   }
 
-  Future<void> _invite() async {
+  Future<void> _invite(Team team, int pendingCount) async {
     final l10n = context.l10n;
+    // Csak annyi tag és függő meghívó lehet, ahány hely ki van fizetve.
+    if (team.members.length + pendingCount >= team.seats) {
+      await _seatsFull(team);
+      return;
+    }
     final email = await showTextInputDialog(
       context,
       title: l10n.teamInvite,
@@ -84,12 +100,20 @@ class _TeamViewState extends ConsumerState<TeamView> {
     if (email == null || !mounted) return;
     setState(() => _busy = 'invite');
     try {
-      final mailed = await ref.read(teamRepositoryProvider).invite(email);
+      final mailed = await ref
+          .read(teamRepositoryProvider)
+          .invite(team.id, email);
       if (mounted) {
         showSnack(context, mailed ? l10n.teamInviteSent : l10n.teamInviteSaved);
       }
     } on TeamException catch (e) {
-      if (mounted) showSnack(context, teamErrorText(l10n, e.error));
+      if (!mounted) return;
+      if (e.error == TeamError.seatsFull) {
+        setState(() => _busy = null);
+        await _seatsFull(team);
+        return;
+      }
+      showSnack(context, teamErrorText(l10n, e.error, e.detail));
     } catch (_) {
       if (mounted) showSnack(context, l10n.shareErrorGeneric);
     } finally {
@@ -97,11 +121,71 @@ class _TeamViewState extends ConsumerState<TeamView> {
     }
   }
 
+  /// Elfogytak a fizetett helyek: a tulajdonos növelheti a számukat.
+  Future<void> _seatsFull(Team team) async {
+    final l10n = context.l10n;
+    final owner = team.roleOf(ref.read(currentUidProvider)) == TeamRole.owner;
+    if (!owner) {
+      await showMessageDialog(
+        context,
+        title: l10n.teamSeatsFullTitle,
+        message: l10n.teamSeatsFullAskOwner,
+      );
+      return;
+    }
+    final ok = await showConfirmDialog(
+      context,
+      title: l10n.teamSeatsFullTitle,
+      message: l10n.teamSeatsFullMessage,
+      confirmLabel: l10n.teamSeatsChange,
+      destructive: false,
+    );
+    if (ok && mounted) await _editSeats(team);
+  }
+
+  /// A fizetett helyek számának módosítása (csak a tulajdonos).
+  Future<void> _editSeats(Team team) async {
+    final pending = ref.read(teamInvitesProvider).value ?? const [];
+    final minSeats = [
+      teamMinSeats,
+      team.members.length + pending.length,
+    ].reduce((a, b) => a > b ? a : b);
+    final seats = await showAdaptiveForm<int>(
+      context,
+      builder: (_) => _SeatsForm(
+        initial: team.seats < minSeats ? minSeats : team.seats,
+        current: team.seats,
+        min: minSeats,
+        paid: team.paddleActive,
+      ),
+    );
+    if (seats == null || seats == team.seats || !mounted) return;
+    // Élő előfizetés mellett a növelés azonnal számlázott módosítás: ezt
+    // külön is meg kell erősíteni (második lépés).
+    if (team.paddleActive && seats > team.seats) {
+      final l10n = context.l10n;
+      final ok = await showConfirmDialog(
+        context,
+        title: l10n.teamSeatsConfirmTitle,
+        message: l10n.teamSeatsConfirmMessage(team.seats, seats),
+        confirmLabel: l10n.teamSeatsConfirmAction,
+        destructive: false,
+      );
+      if (!ok || !mounted) return;
+    }
+    await _run(
+      'seats',
+      () => ref.read(teamRepositoryProvider).setSeats(team.id, seats),
+      done: context.l10n.teamSeatsSaved(seats),
+    );
+  }
+
   /// Egy tag műveletei alsó lapon / párbeszédablakban.
   Future<void> _memberActions(Team team, TeamMember m, TeamRole myRole) async {
     final l10n = context.l10n;
     final me = ref.read(currentUidProvider);
     final canRole = myRole == TeamRole.owner && m.role != TeamRole.owner;
+    final canTransfer = myRole == TeamRole.owner && m.role != TeamRole.owner;
     final canRemove =
         m.uid != me &&
         m.role != TeamRole.owner &&
@@ -135,6 +219,13 @@ class _TeamViewState extends ConsumerState<TeamView> {
                 title: Text(l10n.teamMakeMember),
                 onTap: () => Navigator.pop(context, 'member'),
               ),
+            if (canTransfer)
+              ListTile(
+                key: const Key('teamTransferOwner'),
+                leading: const Icon(Icons.swap_horiz),
+                title: Text(l10n.teamTransferOwner),
+                onTap: () => Navigator.pop(context, 'transfer'),
+              ),
             if (canRemove)
               ListTile(
                 key: const Key('teamRemoveMember'),
@@ -154,9 +245,22 @@ class _TeamViewState extends ConsumerState<TeamView> {
     final repo = ref.read(teamRepositoryProvider);
     switch (action) {
       case 'admin':
-        await _run('role', () => repo.setRole(m.uid, TeamRole.admin));
+        await _run('role', () => repo.setRole(team.id, m.uid, TeamRole.admin));
       case 'member':
-        await _run('role', () => repo.setRole(m.uid, TeamRole.member));
+        await _run('role', () => repo.setRole(team.id, m.uid, TeamRole.member));
+      case 'transfer':
+        final ok = await showConfirmDialog(
+          context,
+          title: l10n.teamTransferOwner,
+          message: l10n.teamTransferMessage(m.label),
+          confirmLabel: l10n.teamTransferConfirm,
+        );
+        if (!ok || !mounted) return;
+        await _run(
+          'transfer',
+          () => repo.transferOwnership(team.id, m.uid),
+          done: l10n.teamTransferred(m.label),
+        );
       case 'remove':
         final heirs = team.members
             .where((x) => x.uid != m.uid && x.role.canManage)
@@ -172,14 +276,23 @@ class _TeamViewState extends ConsumerState<TeamView> {
         if (heir == null || !mounted) return;
         await _run(
           'remove',
-          () => repo.removeMember(m.uid, takeoverBy: heir),
+          () => repo.removeMember(team.id, m.uid, takeoverBy: heir),
           done: l10n.teamRemoved,
         );
     }
   }
 
-  Future<void> _leave() async {
+  Future<void> _leave(Team team) async {
     final l10n = context.l10n;
+    // Az utolsó tulajdonos előbb átadja a csapatot, vagy megszünteti.
+    if (team.roleOf(ref.read(currentUidProvider)) == TeamRole.owner) {
+      await showMessageDialog(
+        context,
+        title: l10n.teamLeave,
+        message: l10n.teamOwnerMustTransfer,
+      );
+      return;
+    }
     final ok = await showConfirmDialog(
       context,
       title: l10n.teamLeave,
@@ -187,10 +300,13 @@ class _TeamViewState extends ConsumerState<TeamView> {
       confirmLabel: l10n.teamLeave,
     );
     if (!ok || !mounted) return;
-    await _run('leave', () => ref.read(teamRepositoryProvider).leave());
+    await _run('leave', () async {
+      await ref.read(teamRepositoryProvider).leave(team.id);
+      ref.read(teamViewSelectionProvider.notifier).select(null);
+    });
   }
 
-  Future<void> _delete() async {
+  Future<void> _delete(Team team) async {
     final l10n = context.l10n;
     final ok = await showConfirmDialog(
       context,
@@ -199,19 +315,95 @@ class _TeamViewState extends ConsumerState<TeamView> {
       confirmLabel: l10n.teamDelete,
     );
     if (!ok || !mounted) return;
-    await _run('delete', () => ref.read(teamRepositoryProvider).delete());
+    await _run('delete', () async {
+      await ref.read(teamRepositoryProvider).delete(team.id);
+      ref.read(teamViewSelectionProvider.notifier).select(null);
+    });
   }
 
   /// Csapat előfizetés vagy ügyfélportál (csak a tulajdonos).
-  Future<void> _paddle(String what) async {
+  Future<void> _paddle(Team team, String what) async {
     final l10n = context.l10n;
     final repo = ref.read(subscriptionRepositoryProvider);
+    // A saját Pro a Team mellett is megmarad (külön kezelendő): figyelmeztetés
+    // a dupla fizetésre.
+    final sub = ref.read(subscriptionProvider).value ?? Subscription.none;
+    if (what != 'portal' && sub.ownEffective != Tier.free && !sub.onTrial) {
+      final ok = await showConfirmDialog(
+        context,
+        title: l10n.teamDoublePayTitle,
+        message: l10n.teamDoublePayMessage,
+        confirmLabel: l10n.teamDoublePayContinue,
+        destructive: false,
+      );
+      if (!ok || !mounted) return;
+    }
     setState(() => _busy = what);
     try {
       final url = what == 'portal'
-          ? await repo.portalUrl(team: true)
-          : await repo.checkoutUrl(what);
+          ? await repo.portalUrl(teamId: team.id)
+          : await repo.checkoutUrl(what, teamId: team.id);
       await openExternalLink(url);
+    } catch (_) {
+      if (mounted) showSnack(context, l10n.subscriptionPaymentFailed);
+    } finally {
+      if (mounted) setState(() => _busy = null);
+    }
+  }
+
+  /// Csomagváltás arányos jóváírással (havi ↔ éves, vagy Team → saját Pro).
+  Future<void> _changePlan(Team team) async {
+    final l10n = context.l10n;
+    final plan = await showAdaptiveSheet<String>(
+      context,
+      builder: (context) => SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ListTile(
+              title: Text(
+                l10n.subscriptionChangePlan,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              subtitle: Text(l10n.subscriptionChangePlanHint),
+            ),
+            const Divider(height: 1),
+            for (final (key, label) in [
+              ('team.monthly', l10n.teamBuyMonthly),
+              ('team.yearly', l10n.teamBuyYearly),
+              ('pro.monthly', l10n.teamToProMonthly),
+              ('pro.yearly', l10n.teamToProYearly),
+            ])
+              ListTile(
+                key: Key('teamPlan-$key'),
+                title: Text(label),
+                onTap: () => Navigator.pop(context, key),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (plan == null || !mounted) return;
+    if (plan.startsWith('pro.')) {
+      final ok = await showConfirmDialog(
+        context,
+        title: l10n.teamToProTitle,
+        message: l10n.teamToProMessage,
+        confirmLabel: l10n.subscriptionChangePlan,
+      );
+      if (!ok || !mounted) return;
+    }
+    setState(() => _busy = 'plan');
+    try {
+      await ref
+          .read(subscriptionRepositoryProvider)
+          .changePlan(plan, teamId: team.id);
+      if (mounted) showSnack(context, l10n.subscriptionPlanChanged);
+    } on SubscriptionException catch (e) {
+      if (mounted) showSnack(context, subscriptionErrorText(l10n, e.error));
     } catch (_) {
       if (mounted) showSnack(context, l10n.subscriptionPaymentFailed);
     } finally {
@@ -235,6 +427,7 @@ class _TeamViewState extends ConsumerState<TeamView> {
     );
     final teamAsync = ref.watch(myTeamProvider);
     final team = teamAsync.value;
+    final teams = ref.watch(myTeamsProvider).value ?? const <Team>[];
     final invites = ref.watch(myTeamInvitesProvider).value ?? const [];
 
     return ListView(
@@ -247,14 +440,16 @@ class _TeamViewState extends ConsumerState<TeamView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (invites.isNotEmpty && team == null) ...[
+                if (invites.isNotEmpty) ...[
                   SettingsHeading(l10n.teamInvitesForMe),
                   for (final inv in invites) _myInviteCard(inv),
                 ],
                 if (team == null)
                   ..._noTeam(muted)
-                else
+                else ...[
+                  _teamPicker(teams, team),
                   ..._teamBody(team, muted),
+                ],
               ],
             ),
           ),
@@ -307,6 +502,47 @@ class _TeamViewState extends ConsumerState<TeamView> {
     );
   }
 
+  /// Csapatválasztó (több csapatnál) és új csapat létrehozása.
+  Widget _teamPicker(List<Team> teams, Team team) {
+    final l10n = context.l10n;
+    final picker = teams.length >= 2;
+    final row = Row(
+      spacing: 8,
+      // Ha látszik a választó, a gomb ugyanolyan magas, mint ő.
+      crossAxisAlignment: picker
+          ? CrossAxisAlignment.stretch
+          : CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: !picker
+              ? const SizedBox.shrink()
+              : AdaptiveDropdown<String>(
+                  key: ValueKey('teamPicker-${team.id}'),
+                  value: team.id,
+                  sheetTitle: l10n.teamPick,
+                  decoration: InputDecoration(labelText: l10n.teamPick),
+                  items: [
+                    for (final t in teams)
+                      DropdownMenuItem(value: t.id, child: Text(t.name)),
+                  ],
+                  onChanged: (v) =>
+                      ref.read(teamViewSelectionProvider.notifier).select(v),
+                ),
+        ),
+        TextButton.icon(
+          key: const Key('teamCreateAnother'),
+          onPressed: _busy != null ? null : _create,
+          icon: _busyIcon('create', Icons.group_add_outlined),
+          label: Text(l10n.teamCreate),
+        ),
+      ],
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: picker ? IntrinsicHeight(child: row) : row,
+    );
+  }
+
   List<Widget> _noTeam(TextStyle? muted) {
     final l10n = context.l10n;
     return [
@@ -330,9 +566,8 @@ class _TeamViewState extends ConsumerState<TeamView> {
     final date = DateFormat.yMMMMd(l10n.localeName);
     final decimal = l10n.localeName.startsWith('hu') ? ',' : '.';
     final active = team.effective == Tier.team;
-    final pending = myRole.canManage
-        ? ref.watch(teamInvitesProvider).value ?? const <TeamInvite>[]
-        : const <TeamInvite>[];
+    final pending =
+        ref.watch(teamInvitesProvider).value ?? const <TeamInvite>[];
     final periodEnd = team.currentPeriodEnd;
     final until = team.tierUntil;
     final validity = !active
@@ -389,9 +624,24 @@ class _TeamViewState extends ConsumerState<TeamView> {
               const SizedBox(height: 12),
               const Divider(height: 1),
               const SizedBox(height: 8),
-              Text(
-                l10n.teamSeats(team.members.length, team.seats),
-                key: const Key('teamSeats'),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.teamSeatsUsed(
+                        team.members.length + pending.length,
+                        team.seats,
+                      ),
+                      key: const Key('teamSeats'),
+                    ),
+                  ),
+                  if (myRole == TeamRole.owner)
+                    TextButton(
+                      key: const Key('teamSeatsChange'),
+                      onPressed: _busy != null ? null : () => _editSeats(team),
+                      child: Text(l10n.teamSeatsChange),
+                    ),
+                ],
               ),
               if (active) ...[
                 const SizedBox(height: 10),
@@ -428,7 +678,9 @@ class _TeamViewState extends ConsumerState<TeamView> {
           if (myRole.canManage)
             TextButton.icon(
               key: const Key('teamInviteButton'),
-              onPressed: _busy != null ? null : _invite,
+              onPressed: _busy != null
+                  ? null
+                  : () => _invite(team, pending.length),
               icon: _busyIcon('invite', Icons.person_add_alt_outlined),
               label: Text(l10n.teamInvite),
             ),
@@ -464,7 +716,7 @@ class _TeamViewState extends ConsumerState<TeamView> {
           ],
         ),
       ),
-      if (pending.isNotEmpty) ...[
+      if (pending.isNotEmpty && myRole.canManage) ...[
         SettingsHeading(l10n.teamPendingInvites),
         Card(
           child: Column(
@@ -493,28 +745,42 @@ class _TeamViewState extends ConsumerState<TeamView> {
       const SizedBox(height: 12),
       Text(l10n.teamPrivacyNote, style: muted),
       const SizedBox(height: 16),
-      if (myRole == TeamRole.owner)
+      if (myRole == TeamRole.owner && team.members.length < 2)
         OutlinedButton.icon(
           key: const Key('teamDelete'),
           style: OutlinedButton.styleFrom(
             foregroundColor: theme.colorScheme.error,
             minimumSize: const Size(64, AppTheme.buttonHeight),
           ),
-          onPressed: _busy != null ? null : _delete,
+          onPressed: _busy != null ? null : () => _delete(team),
           icon: const Icon(Icons.delete_outline),
           label: Text(l10n.teamDelete),
         )
-      else
+      else ...[
         OutlinedButton.icon(
           key: const Key('teamLeave'),
           style: OutlinedButton.styleFrom(
             foregroundColor: theme.colorScheme.error,
             minimumSize: const Size(64, AppTheme.buttonHeight),
           ),
-          onPressed: _busy != null ? null : _leave,
+          onPressed: _busy != null ? null : () => _leave(team),
           icon: const Icon(Icons.logout),
           label: Text(l10n.teamLeave),
         ),
+        if (myRole == TeamRole.owner) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const Key('teamDelete'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: theme.colorScheme.error,
+              minimumSize: const Size(64, AppTheme.buttonHeight),
+            ),
+            onPressed: _busy != null ? null : () => _delete(team),
+            icon: const Icon(Icons.delete_outline),
+            label: Text(l10n.teamDelete),
+          ),
+        ],
+      ],
     ];
   }
 
@@ -534,30 +800,39 @@ class _TeamViewState extends ConsumerState<TeamView> {
         const SizedBox(height: 12),
         OutlinedButton.icon(
           key: const Key('teamManage'),
-          onPressed: _busy != null ? null : () => _paddle('portal'),
+          onPressed: _busy != null ? null : () => _paddle(team, 'portal'),
           icon: _busyIcon('portal', Icons.open_in_new),
           label: Text(l10n.subscriptionManage),
         ),
-        if (!team.paddleActive) ..._buyButtons(),
+        if (team.paddleActive) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const Key('teamChangePlan'),
+            onPressed: _busy != null ? null : () => _changePlan(team),
+            icon: _busyIcon('plan', Icons.swap_vert),
+            label: Text(l10n.subscriptionChangePlan),
+          ),
+        ],
+        if (!team.paddleActive) ..._buyButtons(team),
       ];
     }
-    return _buyButtons();
+    return _buyButtons(team);
   }
 
-  List<Widget> _buyButtons() {
+  List<Widget> _buyButtons(Team team) {
     final l10n = context.l10n;
     return [
       const SizedBox(height: 12),
       FilledButton.icon(
         key: const Key('teamBuyYearly'),
-        onPressed: _busy != null ? null : () => _paddle('team.yearly'),
+        onPressed: _busy != null ? null : () => _paddle(team, 'team.yearly'),
         icon: _busyIcon('team.yearly', Icons.groups),
         label: Text(l10n.teamBuyYearly),
       ),
       const SizedBox(height: 8),
       OutlinedButton.icon(
         key: const Key('teamBuyMonthly'),
-        onPressed: _busy != null ? null : () => _paddle('team.monthly'),
+        onPressed: _busy != null ? null : () => _paddle(team, 'team.monthly'),
         icon: _busyIcon('team.monthly', Icons.calendar_month),
         label: Text(l10n.teamBuyMonthly),
       ),
@@ -571,8 +846,16 @@ String roleLabel(AppLocalizations l10n, TeamRole role) => switch (role) {
   TeamRole.member => l10n.teamRoleMember,
 };
 
-String teamErrorText(AppLocalizations l10n, TeamError e) => switch (e) {
+String teamErrorText(
+  AppLocalizations l10n,
+  TeamError e, [
+  String detail = '',
+]) => switch (e) {
+  TeamError.paddle => l10n.teamErrorPaddle(detail.isEmpty ? '-' : detail),
   TeamError.alreadyInTeam => l10n.teamErrorAlreadyInTeam,
+  TeamError.seatsFull => l10n.teamSeatsFullMessage,
+  TeamError.seatsInUse => l10n.teamSeatsInUse,
+  TeamError.ownerMustTransfer => l10n.teamOwnerMustTransfer,
   TeamError.alreadyMember => l10n.teamErrorAlreadyMember,
   TeamError.invalidEmail => l10n.valEmailInvalid,
   TeamError.wrongEmail => l10n.shareErrorWrongEmail,
@@ -642,6 +925,139 @@ class _RemoveMemberFormState extends State<_RemoveMemberForm> {
           ),
           onPressed: () => Navigator.pop(context, _heir),
           child: Text(l10n.teamRemove),
+        ),
+      ],
+    );
+  }
+}
+
+String subscriptionErrorText(AppLocalizations l10n, SubscriptionError e) =>
+    switch (e) {
+      SubscriptionError.samePlan => l10n.subscriptionSamePlan,
+      SubscriptionError.alreadySubscribed => l10n.subscriptionAlreadyPro,
+      SubscriptionError.noSubscription => l10n.subscriptionNoActive,
+      SubscriptionError.cancelFirst => l10n.accountDeleteCancelFirst,
+      SubscriptionError.cancelTeamFirst => l10n.accountDeleteCancelTeamFirst,
+      SubscriptionError.other => l10n.subscriptionPaymentFailed,
+    };
+
+/// A fizetett helyek száma: léptető, a tagok és a függő meghívók száma
+/// alá nem mehet.
+class _SeatsForm extends StatefulWidget {
+  const _SeatsForm({
+    required this.initial,
+    required this.current,
+    required this.min,
+    this.paid = false,
+  });
+
+  final int initial;
+
+  /// A jelenleg fizetett helyek száma.
+  final int current;
+  final int min;
+
+  /// Élő előfizetés: a változást a Paddle arányosan számlázza.
+  final bool paid;
+
+  @override
+  State<_SeatsForm> createState() => _SeatsFormState();
+}
+
+class _SeatsFormState extends State<_SeatsForm> {
+  late int _seats = widget.initial;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final increase = widget.paid && _seats > widget.current;
+    return AdaptiveForm(
+      title: Text(l10n.teamSeatsChange),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            spacing: 16,
+            children: [
+              IconButton.outlined(
+                key: const Key('teamSeatsMinus'),
+                onPressed: _seats > widget.min
+                    ? () => setState(() => _seats--)
+                    : null,
+                icon: const Icon(Icons.remove),
+              ),
+              Text(
+                '$_seats',
+                key: const Key('teamSeatsValue'),
+                style: theme.textTheme.headlineMedium,
+              ),
+              IconButton.outlined(
+                key: const Key('teamSeatsPlus'),
+                onPressed: _seats < 1000
+                    ? () => setState(() => _seats++)
+                    : null,
+                icon: const Icon(Icons.add),
+              ),
+            ],
+          ),
+          Text(
+            widget.paid
+                ? l10n.teamSeatsProrated
+                : l10n.teamSeatsMinHint(widget.min),
+            style: theme.textTheme.bodySmall,
+            textAlign: TextAlign.center,
+          ),
+          // Élő előfizetésnél a növelés automatikusan módosítja és
+          // azonnal számlázza az előfizetést: ezt jól láthatóan jelezzük.
+          if (increase)
+            Container(
+              key: const Key('teamSeatsBillingWarning'),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.secondaryContainer,
+                borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 10,
+                children: [
+                  Icon(
+                    Icons.receipt_long_outlined,
+                    color: theme.colorScheme.onSecondaryContainer,
+                  ),
+                  Expanded(
+                    child: Text(
+                      l10n.teamSeatsIncreaseWarning(
+                        _seats - widget.current,
+                        _seats,
+                      ),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSecondaryContainer,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          style: TextButton.styleFrom(
+            minimumSize: const Size(64, AppTheme.buttonHeight),
+          ),
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.commonCancel),
+        ),
+        FilledButton(
+          key: const Key('teamSeatsSave'),
+          onPressed: () => Navigator.pop(context, _seats),
+          // Növelésnél még egy megerősítő lépés következik.
+          child: Text(increase ? l10n.teamSeatsContinue : l10n.commonSave),
         ),
       ],
     );

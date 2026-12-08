@@ -14,7 +14,7 @@ class ProjectsRepository {
     : _uid = store.uid,
       _col = store.rootCollection<Project>(
         'projects',
-        fromFirestore: _from,
+        fromFirestore: (id, d) => _from(id, d, me: store.uid),
         toFirestore: _to,
       );
 
@@ -81,34 +81,39 @@ class ProjectsRepository {
     'updatedAt': FirestoreConverters.serverTimestamp,
   });
 
-  static Project _from(String id, Map<String, dynamic> d) => Project(
-    id: id,
-    name: d['name'] as String? ?? '',
-    colorValue:
-        (d['colorValue'] as num?)?.toInt() ?? AppColors.projectPalette.first,
-    iconKey: d['iconKey'] as String? ?? 'folder',
-    archived: d['archived'] as bool? ?? false,
-    createdAt: FirestoreConverters.toDateTime(d['createdAt']),
-    updatedAt: FirestoreConverters.toDateTime(d['updatedAt']),
-    states: ProjectStates.parse(d['states']),
-    ownerId: d['ownerId'] as String? ?? '',
-    members: FirestoreConverters.toStringList(d['members']),
-    memberInfo: {
-      for (final e
-          in (d['memberInfo'] as Map?)?.entries ??
-              const <MapEntry<Object?, Object?>>[])
-        if (e.key is String && e.value is Map)
-          e.key as String: ProjectMember(
-            uid: e.key as String,
-            name: (e.value as Map)['name'] as String? ?? '',
-            email: (e.value as Map)['email'] as String? ?? '',
-          ),
-    },
-    ownerTier: Tier.parse(d['ownerTier']),
-    ownerTierUntil: FirestoreConverters.toDateTime(d['ownerTierUntil']),
-    readOnly: d['readOnly'] as bool? ?? false,
-    teamId: d['teamId'] as String?,
-  );
+  static Project _from(String id, Map<String, dynamic> d, {String? me}) =>
+      Project(
+        id: id,
+        name: d['name'] as String? ?? '',
+        colorValue:
+            (d['colorValue'] as num?)?.toInt() ??
+            AppColors.projectPalette.first,
+        iconKey: d['iconKey'] as String? ?? 'folder',
+        archived: d['archived'] as bool? ?? false,
+        createdAt: FirestoreConverters.toDateTime(d['createdAt']),
+        updatedAt: FirestoreConverters.toDateTime(d['updatedAt']),
+        states: ProjectStates.parse(d['states']),
+        ownerId: d['ownerId'] as String? ?? '',
+        members: FirestoreConverters.toStringList(d['members']),
+        memberInfo: {
+          for (final e
+              in (d['memberInfo'] as Map?)?.entries ??
+                  const <MapEntry<Object?, Object?>>[])
+            if (e.key is String && e.value is Map)
+              e.key as String: ProjectMember(
+                uid: e.key as String,
+                name: (e.value as Map)['name'] as String? ?? '',
+                email: (e.value as Map)['email'] as String? ?? '',
+              ),
+        },
+        ownerTier: Tier.parse(d['ownerTier']),
+        ownerTierUntil: FirestoreConverters.toDateTime(d['ownerTierUntil']),
+        readOnly: d['readOnly'] as bool? ?? false,
+        guestReadOnly:
+            me != null &&
+            FirestoreConverters.toStringList(d['readOnlyMembers']).contains(me),
+        teamId: d['teamId'] as String?,
+      );
 
   static Map<String, dynamic> _to(Project p) => {
     'name': p.name,
