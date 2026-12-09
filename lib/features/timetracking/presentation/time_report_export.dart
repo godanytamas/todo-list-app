@@ -12,6 +12,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_colors.dart';
 import '../domain/time_entry.dart';
 import 'duration_format.dart';
+import '../../../core/theme/app_font_sizes.dart';
 
 /// A havi kimutatás exportja (Pro funkció): táblázat a vágólapra, CSV és
 /// PDF fájl. Mindhárom ugyanazokat a sorokat adja.
@@ -125,7 +126,7 @@ class TimeReportExport {
             '${l10n.navTimeReport} – $month',
             style: pw.TextStyle(
               font: bold,
-              fontSize: 16,
+              fontSize: AppFontSizes.pdfTitle,
               color: brand,
             ),
           ),
@@ -134,7 +135,7 @@ class TimeReportExport {
           alignment: pw.Alignment.centerRight,
           child: pw.Text(
             '${ctx.pageNumber} / ${ctx.pagesCount}',
-            style: const pw.TextStyle(fontSize: 8),
+            style: const pw.TextStyle(fontSize: AppFontSizes.pdfFooter),
           ),
         ),
         build: (_) => [
@@ -143,11 +144,11 @@ class TimeReportExport {
             data: [...rows.map(trim), trim(totalRow)],
             headerStyle: pw.TextStyle(
               font: bold,
-              fontSize: 9,
+              fontSize: AppFontSizes.pdfTable,
               color: PdfColors.white,
             ),
             headerDecoration: pw.BoxDecoration(color: brand),
-            cellStyle: const pw.TextStyle(fontSize: 9),
+            cellStyle: const pw.TextStyle(fontSize: AppFontSizes.pdfTable),
             cellAlignments: {4: pw.Alignment.centerRight},
             border: const pw.TableBorder(
               horizontalInside: pw.BorderSide(

@@ -50,6 +50,7 @@ import '../../../team/application/team_providers.dart';
 import '../../../team/domain/team.dart';
 import '../../../subscription/application/subscription_providers.dart';
 import '../../../subscription/presentation/pro_gate.dart';
+import '../../../../core/theme/app_font_sizes.dart';
 
 /// Feladat létrehozása (kis felugró: cím és típus) vagy egy meglévő
 /// feladat adatlapjának megnyitása (teljes képernyő).
@@ -918,10 +919,16 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(l10n.taskUrgent, style: theme.textTheme.bodyLarge),
+                Text(
+                  l10n.taskUrgent,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontSize: AppFontSizes.taskEditorOptionTitle,
+                  ),
+                ),
                 Text(
                   l10n.taskUrgentHint,
                   style: theme.textTheme.bodyMedium?.copyWith(
+                    fontSize: AppFontSizes.taskEditorOptionHint,
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
@@ -1398,7 +1405,9 @@ class _TaskStatusBar extends StatelessWidget {
                 Flexible(
                   child: Text(
                     closed ? l10n.taskClosed : l10n.taskDone,
-                    style: Theme.of(context).textTheme.labelLarge,
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      fontSize: AppFontSizes.taskEditorStatusLabel,
+                    ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -1465,7 +1474,11 @@ class _Section extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 20, bottom: 8),
-    child: Text(title, style: Theme.of(context).textTheme.labelLarge),
+    child: Text(
+      title,
+      style: Theme.of(context).textTheme.labelLarge
+          ?.copyWith(fontSize: AppFontSizes.taskEditorSectionTitle),
+    ),
   );
 }
 
@@ -1506,6 +1519,7 @@ class _DiscussionState extends State<_Discussion> {
           child: Text(
             label,
             style: theme.textTheme.labelLarge?.copyWith(
+              fontSize: AppFontSizes.taskEditorTabLabel,
               color: selected ? scheme.primary : scheme.onSurfaceVariant,
             ),
           ),

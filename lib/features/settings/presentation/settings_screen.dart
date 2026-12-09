@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/app_font_sizes.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
@@ -113,7 +114,7 @@ class SettingsScreen extends StatelessWidget {
                           child: ListTile(
                             // Ugyanakkora, mint a főmenü pontjai.
                             leading: Icon(s.icon, size: 22),
-                            title: Text(s.title(l10n)),
+                            title: Text(s.title(l10n), style: TextStyle(fontSize: AppFontSizes.navItem)),
                             titleTextStyle: theme.textTheme.bodyMedium,
                             minTileHeight: 44,
                             selected: s == current,

@@ -21,6 +21,7 @@ import '../../../projects/domain/project_state.dart';
 import 'task_kind.dart';
 import 'recurrence_picker.dart';
 import 'task_editor_sheet.dart';
+import '../../../../core/theme/app_font_sizes.dart';
 
 /// Egy feladat sora: pipa, cím, prioritás, határidő, címkék és a
 /// részfeladatok alapján számolt készültség.
@@ -271,6 +272,7 @@ class _TaskTileState extends ConsumerState<TaskTile> {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodyMedium?.copyWith(
+                          fontSize: AppFontSizes.taskTileTitle,
                           decoration: task.isDone
                               ? TextDecoration.lineThrough
                               : null,
@@ -284,6 +286,7 @@ class _TaskTileState extends ConsumerState<TaskTile> {
                         Text(
                           contextLabel!,
                           style: theme.textTheme.bodySmall?.copyWith(
+                            fontSize: AppFontSizes.taskTileContext,
                             color: muted,
                           ),
                         ),
@@ -426,6 +429,7 @@ class _SubtaskRow extends StatelessWidget {
           child: Text(
             title,
             style: theme.textTheme.bodyMedium?.copyWith(
+              fontSize: AppFontSizes.taskTileSubtask,
               decoration: done ? TextDecoration.lineThrough : null,
               color: done ? muted : null,
             ),
@@ -456,7 +460,8 @@ class _Meta extends StatelessWidget {
       const SizedBox(width: 4),
       Text(
         text,
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: color),
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(fontSize: AppFontSizes.taskTileMeta, color: color),
       ),
     ],
   );

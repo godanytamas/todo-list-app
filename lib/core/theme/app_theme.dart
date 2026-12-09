@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
+import 'app_font_sizes.dart';
 
 /// Lágy, kártyás Material 3 téma világos és sötét módhoz: Poppins betűk,
 /// nagy, vastag címek, erősen lekerekített kártyák és vezérlők, világos
@@ -26,9 +27,10 @@ abstract final class AppTheme {
   /// adja, ezért a kiválasztható chipek ezt használják).
   /// A feladat adatlapjának fő mezői (cím, részfeladat, ismétlődés, hely):
   /// 16 px, w500.
-  static TextStyle? taskFieldStyle(BuildContext context) =>
-      Theme.of(context).textTheme.bodyLarge
-          ?.copyWith(fontSize: 16, fontWeight: FontWeight.w500);
+  static TextStyle? taskFieldStyle(BuildContext context) => Theme.of(context)
+      .textTheme
+      .bodyLarge
+      ?.copyWith(fontSize: AppFontSizes.taskField, fontWeight: FontWeight.w500);
 
   /// Kártya (pl. feladat) hover színe: ugyanaz, mint a kitöltött mező
   /// hover állapota, így a kártya nem olvad bele a háttérbe.
@@ -117,7 +119,7 @@ abstract final class AppTheme {
     const buttonSize = Size(64, buttonHeight);
     const buttonText = TextStyle(
       fontFamily: fontFamily,
-      fontSize: 15,
+      fontSize: AppFontSizes.button,
       fontWeight: FontWeight.w600,
     );
     final cardColor = light ? Colors.white : AppColors.cardDark;
@@ -136,7 +138,7 @@ abstract final class AppTheme {
         scrolledUnderElevation: 0,
         centerTitle: false,
         titleTextStyle: textTheme.headlineSmall?.copyWith(
-          fontSize: 18,
+          fontSize: AppFontSizes.pageTitle,
           fontWeight: FontWeight.w500,
           color: scheme.onSurface,
         ),
@@ -204,7 +206,7 @@ abstract final class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          textStyle: buttonText.copyWith(fontSize: 14),
+          textStyle: buttonText.copyWith(fontSize: AppFontSizes.textButton),
           shape: RoundedRectangleBorder(borderRadius: control),
         ),
       ),
@@ -338,7 +340,7 @@ abstract final class AppTheme {
         textStyle: const TextStyle(
           fontFamily: fontFamily,
           color: Colors.white,
-          fontSize: 12,
+          fontSize: AppFontSizes.tooltip,
         ),
       ),
       drawerTheme: DrawerThemeData(

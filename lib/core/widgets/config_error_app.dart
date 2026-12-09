@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
+import '../theme/app_font_sizes.dart';
 
 /// Akkor jelenik meg, ha a Firebase inicializálása nem sikerült
 /// (pl. még nem futott le a `flutterfire configure`).
@@ -27,7 +28,10 @@ class ConfigErrorApp extends StatelessWidget {
                   const SizedBox(height: 16),
                   const Text(
                     'A Firebase nincs beállítva',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                      fontSize: AppFontSizes.errorScreenTitle,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   Text('$error', textAlign: TextAlign.center),

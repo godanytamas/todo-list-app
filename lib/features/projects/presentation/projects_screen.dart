@@ -19,6 +19,7 @@ import '../domain/project.dart';
 import 'widgets/project_editor_dialog.dart';
 import 'widgets/project_row.dart';
 import '../../goals/presentation/daily_goal_chip.dart';
+import '../../../core/theme/app_font_sizes.dart';
 
 /// Projektek: lista a fontosabb adatokkal (jegyzetek, feladatok, utolsó
 /// módosítás); az archiváltak alul, lenyitható szakaszban.
@@ -48,8 +49,10 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
     final wide = Breakpoints.isWide(context);
     final uid = ref.watch(currentUidProvider);
     final invites = ref.watch(myInvitesProvider).value ?? const [];
-    final heading = Theme.of(context).textTheme.titleLarge
-        ?.copyWith(fontSize: 18, fontWeight: FontWeight.w500);
+    final heading = Theme.of(context).textTheme.titleLarge?.copyWith(
+      fontSize: AppFontSizes.pageTitle,
+      fontWeight: FontWeight.w500,
+    );
     Widget section(String text, {Key? key}) => Padding(
       key: key,
       padding: const EdgeInsets.only(top: 16, bottom: 12, left: 4),

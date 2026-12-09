@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/settings/app_preferences.dart';
+import '../../../core/theme/app_font_sizes.dart';
 
 /// Megjelenés: téma (rendszer / világos / sötét) és nyelv (rendszer /
 /// angol / magyar).
@@ -124,7 +125,7 @@ class _LangBadge extends StatelessWidget {
       child: Text(
         code,
         style: TextStyle(
-          fontSize: 10,
+          fontSize: AppFontSizes.shortcutKey,
           fontWeight: FontWeight.w700,
           color: scheme.onSurfaceVariant,
         ),

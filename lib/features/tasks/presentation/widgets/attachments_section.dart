@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../subscription/presentation/pro_gate.dart';
 import '../../domain/task_attachment.dart';
+import '../../../../core/theme/app_font_sizes.dart';
 
 /// Feltöltésre váró fájl, akár tallózással, akár ráhúzással érkezett.
 class PendingAttachment {
@@ -187,11 +188,14 @@ class _AttachmentsSectionState extends State<AttachmentsSection> {
                   Text(
                     l10n.taskAttachDrop,
                     textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontSize: AppFontSizes.taskAttachmentText,
+                    ),
                   ),
                   Text(
                     l10n.taskAttachDropOr,
                     style: theme.textTheme.bodySmall?.copyWith(
+                      fontSize: AppFontSizes.taskAttachmentHint,
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
@@ -220,6 +224,7 @@ class _AttachmentsSectionState extends State<AttachmentsSection> {
                       : l10n.proUploadsShort,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodySmall?.copyWith(
+                    fontSize: AppFontSizes.taskAttachmentHint,
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
@@ -232,7 +237,10 @@ class _AttachmentsSectionState extends State<AttachmentsSection> {
           Text(
             error,
             key: const Key('taskAttachError'),
-            style: theme.textTheme.bodySmall?.copyWith(color: scheme.error),
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontSize: AppFontSizes.taskAttachmentHint,
+              color: scheme.error,
+            ),
           ),
         ],
       ],

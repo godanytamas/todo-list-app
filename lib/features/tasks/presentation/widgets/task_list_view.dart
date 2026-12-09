@@ -8,6 +8,7 @@ import '../../domain/todo_task.dart';
 import 'completed_section.dart';
 import 'quick_add_field.dart';
 import 'task_tile.dart';
+import '../../../../core/theme/app_font_sizes.dart';
 
 /// Feladatlista gyors hozzáadással, nyitott feladatokkal és alul a
 /// lenyitható „Lezárt feladatok” szekcióval. A projektben és a gyors
@@ -96,6 +97,7 @@ class _TaskListViewState extends ConsumerState<TaskListView> {
                   child: Text(
                     widget.emptyText,
                     style: theme.textTheme.bodyMedium?.copyWith(
+                      fontSize: AppFontSizes.taskListEmpty,
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),

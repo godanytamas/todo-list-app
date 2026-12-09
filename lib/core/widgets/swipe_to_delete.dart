@@ -7,6 +7,7 @@ import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 import 'blob_decoration.dart';
 import 'breakpoints.dart';
+import '../theme/app_font_sizes.dart';
 
 /// Egy rejtett művelet, ami balra húzáskor előjön.
 class SwipeAction {
@@ -295,7 +296,7 @@ class _ActionButton extends StatelessWidget {
                   maxLines: 1,
                   style: TextStyle(
                     color: fg,
-                    fontSize: 12,
+                    fontSize: AppFontSizes.swipeActionLabel,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

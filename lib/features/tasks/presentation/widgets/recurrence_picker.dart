@@ -6,6 +6,7 @@ import '../../../../core/widgets/adaptive_dropdown.dart';
 
 import '../../../../core/l10n/l10n.dart';
 import '../../domain/recurrence.dart';
+import '../../../../core/theme/app_font_sizes.dart';
 
 /// Ismétlődés szövegesen, pl. „2 hetente · cs” / „Every 2 weeks · Thu”.
 abstract final class RecurrenceText {
@@ -110,7 +111,9 @@ class RecurrencePicker extends StatelessWidget {
                 child: Text(
                   RecurrenceText.describe(r.copyWith(weekdays: {}), l10n),
                   textAlign: TextAlign.center,
-                  style: theme.textTheme.titleSmall,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontSize: AppFontSizes.taskRecurrenceSummary,
+                  ),
                 ),
               ),
               IconButton.outlined(
@@ -156,6 +159,7 @@ class RecurrencePicker extends StatelessWidget {
           Text(
             l10n.recurHint,
             style: theme.textTheme.bodySmall?.copyWith(
+              fontSize: AppFontSizes.taskEditorHint,
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),

@@ -26,6 +26,7 @@ import '../domain/project.dart';
 import 'widgets/project_archive.dart';
 import 'widgets/project_breadcrumb.dart';
 import 'widgets/task_board.dart';
+import '../../../core/theme/app_font_sizes.dart';
 
 /// Projektenként: csak a rám bízott feladatok látszanak (munkamenetre).
 final assignedToMeProvider = NotifierProvider<AssignedToMe, Set<String>>(
@@ -95,7 +96,7 @@ class ProjectDetailScreen extends ConsumerWidget {
             child: Text(
               text,
               style: theme.textTheme.titleLarge?.copyWith(
-                fontSize: 18,
+                fontSize: AppFontSizes.pageTitle,
                 fontWeight: FontWeight.w500,
               ),
               overflow: TextOverflow.ellipsis,

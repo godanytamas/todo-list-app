@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_theme.dart';
 
 import '../../../../core/l10n/l10n.dart';
+import '../../../../core/theme/app_font_sizes.dart';
 
 /// „Lezárt feladatok” szekció a lista alján: alapból csukva, lenyitható.
 class CompletedSection extends StatefulWidget {
@@ -50,7 +51,10 @@ class _CompletedSectionState extends State<CompletedSection> {
                 const SizedBox(width: 8),
                 Text(
                   context.l10n.listCompletedSection(widget.count),
-                  style: theme.textTheme.titleSmall?.copyWith(color: color),
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontSize: AppFontSizes.taskListCompletedHeader,
+                    color: color,
+                  ),
                 ),
               ],
             ),

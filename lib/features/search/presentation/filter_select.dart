@@ -4,6 +4,7 @@ import '../../../core/theme/app_theme.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/breakpoints.dart';
+import '../../../core/theme/app_font_sizes.dart';
 
 /// Egy választható érték a szűrőben.
 class FilterOption<T> {
@@ -109,7 +110,7 @@ class FilterSelect<T> extends StatelessWidget {
           o.trailing!,
           style: TextStyle(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
-            fontSize: 12,
+            fontSize: AppFontSizes.filterOptionCount,
           ),
         );
 

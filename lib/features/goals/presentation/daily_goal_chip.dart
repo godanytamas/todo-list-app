@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_colors.dart';
 import '../application/daily_goal_providers.dart';
+import '../../../core/theme/app_font_sizes.dart';
 
 /// Napi cél számláló (pl. 3/5) a fejlécek jobb felső sarkában.
 ///
@@ -18,7 +19,7 @@ class DailyGoalChip extends ConsumerWidget {
   static const _duration = Duration(milliseconds: 450);
   static const _textStyle = TextStyle(
     fontWeight: FontWeight.w700,
-    fontSize: 13,
+    fontSize: AppFontSizes.dailyGoalCounter,
     fontFeatures: [FontFeature.tabularFigures()],
   );
 

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_font_sizes.dart';
+
 /// Címkék „felhőként”, egységes betűmérettel (a gyakoriság nem számít).
 class TagCloud extends StatelessWidget {
   const TagCloud({
@@ -21,7 +23,7 @@ class TagCloud extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final fontSize = dense ? 12.0 : 13.0;
+    final fontSize = dense ? AppFontSizes.tagCloudDense : AppFontSizes.tagCloud;
 
     return Wrap(
       spacing: 6,

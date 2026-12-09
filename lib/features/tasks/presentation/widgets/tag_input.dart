@@ -6,6 +6,7 @@ import '../../../../core/l10n/l10n.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/breakpoints.dart';
 import '../../domain/tag.dart';
+import '../../../../core/theme/app_font_sizes.dart';
 
 /// Címkék megadása: a hozzáadott címkék egy sorban, mellettük a
 /// hozzáadás is egy címke formájú elem.
@@ -243,7 +244,8 @@ class _InlineTagFieldState extends State<_InlineTagField> {
             key: const Key('tagField'),
             controller: widget.controller,
             focusNode: widget.focusNode,
-            style: Theme.of(context).textTheme.bodyMedium,
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(fontSize: AppFontSizes.taskTagInput),
             decoration: InputDecoration(
               isDense: true,
               hintText: context.l10n.taskTagAdd,
@@ -341,7 +343,8 @@ class _TagPickerSheetState extends State<_TagPickerSheet> {
                   Expanded(
                     child: Text(
                       l10n.taskTags,
-                      style: Theme.of(context).textTheme.titleMedium,
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(fontSize: AppFontSizes.taskTagSheetTitle),
                     ),
                   ),
                   TextButton(

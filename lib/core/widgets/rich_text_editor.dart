@@ -8,6 +8,8 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../theme/app_font_sizes.dart';
+
 /// Sortörés ugyanazon a ponton belül (Shift+Enter): listában nem nyit új
 /// pontot, a szöveg a következő sorban folytatódik.
 const softBreak = ' ';
@@ -448,6 +450,7 @@ class RichTextEditor extends StatelessWidget {
   static TextStyle bodyStyle(ThemeData theme) =>
       (theme.textTheme.bodyMedium ?? const TextStyle()).copyWith(
         color: theme.colorScheme.onSurface,
+        fontSize: AppFontSizes.richTextBody,
         // Normál szövegnél vékonyabb betű, mint az app többi részén.
         fontWeight: FontWeight.w400,
         height: lineHeight,

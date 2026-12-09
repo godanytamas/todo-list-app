@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_font_sizes.dart';
 import '../../../core/theme/app_theme.dart';
 
 import '../../../core/widgets/count_badge.dart';
@@ -362,7 +363,8 @@ class _NavItem extends StatelessWidget {
     // A kiválasztott elem teli, brand színű kiemelés.
     final fg = selected ? scheme.onPrimary : scheme.onSurface;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+      // A menüpontok között nincs térköz.
+      padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Material(
         color: selected ? scheme.primary : Colors.transparent,
         borderRadius: BorderRadius.circular(AppTheme.controlRadius),
@@ -389,6 +391,7 @@ class _NavItem extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: fg,
+                            fontSize: AppFontSizes.navItem,
                             fontWeight: selected
                                 ? FontWeight.w600
                                 : FontWeight.w400,
@@ -507,7 +510,10 @@ class _ScopePicker extends StatelessWidget {
                   child: Text(
                     selected?.name ?? l10n.navScopePersonal,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: scheme.onSurface),
+                    style: TextStyle(
+                      color: scheme.onSurface,
+                      fontSize: AppFontSizes.navItem,
+                    ),
                   ),
                 ),
                 Icon(
@@ -528,6 +534,7 @@ class _ScopePicker extends StatelessWidget {
       final theme = Theme.of(context);
       final textStyle = theme.textTheme.bodyMedium?.copyWith(
         color: scheme.onSurface,
+        fontSize: AppFontSizes.navItem,
       );
       Widget option(IconData icon, String label) => Row(
         children: [

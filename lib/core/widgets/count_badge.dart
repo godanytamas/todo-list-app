@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_font_sizes.dart';
+
 /// Darabszám jelvény (szekciók fejléce, oldalmenü projektjei).
 class CountBadge extends StatelessWidget {
   const CountBadge({super.key, required this.count, this.color});
@@ -20,7 +22,11 @@ class CountBadge extends StatelessWidget {
       child: Text(
         '$count',
         textAlign: TextAlign.center,
-        style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 12),
+        style: TextStyle(
+          color: fg,
+          fontWeight: FontWeight.w700,
+          fontSize: AppFontSizes.countBadge,
+        ),
       ),
     );
   }
