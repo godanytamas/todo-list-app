@@ -969,7 +969,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get taskState => 'Állapot';
 
   @override
-  String get stateTodo => 'Teendő';
+  String get stateTodo => 'Backlog';
 
   @override
   String get stateDone => 'Kész';
@@ -2360,4 +2360,210 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get shareInviteTitle => 'Felhasználó meghívása';
+
+  @override
+  String get viewReleases => 'Release-ek';
+
+  @override
+  String get viewRoadmap => 'Roadmap';
+
+  @override
+  String get navRoadmap => 'Roadmap';
+
+  @override
+  String get proReleases =>
+      'A release-ek és a roadmap a Pro csomag része. A feladatokat release-ekbe csoportosíthatod, követheted a haladásukat, és idővonalon tervezheted őket.';
+
+  @override
+  String get syncGroupRelease => 'Release';
+
+  @override
+  String get taskRelease => 'Release';
+
+  @override
+  String get releaseUnknown => 'Ismeretlen release';
+
+  @override
+  String get releaseBacklog => 'Backlog';
+
+  @override
+  String get releaseBacklogEmpty => 'Nincs release-en kívüli nyitott feladat.';
+
+  @override
+  String get releaseStatus => 'Állapot';
+
+  @override
+  String get releaseStatusPlanned => 'Tervezett';
+
+  @override
+  String get releaseStatusInProgress => 'Folyamatban';
+
+  @override
+  String get releaseStatusReleased => 'Kiadva';
+
+  @override
+  String get releaseNoDate => 'Nincs céldátum';
+
+  @override
+  String releaseOverdue(String date) {
+    return 'Lejárt · $date';
+  }
+
+  @override
+  String get releaseNew => 'Új release';
+
+  @override
+  String get releaseNameHint => 'A release neve, pl. v1.2';
+
+  @override
+  String get releaseNameRequired => 'Adj nevet a release-nek.';
+
+  @override
+  String get releaseTargetDate => 'Céldátum';
+
+  @override
+  String get releaseStartDate => 'Kezdés';
+
+  @override
+  String get releaseDates => 'Dátumok';
+
+  @override
+  String get releaseDatesHint =>
+      'Kezdődátummal a roadmapen sávként, nélküle mérföldkőként jelenik meg.';
+
+  @override
+  String get releaseColor => 'Szín';
+
+  @override
+  String get releaseColorProject => 'A projekt színe';
+
+  @override
+  String releaseHideReleased(int count) {
+    return 'Kiadottak elrejtése ($count)';
+  }
+
+  @override
+  String get releaseEmpty =>
+      'Még nincs release. Hozz létre egyet, majd húzd bele a feladatokat.';
+
+  @override
+  String get releaseExpand => 'Feladatok mutatása';
+
+  @override
+  String get releaseCollapse => 'Feladatok elrejtése';
+
+  @override
+  String releaseProgress(int done, int total, int percent) {
+    return '$done/$total kész ($percent%)';
+  }
+
+  @override
+  String get releaseDropHere => 'Húzz ide feladatokat.';
+
+  @override
+  String get releaseNotFound =>
+      'Ez a release nem létezik, vagy már nincs hozzáférésed.';
+
+  @override
+  String get releaseSaved => 'Release mentve';
+
+  @override
+  String get releaseDeleteTitle => 'Release törlése';
+
+  @override
+  String get releaseDeleteMessage =>
+      'A release és a dokumentumai törlődnek. A feladatai megmaradnak, és visszakerülnek a Backlogba.';
+
+  @override
+  String get releaseAddTask => 'Feladat hozzáadása';
+
+  @override
+  String get releaseRemoveTask => 'Eltávolítás';
+
+  @override
+  String get releaseNotesHint => 'Leírás, release notes…';
+
+  @override
+  String get releaseDocuments => 'Dokumentumok';
+
+  @override
+  String get releaseTasks => 'Feladatok';
+
+  @override
+  String get releaseNoTasks => 'Ebben a release-ben még nincs feladat.';
+
+  @override
+  String get roadmapMonths => 'Hónapok';
+
+  @override
+  String get roadmapQuarters => 'Negyedévek';
+
+  @override
+  String roadmapQuarter(int quarter, String year) {
+    return '$year. Q$quarter';
+  }
+
+  @override
+  String get roadmapEmpty =>
+      'Még nincs release. A projektek Release-ek nézetében hozhatsz létre.';
+
+  @override
+  String get roadmapUndated => 'Céldátum nélkül';
+
+  @override
+  String get roadmapProTitle => 'Roadmap';
+
+  @override
+  String get projectSummary => 'Összefoglaló';
+
+  @override
+  String get navBackToProjects => 'Vissza a projektekhez';
+
+  @override
+  String get tasksTabOpen => 'Nyitott';
+
+  @override
+  String get tasksTabRecentlyDone => 'Nemrég lezárt';
+
+  @override
+  String get projectRecentlyDoneEmpty =>
+      'Ebben a projektben még nincs lezárt feladat.';
+
+  @override
+  String get summaryOpenTasks => 'Nyitott feladat';
+
+  @override
+  String get summaryDoneTasks => 'Lezárt feladat';
+
+  @override
+  String get summaryNotes => 'Jegyzet';
+
+  @override
+  String get summaryActiveRelease => 'Aktuális release';
+
+  @override
+  String get summaryUpNext => 'Következő feladatok';
+
+  @override
+  String get summaryRecentNotes => 'Legutóbbi jegyzetek';
+
+  @override
+  String get summaryShowAll => 'Mind';
+
+  @override
+  String get summaryNoOpenTasks => 'Nincs nyitott feladat.';
+
+  @override
+  String get notesEmpty => 'Még nincs jegyzet.';
+
+  @override
+  String get releaseRemoveTaskTitle => 'Feladat eltávolítása';
+
+  @override
+  String releaseRemoveTaskMessage(String name) {
+    return 'A(z) „$name” feladat kikerül ebből a release-ből. Maga a feladat nem törlődik.';
+  }
+
+  @override
+  String get releaseAddTaskSearchHint => 'Feladat keresése…';
 }

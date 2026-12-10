@@ -13,11 +13,10 @@ import 'package:alpha_todo/features/settings/presentation/settings_screen.dart';
 import 'package:alpha_todo/features/navigation/presentation/app_sidebar.dart';
 import 'package:alpha_todo/features/team/application/team_providers.dart';
 import 'package:alpha_todo/features/tasks/presentation/widgets/quick_add_field.dart';
-import 'package:alpha_todo/features/notes/presentation/widgets/note_card.dart';
 import 'package:alpha_todo/features/tasks/presentation/widgets/task_editor_sheet.dart';
 import 'package:alpha_todo/features/projects/presentation/widgets/project_breadcrumb.dart';
 import 'package:alpha_todo/features/tasks/presentation/widgets/task_location_picker.dart';
-import 'package:alpha_todo/features/projects/presentation/widgets/task_board.dart';
+import 'package:alpha_todo/features/projects/presentation/widgets/project_view.dart';
 import 'package:alpha_todo/features/auth/presentation/widgets/auth_layout.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
@@ -135,6 +134,7 @@ Future<ProviderContainer> _pumpApp(
   _FakeKeyStore? keyStore,
   _FakeResetService? resetService,
   _FakeBiometrics? biometrics,
+  bool startAtHome = true,
 }) async {
   final keys = keyStore ?? _FakeKeyStore();
   final resets = resetService ?? _FakeResetService();
@@ -175,7 +175,16 @@ Future<ProviderContainer> _pumpApp(
     ),
   );
   await tester.pumpAndSettle();
-  return ProviderScope.containerOf(tester.element(find.byType(TodoApp)));
+  final container = ProviderScope.containerOf(
+    tester.element(find.byType(TodoApp)),
+  );
+  // A nyitóoldal a projektek listája; a régi tesztek az összesítőről
+  // (a menüből már nem elérhető /home oldalról) indulnak.
+  if (startAtHome) {
+    container.read(appRouterProvider).go(AppRoutes.home);
+    await tester.pumpAndSettle();
+  }
+  return container;
 }
 
 void main() {
@@ -184,21 +193,56 @@ void main() {
   // Az adatlap „honnan nyitották” állapota globális: tesztenként tiszta.
   setUp(() => taskReturnTo = null);
 
-  testWidgets('oldalmenü: Főoldal, Projektek + projektek, Beállítások', (
+  testWidgets('oldalmenü: projektek, projekt menü, vissza a projektekhez', (
     tester,
   ) async {
     final db = await _seed();
-    await _pumpApp(tester, db);
+    await _pumpApp(tester, db, startAtHome: false);
+    Finder inSidebar(Finder f) =>
+        find.descendant(of: find.byType(AppSidebar), matching: f);
 
-    expect(find.text('Összesítő'), findsOneWidget);
-    expect(find.text('PROJEKTEK'), findsOneWidget);
+    // Nincs projekt kiválasztva: a projektek a menüben és a tartalomban is.
+    expect(find.byKey(const Key('projectList')), findsOneWidget);
+    expect(inSidebar(find.text('PROJEKTEK')), findsOneWidget);
+    expect(find.byKey(const Key('navNewProject')), findsOneWidget);
+    expect(find.byKey(const Key('navProject-p1')), findsOneWidget);
+    // Fix menüpontok; az összesítő, a nemrég lezárt és a globális roadmap
+    // nincs a menüben.
+    expect(inSidebar(find.text('Keresés')), findsOneWidget);
+    expect(inSidebar(find.text('Értesítések')), findsOneWidget);
+    expect(inSidebar(find.text('Időkimutatás')), findsOneWidget);
+    expect(inSidebar(find.text('Összesítő')), findsNothing);
+    expect(inSidebar(find.text('Nemrég lezárt')), findsNothing);
+    expect(inSidebar(find.text('Roadmap')), findsNothing);
+
+    // Projekt kiválasztva: az összefoglaló, a menüben a projekt oldalai.
+    await tester.tap(find.byKey(const Key('navProject-p1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('projectSummary')), findsOneWidget);
+    expect(find.byKey(const Key('navProjectBack')), findsOneWidget);
     expect(
-      find.descendant(
-        of: find.byType(AppSidebar),
-        matching: find.text('Otthon'),
-      ),
-      findsOneWidget,
+      tester.widget<Text>(find.byKey(const Key('navProjectName'))).data,
+      'Otthon',
     );
+    for (final s in ProjectSection.values) {
+      expect(find.byKey(Key('navSection-${s.name}')), findsOneWidget);
+    }
+    // A PROJEKTEK cím marad, de új projekt gomb nélkül.
+    expect(inSidebar(find.text('PROJEKTEK')), findsOneWidget);
+    expect(find.byKey(const Key('navNewProject')), findsNothing);
+    // A projekt címkéi gyűjtőként.
+    expect(find.byKey(const Key('sidebarTagCloud')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('navSection-notes')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('noteRow-n1')), findsOneWidget);
+
+    // Vissza: újra a projektek.
+    await tester.tap(find.byKey(const Key('navProjectBack')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('projectList')), findsOneWidget);
+    expect(find.byKey(const Key('navProject-p1')), findsOneWidget);
+
     // Alul a bejelentkezett felhasználó (ikon + név) nyitja a beállításokat.
     final user = find.byKey(const Key('navUser'));
     expect(
@@ -213,6 +257,47 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Beállítások'), findsNothing);
+  });
+
+  testWidgets(
+    'projekt címkéje: a feladatok szűrve, újra kattintva nincs szűrés',
+    (tester) async {
+      final db = await _seed();
+      final container = await _pumpApp(tester, db);
+      container.read(appRouterProvider).go(AppRoutes.project('p1'));
+      await tester.pumpAndSettle();
+      final kert = find.descendant(
+        of: find.byKey(const Key('sidebarTagCloud')),
+        matching: find.text('#kert'),
+      );
+      await tester.tap(kert);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('projectTagFilter')), findsOneWidget);
+      expect(find.text('Fűnyírás'), findsOneWidget);
+      expect(find.text('Tej'), findsNothing);
+      await tester.tap(kert);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('projectTagFilter')), findsNothing);
+      expect(find.text('Tej'), findsOneWidget);
+    },
+  );
+
+  testWidgets('projekt feladatai: a nemrég lezártak külön fülön', (
+    tester,
+  ) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db);
+    container
+        .read(appRouterProvider)
+        .go(AppRoutes.projectSection('p1', ProjectSection.tasks));
+    await tester.pumpAndSettle();
+    expect(find.text('Tej'), findsOneWidget);
+    expect(find.text('Alma'), findsNothing);
+    await tester.tap(find.byKey(const Key('projectRecentlyDoneTab')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('projectRecentlyDone')), findsOneWidget);
+    expect(find.text('Alma'), findsOneWidget);
+    expect(find.text('Tej'), findsNothing);
   });
 
   testWidgets('desktopon a beállítások almenüként nyílnak, az első nyitva', (
@@ -278,16 +363,31 @@ void main() {
     expect(find.text('Postára menni'), findsOneWidget);
   });
 
-  testWidgets('projekt: jegyzetek felül, feladatok alatta', (tester) async {
+  testWidgets('projekt összefoglaló: számok, feladatok, jegyzetek', (
+    tester,
+  ) async {
     final db = await _seed();
     final container = await _pumpApp(tester, db);
     container.read(appRouterProvider).go(AppRoutes.project('p1'));
     await tester.pumpAndSettle();
-    expect(find.text('Jegyzetek'), findsOneWidget);
+    expect(find.byKey(const Key('projectSummary')), findsOneWidget);
+    expect(find.text('Legutóbbi jegyzetek'), findsOneWidget);
     expect(find.text('Bevásárlás'), findsOneWidget);
-    expect(find.byIcon(Icons.sticky_note_2_rounded), findsOneWidget);
     expect(find.text('Fűnyírás'), findsOneWidget);
     expect(find.text('Tej'), findsOneWidget);
+    // A lezárt feladat nincs a következők között.
+    expect(find.text('Alma'), findsNothing);
+    await tester.tap(find.byKey(const Key('summaryAllTasks')));
+    await tester.pumpAndSettle();
+    expect(
+      container
+          .read(appRouterProvider)
+          .routerDelegate
+          .currentConfiguration
+          .uri
+          .path,
+      '/project/p1/tasks',
+    );
     // Nincs gyors hozzáadás a projektben, csak a „+” gomb.
     expect(find.byType(QuickAddField), findsNothing);
   });
@@ -295,7 +395,7 @@ void main() {
   testWidgets('angol nyelv', (tester) async {
     final db = await _seed();
     await _pumpApp(tester, db, locale: const Locale('en'));
-    expect(find.text('Summary'), findsOneWidget);
+    expect(find.text('Search'), findsOneWidget);
     expect(find.text('PROJECTS'), findsOneWidget);
     expect(find.text('Teszt Elek'), findsOneWidget);
     expect(find.text('Quick list'), findsOneWidget);
@@ -310,16 +410,16 @@ void main() {
       final container = await _pumpApp(tester, db);
       final router = container.read(appRouterProvider);
 
-      router.go(AppRoutes.project('p1'));
+      final tasks = AppRoutes.projectSection('p1', ProjectSection.tasks);
+      router.go(tasks);
       await tester.pumpAndSettle();
       expect(find.text('Tej'), findsOneWidget);
       expect(find.text('Kenyér'), findsOneWidget);
       expect(
         find.text('Alma'),
         findsNothing,
-        reason: 'a lezártak alapból csukva',
+        reason: 'a lezártak a Nemrég lezárt fülön',
       );
-      expect(find.text('Lezárt feladatok (1)'), findsOneWidget);
 
       // Kipipáljuk a „Tej”-et: a listában marad.
       final tejTile = find.ancestor(
@@ -331,18 +431,16 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Tej'), findsOneWidget);
-      expect(find.text('Lezárt feladatok (1)'), findsOneWidget);
 
       // Másik képernyőre megyünk, majd vissza: már a lezártak között van.
       router.go(AppRoutes.home);
       await tester.pumpAndSettle();
-      router.go(AppRoutes.project('p1'));
+      router.go(tasks);
       await tester.pumpAndSettle();
       expect(find.text('Tej'), findsNothing);
-      expect(find.text('Lezárt feladatok (2)'), findsOneWidget);
 
-      // Lenyitva látszanak az elvégzett feladatok.
-      await tester.tap(find.text('Lezárt feladatok (2)'));
+      // A Nemrég lezárt fülön látszanak az elvégzett feladatok.
+      await tester.tap(find.byKey(const Key('projectRecentlyDoneTab')));
       await tester.pumpAndSettle();
       expect(find.text('Tej'), findsOneWidget);
       expect(find.text('Alma'), findsOneWidget);
@@ -473,16 +571,10 @@ void main() {
     expect(find.text('Kenyér'), findsOneWidget);
   });
 
-  testWidgets('címkefelhő: kattintásra címkére szűrt keresés', (tester) async {
+  testWidgets('címkére szűrt keresés', (tester) async {
     final db = await _seed();
-    await _pumpApp(tester, db);
-    final cloud = find.byKey(const Key('sidebarTagCloud'));
-    // Gyakoriság szerint: bolt (3) elöl.
-    expect(
-      find.descendant(of: cloud, matching: find.text('#bolt')),
-      findsOneWidget,
-    );
-    await tester.tap(find.descendant(of: cloud, matching: find.text('#bolt')));
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go(AppRoutes.search(tag: 'bolt'));
     await tester.pumpAndSettle();
     expect(
       find.descendant(
@@ -561,11 +653,11 @@ void main() {
     final db = await _seed();
     final container = await _pumpApp(tester, db);
     final router = container.read(appRouterProvider);
-    router.go(AppRoutes.project('p1'));
+    router.go(AppRoutes.projectSection('p1', ProjectSection.notes));
     await tester.pumpAndSettle();
-    expect(find.text('Jegyzetek'), findsOneWidget);
-    // A kártyán csak a cím látszik, a tartalom nem.
-    expect(find.text('Tej, kenyér'), findsNothing);
+    expect(find.text('Jegyzetek'), findsWidgets);
+    // A listában a cím alatt egy soros előnézet.
+    expect(find.text('Tej, kenyér'), findsOneWidget);
 
     await tester.tap(find.text('Bevásárlás'));
     await tester.pumpAndSettle();
@@ -636,9 +728,10 @@ void main() {
     );
     await tester.pump(const Duration(seconds: 1));
 
+    // Vissza a jegyzetlistára.
     await tester.tap(back);
     await tester.pumpAndSettle();
-    expect(find.text('Fűnyírás'), findsOneWidget);
+    expect(find.byKey(const Key('noteRow-n1')), findsOneWidget);
   });
 
   testWidgets('üres összesítő: kávéscsésze', (tester) async {
@@ -679,9 +772,7 @@ void main() {
     expect(find.text('Megjelenés'), findsWidgets);
   });
 
-  testWidgets('10-nél több címke: továbbiak gomb az összes címke oldalra', (
-    tester,
-  ) async {
+  testWidgets('összes címke oldala', (tester) async {
     final db = await _seed();
     for (var i = 0; i < 12; i++) {
       await db.collection('tasks').doc('x$i').set({
@@ -695,26 +786,12 @@ void main() {
         'subtasks': <Map<String, dynamic>>[],
       });
     }
-    await _pumpApp(tester, db);
-    // 15 címke: 10 látszik, 5 további.
-    await tester.tap(find.text('további 5'));
+    final container = await _pumpApp(tester, db);
+    // Az összes címke oldala (a menüben már csak a projekt címkéi vannak).
+    container.read(appRouterProvider).go(AppRoutes.tags);
     await tester.pumpAndSettle();
     expect(find.text('Összes címke'), findsOneWidget);
-    expect(find.text('#c11'), findsWidgets);
-  });
-
-  testWidgets('telefonon a jegyzetek vízszintes carouselben', (tester) async {
-    final db = await _seed();
-    final container = await _pumpApp(tester, db, size: const Size(400, 800));
-    container.read(appRouterProvider).go(AppRoutes.project('p1'));
-    await tester.pumpAndSettle();
-    final carousel = find.byKey(const Key('noteCarousel'));
-    expect(carousel, findsOneWidget);
-    expect(tester.widget<ListView>(carousel).scrollDirection, Axis.horizontal);
-    expect(
-      find.descendant(of: carousel, matching: find.text('Bevásárlás')),
-      findsOneWidget,
-    );
+    expect(find.textContaining('c11'), findsWidgets);
   });
 
   testWidgets('megjegyzésre válasz: behúzva, a megjegyzés alatt', (
@@ -793,67 +870,6 @@ void main() {
     await tester.tap(find.byKey(Key('commentReply-${saved.id}')));
     await tester.pumpAndSettle();
     expect(composer, findsOneWidget);
-  });
-
-  testWidgets('desktopon a jegyzetsáv nyilakkal léptethető, ha túlcsordul', (
-    tester,
-  ) async {
-    final db = await _seed();
-    final container = await _pumpApp(tester, db);
-    final router = container.read(appRouterProvider);
-    router.go(AppRoutes.project('p1'));
-    await tester.pumpAndSettle();
-    double opacity(String key) => tester
-        .widget<AnimatedOpacity>(
-          find.ancestor(
-            of: find.byKey(Key(key)),
-            matching: find.byType(AnimatedOpacity),
-          ),
-        )
-        .opacity;
-    // Kevés jegyzetnél nincs nyíl.
-    expect(
-      tester
-          .widget<ListView>(find.byKey(const Key('noteCarousel')))
-          .scrollDirection,
-      Axis.horizontal,
-    );
-    expect(opacity('notesScrollBack'), 0);
-    expect(opacity('notesScrollForward'), 0);
-
-    for (var i = 0; i < 12; i++) {
-      await db.collection('notes').doc('x$i').set({
-        'projectId': 'p1',
-        'access': ['u1'],
-        'title': 'Jegyzet $i',
-        'createdAt': DateTime.now().add(Duration(seconds: i)),
-      });
-    }
-    await tester.pumpAndSettle();
-    expect(opacity('notesScrollBack'), 0);
-    expect(opacity('notesScrollForward'), 1);
-
-    await tester.tap(find.byKey(const Key('notesScrollForward')));
-    await tester.pumpAndSettle();
-    expect(opacity('notesScrollBack'), 1);
-    final scrollable = tester.state<ScrollableState>(
-      find
-          .descendant(
-            of: find.byKey(const Key('noteCarousel')),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
-    expect(scrollable.position.pixels, greaterThan(0));
-
-    // A végére léptetve az előre nyíl eltűnik.
-    for (var i = 0; i < 5; i++) {
-      if (opacity('notesScrollForward') == 0) break;
-      await tester.tap(find.byKey(const Key('notesScrollForward')));
-      await tester.pumpAndSettle();
-    }
-    expect(opacity('notesScrollForward'), 0);
-    expect(scrollable.position.pixels, scrollable.position.maxScrollExtent);
   });
 
   testWidgets('hely választó: gyors listáról projektbe; projektből nem', (
@@ -1016,8 +1032,12 @@ void main() {
       'completedAt': DateTime.now().subtract(const Duration(days: 3)),
       'createdAt': DateTime.now(),
     });
-    await _pumpApp(tester, db);
-    await tester.tap(find.text('Nemrég lezárt'));
+    final container = await _pumpApp(tester, db);
+    container
+        .read(appRouterProvider)
+        .go(AppRoutes.projectSection('p1', ProjectSection.tasks));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('projectRecentlyDoneTab')));
     await tester.pumpAndSettle();
     expect(find.text('Tej'), findsNothing);
     final alma = tester.getTopLeft(find.text('Alma')).dy;
@@ -1170,7 +1190,9 @@ void main() {
 
   testWidgets('címkefelhő: egységes betűméret', (tester) async {
     final db = await _seed();
-    await _pumpApp(tester, db);
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
+    await tester.pumpAndSettle();
     double size(String tag) {
       final rich = tester.widget<Text>(
         find.descendant(
@@ -1236,7 +1258,7 @@ void main() {
     double fontSize(Finder f) =>
         tester.renderObject<RenderParagraph>(f).text.style?.fontSize ??
         DefaultTextStyle.of(tester.element(f)).style.fontSize!;
-    expect(fontSize(find.text('Megjelenés')), fontSize(find.text('Összesítő')));
+    expect(fontSize(find.text('Megjelenés')), fontSize(find.text('Keresés')));
   });
 
   testWidgets('emlékeztető: határidő nélkül tiltott, mentéskor remindAt', (
@@ -1821,7 +1843,7 @@ void main() {
       ],
     );
     expect(find.byKey(const Key('requiredUpdate')), findsNothing);
-    expect(find.text('Összesítő'), findsOneWidget);
+    expect(find.text('Keresés'), findsOneWidget);
   });
 
   testWidgets('telefonon rövid köszönés, egy sorban a menüvel', (tester) async {
@@ -1905,7 +1927,9 @@ void main() {
       keyStore: store,
       resetService: resets,
     );
-    container.read(appRouterProvider).go(AppRoutes.project('p1'));
+    container
+        .read(appRouterProvider)
+        .go(AppRoutes.projectSection('p1', ProjectSection.notes));
     await tester.pumpAndSettle();
 
     // Jelszó beállítása a jegyzet menüjéből.
@@ -2047,18 +2071,8 @@ void main() {
     final db = await _seed();
     final container = await _pumpApp(tester, db, size: const Size(390, 844));
     final router = container.read(appRouterProvider);
-    router.go(AppRoutes.project('p1'));
+    router.go(AppRoutes.projectSection('p1', ProjectSection.notes));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Új jegyzet'),
-      200,
-      scrollable: find
-          .descendant(
-            of: find.byKey(const Key('noteCarousel')),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
     await tester.tap(find.text('Új jegyzet'));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
@@ -2087,7 +2101,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('projectStates')));
     await tester.pumpAndSettle();
-    expect(find.text('Teendő'), findsWidgets);
+    expect(find.text('Backlog'), findsWidgets);
     await tester.tap(find.byKey(const Key('stateAdd')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('stateName-1')), 'Folyamatban');
@@ -2097,19 +2111,14 @@ void main() {
         (await db.doc('projects/p1').get()).data()!['states'] as List;
     expect(
       [for (final s in states) s['name']],
-      ['Teendő', 'Folyamatban', 'Kész'],
+      ['Backlog', 'Folyamatban', 'Kész'],
     );
     final doing = states[1]['id'] as String;
     container.read(appRouterProvider).go(AppRoutes.project('p1'));
     await tester.pumpAndSettle();
 
-    // Board nézet: oszlopok az állapotok szerint.
-    await tester.tap(
-      find.descendant(
-        of: find.byKey(const Key('viewToggle')),
-        matching: find.byIcon(Icons.view_column_outlined),
-      ),
-    );
+    // Board (a projekt menüjéből): oszlopok az állapotok szerint.
+    await tester.tap(find.byKey(const Key('navSection-board')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('taskBoard')), findsOneWidget);
     expect(find.byKey(const Key('boardColumn-todo')), findsOneWidget);
@@ -2158,13 +2167,19 @@ void main() {
   ) async {
     final db = await _seed();
     final container = await _pumpApp(tester, db, size: const Size(390, 844));
-    // Még ha korábban széles képernyőn be is kapcsolták, telefonon lista.
-    await container.read(boardViewProvider.notifier).set('p1', true);
-    container.read(appRouterProvider).go(AppRoutes.project('p1'));
+    // Még ha a board címét nyitják is meg, telefonon lista.
+    container
+        .read(appRouterProvider)
+        .go(AppRoutes.projectSection('p1', ProjectSection.board));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.byKey(const Key('viewToggle')), findsNothing);
     expect(find.byKey(const Key('taskBoard')), findsNothing);
+    expect(find.text('Tej'), findsOneWidget);
+    // A fiók projekt menüjében telefonon nincs board.
+    await tester.tap(find.byTooltip('Menü'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('navSection-tasks')), findsOneWidget);
+    expect(find.byKey(const Key('navSection-board')), findsNothing);
     expect(find.byType(QuickAddField), findsNothing);
   });
 
@@ -2207,7 +2222,9 @@ void main() {
   ) async {
     final db = await _seed();
     final container = await _pumpApp(tester, db, size: const Size(390, 844));
-    container.read(appRouterProvider).go(AppRoutes.project('p1'));
+    container
+        .read(appRouterProvider)
+        .go(AppRoutes.projectSection('p1', ProjectSection.notes));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('noteMenu-n1')));
     await tester.pumpAndSettle();
@@ -2224,7 +2241,7 @@ void main() {
     await tester.tap(find.byKey(const Key('noteArchive')));
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsNothing);
-    expect(find.byKey(const Key('noteCard-n1')), findsNothing);
+    expect(find.byKey(const Key('noteRow-n1')), findsNothing);
 
     // Az archívumban a végleges törlés megerősítése is alsó lapon jelenik
     // meg.
@@ -2238,32 +2255,29 @@ void main() {
   });
 
   for (final size in [const Size(1280, 800), const Size(390, 844)]) {
-    testWidgets(
-      'jegyzetkártya: a cím legfeljebb 2 soros (${size.width.toInt()} px)',
-      (tester) async {
-        final db = await _seed();
-        await db.collection('notes').doc('n1').update({
-          'title':
-              'Nagyon hosszú jegyzetcím, ami biztosan nem fér el egy '
-              'sorban, sőt kettőben sem',
-        });
-        final container = await _pumpApp(tester, db, size: size);
-        container.read(appRouterProvider).go(AppRoutes.project('p1'));
-        await tester.pumpAndSettle();
-        final title = find.byKey(const Key('noteTitle-n1'));
-        expect(tester.widget<Text>(title).maxLines, 2);
-        // Két sor látszik (a többi „…”), és a kártyán belül marad.
-        final para = tester.renderObject<RenderParagraph>(title);
-        expect(para.didExceedMaxLines, isTrue);
-        expect(tester.getSize(title).height, greaterThan(30));
-        final card = tester.getRect(find.byKey(const Key('noteCard-n1')));
-        expect(
-          card.contains(tester.getRect(title).bottomLeft - const Offset(0, 1)),
-          isTrue,
-        );
-        expect(card.width, noteCardWidth);
-      },
-    );
+    testWidgets('jegyzetlista: a cím egy soros (${size.width.toInt()} px)', (
+      tester,
+    ) async {
+      final db = await _seed();
+      await db.collection('notes').doc('n1').update({
+        'title':
+            'Nagyon hosszú jegyzetcím, ami biztosan nem fér el egy '
+            'sorban, sőt kettőben sem, mert tényleg nagyon hosszú, '
+            'még egy széles képernyőn is',
+      });
+      final container = await _pumpApp(tester, db, size: size);
+      container
+          .read(appRouterProvider)
+          .go(AppRoutes.projectSection('p1', ProjectSection.notes));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final title = find.byKey(const Key('noteTitle-n1'));
+      expect(tester.widget<Text>(title).maxLines, 1);
+      final para = tester.renderObject<RenderParagraph>(title);
+      expect(para.didExceedMaxLines, isTrue);
+      final row = tester.getRect(find.byKey(const Key('noteRow-n1')));
+      expect(row.contains(tester.getRect(title).center), isTrue);
+    });
   }
 
   testWidgets('jegyzet archiválása, visszaállítása és végleges törlése', (
@@ -2281,7 +2295,7 @@ void main() {
     });
     final container = await _pumpApp(tester, db);
     final router = container.read(appRouterProvider);
-    router.go(AppRoutes.project('p1'));
+    router.go(AppRoutes.projectSection('p1', ProjectSection.notes));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('archivedNotesLink')), findsNothing);
 
@@ -2289,7 +2303,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('noteArchive')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('noteCard-n1')), findsNothing);
+    expect(find.byKey(const Key('noteRow-n1')), findsNothing);
     expect(find.text('Jegyzet archiválva'), findsOneWidget);
     expect((await db.collection('notes').doc('n1').get())['archived'], true);
     expect(find.text('Archivált jegyzetek (1)'), findsOneWidget);
@@ -2309,9 +2323,9 @@ void main() {
     expect(find.byKey(const Key('noteArchivedBanner')), findsNothing);
     expect((await db.collection('notes').doc('n1').get())['archived'], false);
 
-    router.go(AppRoutes.project('p1'));
+    router.go(AppRoutes.projectSection('p1', ProjectSection.notes));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('noteCard-n1')), findsOneWidget);
+    expect(find.byKey(const Key('noteRow-n1')), findsOneWidget);
     expect(find.byKey(const Key('archivedNotesLink')), findsNothing);
 
     // Újra archiválva az archívumból visszaállítható…
@@ -2330,7 +2344,7 @@ void main() {
     );
 
     // …vagy véglegesen törölhető.
-    router.go(AppRoutes.project('p1'));
+    router.go(AppRoutes.projectSection('p1', ProjectSection.notes));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('noteMenu-n1')));
     await tester.pumpAndSettle();
@@ -2559,7 +2573,9 @@ void main() {
       'createdBy': 'u1',
     });
     final container = await _pumpApp(tester, db);
-    container.read(appRouterProvider).go(AppRoutes.project('p1'));
+    container
+        .read(appRouterProvider)
+        .go(AppRoutes.projectSection('p1', ProjectSection.notes));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('noteMenu-n1')));
     await tester.pumpAndSettle();
@@ -2581,7 +2597,9 @@ void main() {
       'createdBy': 'u1',
     });
     final container = await _pumpApp(tester, db);
-    container.read(appRouterProvider).go(AppRoutes.project('p1'));
+    container
+        .read(appRouterProvider)
+        .go(AppRoutes.projectSection('p1', ProjectSection.notes));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('noteMenu-n1')));
     await tester.pumpAndSettle();
@@ -2868,6 +2886,10 @@ void main() {
     String path() => router.routerDelegate.currentConfiguration.uri.path;
     expect(AppRoutes.project('p1'), '/project/p1');
     expect(AppRoutes.note('p1', 'n1'), '/project/p1/note/n1');
+    expect(
+      AppRoutes.projectSection('p1', ProjectSection.tasks, tag: 'bolt'),
+      '/project/p1/tasks?tag=bolt',
+    );
     // Régi könyvjelző átirányul.
     router.go('/projects/p1');
     await tester.pumpAndSettle();
@@ -2878,11 +2900,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(TaskEditorSheet), findsOneWidget);
     expect(find.text('Kenyér'), findsWidgets);
-    // A fejléc vissza gombja a feladat projektjére visz.
+    // A fejléc vissza gombja a feladat projektjének feladataira visz.
     await tester.tap(find.byKey(const Key('breadcrumbBack')));
     await tester.pumpAndSettle();
     expect(find.byType(TaskEditorSheet), findsNothing);
-    expect(path(), '/project/p1');
+    expect(path(), '/project/p1/tasks');
     // Nem létező feladat.
     router.go(AppRoutes.task('nincs'));
     await tester.pumpAndSettle();
@@ -3128,6 +3150,311 @@ void main() {
       );
     });
   }
+
+  // --- Release-ek és roadmap -------------------------------------------
+
+  Future<void> seedRelease(
+    FakeFirebaseFirestore db,
+    String id,
+    String name, {
+    DateTime? target,
+    String status = 'planned',
+  }) => db.doc('releases/$id').set({
+    'projectId': 'p1',
+    'access': ['u1'],
+    'name': name,
+    'status': status,
+    'targetDate': target,
+    'attachments': <Object>[],
+    'createdAt': DateTime.now(),
+  });
+
+  Finder navLock(String section) => find.descendant(
+    of: find.byKey(Key('navSection-$section')),
+    matching: find.byIcon(Icons.lock_outline),
+  );
+
+  testWidgets('release nézet: Pro nélkül lakat és tájékoztató', (tester) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
+    await tester.pumpAndSettle();
+    // A menüben lakat a release-ek és a roadmap mellett.
+    expect(navLock('releases'), findsOneWidget);
+    expect(navLock('roadmap'), findsOneWidget);
+    expect(navLock('tasks'), findsNothing);
+    await tester.tap(find.byKey(const Key('navSection-releases')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('projectSectionLocked')), findsOneWidget);
+    expect(find.byKey(const Key('releaseBoard')), findsNothing);
+    await tester.tap(find.text('Részletek'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('proRequired')), findsOneWidget);
+  });
+
+  testWidgets('release nézet: új release, áthúzás, haladás, elrejtés', (
+    tester,
+  ) async {
+    final db = await _seed();
+    await db.doc('subscriptions/u1').set({'tier': 'pro'});
+    await seedRelease(db, 'r0', 'v0.9', status: 'released');
+    await seedRelease(db, 'r1', 'v0.8');
+    await db.doc('tasks/t1').update({'releaseId': 'r1'});
+    // Magas ablak: a release-ek és a Backlog egyszerre látszanak.
+    final container = await _pumpApp(tester, db, size: const Size(1280, 1600));
+    final releases = AppRoutes.projectSection('p1', ProjectSection.releases);
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
+    await tester.pumpAndSettle();
+    expect(navLock('releases'), findsNothing);
+    await tester.tap(find.byKey(const Key('navSection-releases')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('releaseBoard')), findsOneWidget);
+    // Nincs Backlog lista; a release nélküli feladatok nem látszanak.
+    expect(find.byKey(const Key('releaseBacklog')), findsNothing);
+    expect(find.text('Kenyér'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('releaseSection-r1')),
+        matching: find.text('Tej'),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const Key('releaseNew')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('releaseNameField')), 'v1.0');
+    await tester.tap(find.byKey(const Key('releaseCreate')));
+    await tester.pumpAndSettle();
+    // Létrehozás után az adatlap nyílik.
+    expect(find.byKey(const Key('releaseProperties')), findsOneWidget);
+    final created = (await db.collection('releases').get()).docs
+        .where((d) => d.data()['name'] == 'v1.0')
+        .single;
+    expect(created.data()['access'], ['u1']);
+    container.read(appRouterProvider).go(releases);
+    await tester.pumpAndSettle();
+    final section = find.byKey(Key('releaseSection-${created.id}'));
+    expect(section, findsOneWidget);
+
+    // Áthúzás egy másik release-be.
+    final from = tester.getCenter(find.text('Tej'));
+    final g = await tester.startGesture(from);
+    await tester.pump(const Duration(milliseconds: 50));
+    await g.moveBy(const Offset(20, 0));
+    await tester.pump();
+    await g.moveTo(tester.getCenter(section));
+    await tester.pump();
+    await g.up();
+    await tester.pumpAndSettle();
+    expect((await db.doc('tasks/t1').get()).data()!['releaseId'], created.id);
+    expect(
+      find.descendant(of: section, matching: find.text('Tej')),
+      findsOneWidget,
+    );
+    expect(find.text('0/1 kész (0%)'), findsOneWidget);
+
+    // A kiadott release elrejthető.
+    expect(find.byKey(const Key('releaseSection-r0')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('hideReleasedToggle')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('releaseSection-r0')), findsNothing);
+  });
+
+  testWidgets('release adatlap: mentés, állapot, dokumentum, feladat', (
+    tester,
+  ) async {
+    final db = await _seed();
+    await db.doc('subscriptions/u1').set({'tier': 'pro'});
+    await seedRelease(db, 'r1', 'v1.0', target: DateTime(2030, 1, 15));
+    await db.doc('tasks/t1').update({'releaseId': 'r1'});
+    final files = _FakeAttachmentStore();
+    final container = await _pumpApp(
+      tester,
+      db,
+      overrides: [attachmentStoreProvider.overrideWithValue(files)],
+    );
+    container.read(appRouterProvider).go(AppRoutes.release('p1', 'r1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tej'), findsOneWidget);
+    expect(find.byKey(const Key('releaseDetailProgress')), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('releaseNameField')), 'v1.1');
+    tester.widget<AttachmentsSection>(find.byType(AttachmentsSection)).onDrop([
+      PendingAttachment(
+        'spec.pdf',
+        () async => 100,
+        () async => Uint8List(100),
+      ),
+    ]);
+    await tester.pumpAndSettle();
+    expect(files.uploaded.single, startsWith('users/u1/releases/r1/'));
+    expect(files.metadata.values.single['billTo'], 'u1');
+    final save = find.byKey(const Key('releaseSave'));
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    var raw = (await db.doc('releases/r1').get()).data()!;
+    expect(raw['name'], 'v1.1');
+    expect((raw['attachments'] as List).single['name'], 'spec.pdf');
+
+    // Az állapot azonnal mentődik.
+    final status = find.byKey(const Key('releaseStatus'));
+    await tester.ensureVisible(status);
+    await tester.pumpAndSettle();
+    await tester.tap(status);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kiadva').last);
+    await tester.pumpAndSettle();
+    raw = (await db.doc('releases/r1').get()).data()!;
+    expect(raw['status'], 'released');
+
+    // Feladat kivétele a release-ből: kuka ikon, megerősítés után.
+    final remove = find.byKey(const Key('releaseRemoveTask-t1'));
+    await tester.ensureVisible(remove);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: remove, matching: find.byIcon(Icons.delete_outline)),
+      findsOneWidget,
+    );
+    await tester.tap(remove);
+    await tester.pumpAndSettle();
+    expect(find.text('Feladat eltávolítása'), findsOneWidget);
+    await tester.tap(find.text('Eltávolítás').last);
+    await tester.pumpAndSettle();
+    expect((await db.doc('tasks/t1').get()).data()!['releaseId'], isNull);
+
+    // Meglévő feladat hozzáadása (desktopon párbeszédablakban, hiba nélkül).
+    final add = find.byKey(const Key('releaseAddTask'));
+    await tester.ensureVisible(add);
+    await tester.pumpAndSettle();
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('releaseAddTaskSheet')), findsOneWidget);
+    // Szöveges kereső a feladatokra.
+    await tester.enterText(
+      find.byKey(const Key('releaseAddTaskSearch')),
+      'keny',
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('releaseAddTask-t4')), findsNothing);
+    await tester.tap(find.byKey(const Key('releaseAddTask-t2')));
+    await tester.pumpAndSettle();
+    expect((await db.doc('tasks/t2').get()).data()!['releaseId'], 'r1');
+  });
+
+  testWidgets('release adatlap Pro nélkül: csak olvasható', (tester) async {
+    final db = await _seed();
+    await seedRelease(db, 'r1', 'v1.0');
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go(AppRoutes.release('p1', 'r1'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('releaseProBanner')), findsOneWidget);
+    expect(find.byKey(const Key('releaseLocked')), findsWidgets);
+  });
+
+  testWidgets('feladat adatlapján release választó', (tester) async {
+    final db = await _seed();
+    await db.doc('subscriptions/u1').set({'tier': 'pro'});
+    await seedRelease(db, 'r1', 'v1.0');
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go(AppRoutes.task('t1'));
+    await tester.pumpAndSettle();
+    final field = find.byKey(const Key('taskRelease'));
+    await tester.scrollUntilVisible(
+      field,
+      200,
+      scrollable: _editorScrollable(),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(field);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('v1.0').last);
+    await tester.pumpAndSettle();
+    await _saveTask(tester);
+    await tester.pumpAndSettle();
+    expect((await db.doc('tasks/t1').get()).data()!['releaseId'], 'r1');
+  });
+
+  testWidgets('roadmap: idővonal, kattintásra a release adatlapja', (
+    tester,
+  ) async {
+    final db = await _seed();
+    await db.doc('subscriptions/u1').set({'tier': 'pro'});
+    final now = DateTime.now();
+    await seedRelease(
+      db,
+      'r1',
+      'Régi',
+      target: now.subtract(const Duration(days: 20)),
+    );
+    await seedRelease(
+      db,
+      'r2',
+      'Új',
+      target: now.add(const Duration(days: 40)),
+    );
+    await seedRelease(db, 'r3', 'Valamikor');
+    final container = await _pumpApp(tester, db);
+    // Az összesített roadmap már nincs a menüben, de a címe él.
+    container.read(appRouterProvider).go(AppRoutes.roadmap);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('roadmapTimeline')), findsOneWidget);
+    expect(find.byKey(const Key('roadmapLane-p1')), findsOneWidget);
+    expect(find.byKey(const Key('roadmapItem-r1')), findsOneWidget);
+    expect(find.byKey(const Key('roadmapItem-r2')), findsOneWidget);
+    expect(find.byKey(const Key('roadmapUndated-r3')), findsOneWidget);
+    // Negyedéves skálán is.
+    await tester.tap(find.text('Negyedévek'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('roadmapItem-r2')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('roadmapItem-r2')));
+    await tester.pumpAndSettle();
+    expect(
+      container
+          .read(appRouterProvider)
+          .routerDelegate
+          .currentConfiguration
+          .uri
+          .path,
+      AppRoutes.release('p1', 'r2'),
+    );
+  });
+
+  testWidgets('roadmap telefonon: függőleges lista, lejárt pirossal', (
+    tester,
+  ) async {
+    final db = await _seed();
+    await db.doc('subscriptions/u1').set({'tier': 'pro'});
+    await seedRelease(
+      db,
+      'r1',
+      'Régi',
+      target: DateTime.now().subtract(const Duration(days: 20)),
+    );
+    final container = await _pumpApp(tester, db, size: const Size(390, 844));
+    container.read(appRouterProvider).go(AppRoutes.roadmap);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('roadmapList')), findsOneWidget);
+    expect(find.byKey(const Key('roadmapTimeline')), findsNothing);
+    expect(find.byKey(const Key('releaseOverdue-r1')), findsOneWidget);
+    // A projekt roadmapje telefonon is elérhető.
+    container
+        .read(appRouterProvider)
+        .go(AppRoutes.projectSection('p1', ProjectSection.roadmap));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('roadmapList')), findsOneWidget);
+  });
+
+  testWidgets('összesített roadmap Pro nélkül: tájékoztató', (tester) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go(AppRoutes.roadmap);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('roadmapProOnly')), findsOneWidget);
+  });
 }
 
 /// A megnyitott jegyzet szövege.

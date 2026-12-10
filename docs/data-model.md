@@ -53,6 +53,7 @@ Lista törlésekor a listához tartozó feladatok is törlődnek.
 | `tags` | string[] | címkék nevei |
 | `subtasks` | map[] | `{id, title, isDone}` |
 | `timeEntries` | map[] | ráfordított idő: `{id, uid, minutes, day: 'yyyy-MM-dd', note, createdAt}` |
+| `releaseId` | string? | a projekt release-e (null: Backlog), lásd `releases` és docs/releases.md |
 | `createdAt`, `updatedAt`, `completedAt` | timestamp | |
 
 A részfeladatok a feladat dokumentumában vannak, így egy feladat és

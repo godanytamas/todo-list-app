@@ -37,8 +37,12 @@ class AttachmentActions {
   /// Feltöltés a feladathoz; [maxBytes]-nál nagyobb fájlnál
   /// [AttachmentTooLarge]. A fájl a [billTo] felhasználó (a projekt
   /// tulajdonosa, gyors listán én) tárhelykvótájába számít.
+  ///
+  /// [folder]: `tasks` (feladat csatolmánya) vagy `releases` (release
+  /// dokumentuma); a [taskId] ekkor a release azonosítója.
   Future<TaskAttachment> upload({
     required String taskId,
+    String folder = 'tasks',
     required String name,
     required Uint8List bytes,
     required String billTo,
@@ -51,7 +55,7 @@ class AttachmentActions {
         '${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}'
         '${(_counter++).toRadixString(36)}';
     final safe = name.replaceAll(RegExp(r'[/\\#?\[\]*]'), '_');
-    final path = 'users/$uid/tasks/$taskId/$id-$safe';
+    final path = 'users/$uid/$folder/$taskId/$id-$safe';
     final type = contentTypeOf(name);
     try {
       await _store.upload(

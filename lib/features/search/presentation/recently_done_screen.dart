@@ -33,7 +33,6 @@ class RecentlyDoneScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
     final projects = ref.watch(projectsByIdProvider);
 
     String? contextOf(TodoTask t) {
@@ -60,37 +59,50 @@ class RecentlyDoneScreen extends ConsumerWidget {
               title: l10n.recentlyDoneEmpty,
             );
           }
-          String? lastDay;
           return PageGutterBuilder(
             builder: (context, gutter) => ListView(
               padding: EdgeInsets.fromLTRB(gutter, 8, gutter, 32),
-              children: [
-                for (final t in done) ...[
-                  if (AppDates.friendly(t.completedAt ?? now, l10n) != lastDay)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
-                      child: Text(
-                        lastDay = AppDates.friendly(t.completedAt ?? now, l10n),
-                        // Ugyanolyan, mint a ráfordított idő kimutatás
-                        // szakaszcímei.
-                        style: theme.textTheme.labelLarge,
-                      ),
-                    ),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: TaskTile(
-                      key: ValueKey(t.id),
-                      task: t,
-                      contextLabel: contextOf(t),
-                      showCompletedAt: true,
-                    ),
-                  ),
-                ],
-              ],
+              children: recentlyDoneTiles(context, done, contextOf: contextOf),
             ),
           );
         },
       ),
     );
   }
+}
+
+/// A lezárt feladatok sorai naponként csoportosítva (napcím, majd a nap
+/// feladatai). A globális és a projekt „Nemrég lezárt” listája is ezt
+/// használja.
+List<Widget> recentlyDoneTiles(
+  BuildContext context,
+  List<TodoTask> done, {
+  String? Function(TodoTask)? contextOf,
+}) {
+  final l10n = context.l10n;
+  final theme = Theme.of(context);
+  final now = DateTime.now();
+  String? lastDay;
+  return [
+    for (final t in done) ...[
+      if (AppDates.friendly(t.completedAt ?? now, l10n) != lastDay)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
+          child: Text(
+            lastDay = AppDates.friendly(t.completedAt ?? now, l10n),
+            // Ugyanolyan, mint a ráfordított idő kimutatás szakaszcímei.
+            style: theme.textTheme.labelLarge,
+          ),
+        ),
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: TaskTile(
+          key: ValueKey(t.id),
+          task: t,
+          contextLabel: contextOf?.call(t),
+          showCompletedAt: true,
+        ),
+      ),
+    ],
+  ];
 }

@@ -26,6 +26,7 @@ abstract final class TaskSync {
   static const tags = 'tags';
   static const subtasks = 'subtasks';
   static const attachments = 'attachments';
+  static const release = 'release';
 
   /// Melyik csoporthoz mely Firestore mezők tartoznak (a mentés csak a
   /// megváltozott csoportok mezőit írja).
@@ -47,6 +48,7 @@ abstract final class TaskSync {
     tags: ['tags'],
     subtasks: ['subtasks', 'subtaskDoneAt'],
     attachments: ['attachments'],
+    release: ['releaseId'],
   };
 
   /// A feladat csoportjainak összehasonlítható értékei.
@@ -70,13 +72,10 @@ abstract final class TaskSync {
     tags: t.tags,
     subtasks: [
       for (final s in t.subtasks)
-        {
-          'id': s.id,
-          'title': s.title,
-          'done': s.isDone,
-        },
+        {'id': s.id, 'title': s.title, 'done': s.isDone},
     ],
     attachments: [for (final a in t.attachments) a.toMap()],
+    release: t.projectId.isEmpty ? null : t.releaseId,
   };
 
   /// A [t] feladat, a [group] csoport [value] értékével (egy korábbi
@@ -136,6 +135,8 @@ abstract final class TaskSync {
         );
       case attachments:
         return t.copyWith(attachments: TaskAttachment.listFrom(value));
+      case release:
+        return t.copyWith(releaseId: () => value as String?);
     }
     return t;
   }

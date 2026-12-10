@@ -47,7 +47,7 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
       ref.read(pendingInviteProvider.notifier).set(null);
       if (!mounted) return;
       context.go(
-        projectId == null ? AppRoutes.home : AppRoutes.project(projectId),
+        projectId == null ? AppRoutes.projects : AppRoutes.project(projectId),
       );
     } on SharingException catch (e) {
       if (mounted) setState(() => _error = sharingErrorText(e, context.l10n));
@@ -64,7 +64,7 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
 
   void _close() {
     ref.read(pendingInviteProvider.notifier).set(null);
-    context.go(AppRoutes.home);
+    context.go(AppRoutes.projects);
   }
 
   @override

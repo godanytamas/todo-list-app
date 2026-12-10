@@ -34,6 +34,7 @@ import '../domain/project_note.dart';
 import 'note_actions.dart';
 import 'widgets/live_presence.dart';
 import 'widgets/note_lock_ui.dart';
+import '../../projects/presentation/widgets/project_view.dart';
 
 /// Egy jegyzet teljes képernyőn: a fejléc mutatja, hol vagy (vissza •
 /// Projekt / Jegyzet), alatta a formázható szerkesztő. Zárolt jegyzetnél
@@ -52,7 +53,8 @@ class NoteScreen extends ConsumerWidget {
     final async = ref.watch(noteProvider(noteId));
     final note = async.value;
     final keys = ref.watch(noteKeysProvider);
-    void back() => context.go(AppRoutes.project(projectId));
+    void back() =>
+        context.go(AppRoutes.projectSection(projectId, ProjectSection.notes));
 
     if (note == null || project == null) {
       return Scaffold(

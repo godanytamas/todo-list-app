@@ -999,7 +999,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get taskState => 'Status';
 
   @override
-  String get stateTodo => 'To do';
+  String get stateTodo => 'Backlog';
 
   @override
   String get stateDone => 'Done';
@@ -2434,4 +2434,210 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shareInviteTitle => 'Invite user';
+
+  @override
+  String get viewReleases => 'Releases';
+
+  @override
+  String get viewRoadmap => 'Roadmap';
+
+  @override
+  String get navRoadmap => 'Roadmap';
+
+  @override
+  String get proReleases =>
+      'Releases and the roadmap are a Pro feature. With Pro you can group tasks into releases, track their progress and plan them on a timeline.';
+
+  @override
+  String get syncGroupRelease => 'Release';
+
+  @override
+  String get taskRelease => 'Release';
+
+  @override
+  String get releaseUnknown => 'Unknown release';
+
+  @override
+  String get releaseBacklog => 'Backlog';
+
+  @override
+  String get releaseBacklogEmpty => 'No open tasks outside releases.';
+
+  @override
+  String get releaseStatus => 'Status';
+
+  @override
+  String get releaseStatusPlanned => 'Planned';
+
+  @override
+  String get releaseStatusInProgress => 'In progress';
+
+  @override
+  String get releaseStatusReleased => 'Released';
+
+  @override
+  String get releaseNoDate => 'No target date';
+
+  @override
+  String releaseOverdue(String date) {
+    return 'Overdue · $date';
+  }
+
+  @override
+  String get releaseNew => 'New release';
+
+  @override
+  String get releaseNameHint => 'Release name, e.g. v1.2';
+
+  @override
+  String get releaseNameRequired => 'Give the release a name.';
+
+  @override
+  String get releaseTargetDate => 'Target date';
+
+  @override
+  String get releaseStartDate => 'Start';
+
+  @override
+  String get releaseDates => 'Dates';
+
+  @override
+  String get releaseDatesHint =>
+      'With a start date the release shows as a bar on the roadmap, otherwise as a milestone.';
+
+  @override
+  String get releaseColor => 'Color';
+
+  @override
+  String get releaseColorProject => 'Project color';
+
+  @override
+  String releaseHideReleased(int count) {
+    return 'Hide released ($count)';
+  }
+
+  @override
+  String get releaseEmpty =>
+      'No releases yet. Create one, then drag tasks into it.';
+
+  @override
+  String get releaseExpand => 'Show tasks';
+
+  @override
+  String get releaseCollapse => 'Hide tasks';
+
+  @override
+  String releaseProgress(int done, int total, int percent) {
+    return '$done/$total done ($percent%)';
+  }
+
+  @override
+  String get releaseDropHere => 'Drag tasks here.';
+
+  @override
+  String get releaseNotFound =>
+      'This release doesn\'t exist or you no longer have access to it.';
+
+  @override
+  String get releaseSaved => 'Release saved';
+
+  @override
+  String get releaseDeleteTitle => 'Delete release';
+
+  @override
+  String get releaseDeleteMessage =>
+      'The release and its documents will be deleted. Its tasks stay and move back to the Backlog.';
+
+  @override
+  String get releaseAddTask => 'Add task';
+
+  @override
+  String get releaseRemoveTask => 'Remove';
+
+  @override
+  String get releaseNotesHint => 'Description, release notes…';
+
+  @override
+  String get releaseDocuments => 'Documents';
+
+  @override
+  String get releaseTasks => 'Tasks';
+
+  @override
+  String get releaseNoTasks => 'No tasks in this release yet.';
+
+  @override
+  String get roadmapMonths => 'Months';
+
+  @override
+  String get roadmapQuarters => 'Quarters';
+
+  @override
+  String roadmapQuarter(int quarter, String year) {
+    return 'Q$quarter $year';
+  }
+
+  @override
+  String get roadmapEmpty =>
+      'No releases yet. Create releases in a project\'s Releases view.';
+
+  @override
+  String get roadmapUndated => 'No target date';
+
+  @override
+  String get roadmapProTitle => 'Roadmap';
+
+  @override
+  String get projectSummary => 'Summary';
+
+  @override
+  String get navBackToProjects => 'Back to projects';
+
+  @override
+  String get tasksTabOpen => 'Open';
+
+  @override
+  String get tasksTabRecentlyDone => 'Recently completed';
+
+  @override
+  String get projectRecentlyDoneEmpty =>
+      'No completed tasks in this project yet.';
+
+  @override
+  String get summaryOpenTasks => 'Open tasks';
+
+  @override
+  String get summaryDoneTasks => 'Completed';
+
+  @override
+  String get summaryNotes => 'Notes';
+
+  @override
+  String get summaryActiveRelease => 'Current release';
+
+  @override
+  String get summaryUpNext => 'Up next';
+
+  @override
+  String get summaryRecentNotes => 'Recent notes';
+
+  @override
+  String get summaryShowAll => 'Show all';
+
+  @override
+  String get summaryNoOpenTasks => 'No open tasks.';
+
+  @override
+  String get notesEmpty => 'No notes yet.';
+
+  @override
+  String get releaseRemoveTaskTitle => 'Remove task';
+
+  @override
+  String releaseRemoveTaskMessage(String name) {
+    return '“$name” will be removed from this release. The task itself is not deleted.';
+  }
+
+  @override
+  String get releaseAddTaskSearchHint => 'Search tasks…';
 }

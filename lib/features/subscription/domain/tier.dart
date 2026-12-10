@@ -32,6 +32,7 @@ class TierLimits {
     required this.noteKeySync,
     required this.privateNotes,
     required this.activityRetentionDays,
+    required this.releases,
   });
 
   static const _mb = 1024 * 1024;
@@ -49,6 +50,7 @@ class TierLimits {
     noteKeySync: false,
     privateNotes: false,
     activityRetentionDays: 30,
+    releases: false,
   );
 
   static const pro = TierLimits(
@@ -63,6 +65,7 @@ class TierLimits {
     noteKeySync: true,
     privateNotes: false,
     activityRetentionDays: 90,
+    releases: true,
   );
 
   static const team = TierLimits(
@@ -77,6 +80,7 @@ class TierLimits {
     noteKeySync: true,
     privateNotes: true,
     activityRetentionDays: 365,
+    releases: true,
   );
 
   static TierLimits of(Tier tier) => switch (tier) {
@@ -117,6 +121,10 @@ class TierLimits {
 
   /// A tevékenységnapló megőrzése napokban (a projekt tulajdonosáé dönt).
   final int activityRetentionDays;
+
+  /// Release-ek és roadmap (a projekt tulajdonosának csomagja dönt; a
+  /// vendégek is használhatják a fizetős projektben).
+  final bool releases;
 }
 
 /// A csapat legkisebb fizetett helyszáma.

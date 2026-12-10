@@ -29,6 +29,7 @@ String syncGroupLabel(AppLocalizations l10n, String collection, String group) {
     TaskSync.tags => l10n.syncGroupTags,
     TaskSync.subtasks => l10n.syncGroupSubtasks,
     TaskSync.attachments => l10n.syncGroupAttachments,
+    TaskSync.release => l10n.syncGroupRelease,
     _ => group,
   };
 }
@@ -42,6 +43,7 @@ String syncValueText(
   required Object? value,
   Project? project,
   String? me,
+  Map<String, String> releaseNames = const {},
 }) {
   String text(Object? v) {
     final s = (v is String ? v : '').replaceAll(RegExp(r'\s+'), ' ').trim();
@@ -106,6 +108,10 @@ String syncValueText(
     case TaskSync.attachments:
       final n = value is List ? value.length : 0;
       return n == 0 ? l10n.syncValueNone : l10n.syncValueAttachments(n);
+    case TaskSync.release:
+      return value is String && value.isNotEmpty
+          ? releaseNames[value] ?? l10n.releaseUnknown
+          : l10n.releaseBacklog;
   }
   return text(FieldSync.encode(value));
 }

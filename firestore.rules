@@ -111,6 +111,37 @@ service cloud.firestore {
         || projectWritableData(get(/databases/$(database)/documents/projects/$(pid)).data);
     }
 
+    // Release-ek (Pro / Team): csak akkor írhatók, ha a projekt
+    // tulajdonosának (csapatprojektnél a csapatnak) érvényes fizetős
+    // csomagja van – ezt a szerver tükrözi a projektre (ownerTier,
+    // ownerTierUntil). A vendégek is használhatják a fizetős projektben.
+    function projectAllowsReleases(pid) {
+      let p = get(/databases/$(database)/documents/projects/$(pid)).data;
+      return paidTier(p.get('ownerTier', 'free'), p.get('ownerTierUntil', null));
+    }
+
+    // A feladat release-e: üres (Backlog), vagy ugyanannak a projektnek egy
+    // release-e, fizetős projektben. Kivenni (null) mindig lehet.
+    function validTaskRelease(d, before) {
+      let rid = d.get('releaseId', null);
+      return rid == null
+        || (before != null && rid == before.get('releaseId', null)
+          && d.get('projectId', '') == before.get('projectId', ''))
+        || (rid is string
+          && d.get('projectId', '') != ''
+          && exists(/databases/$(database)/documents/releases/$(rid))
+          && get(/databases/$(database)/documents/releases/$(rid)).data.projectId == d.projectId
+          && projectAllowsReleases(d.projectId));
+    }
+
+    function validRelease(d) {
+      return d.name is string && d.name.size() > 0 && d.name.size() <= 200
+        && d.get('status', 'planned') in ['planned', 'inProgress', 'released']
+        && (!('notesDelta' in d) || d.notesDelta == null
+          || (d.notesDelta is string && d.notesDelta.size() <= 200000))
+        && (!('attachments' in d) || (d.attachments is list && d.attachments.size() <= 10));
+    }
+
     // Az előfizetést csak a tulajdonosa olvashatja, írni csak a szerver ír.
     match /subscriptions/{uid} {
       allow read: if signedIn() && me() == uid;
@@ -173,10 +204,12 @@ service cloud.firestore {
       allow delete: if signedIn() && me() in resource.data.access
         && writableProject(resource.data.get('projectId', ''));
       allow create: if signedIn() && validAccess(request.resource.data, true)
-        && writableProject(request.resource.data.get('projectId', ''));
+        && writableProject(request.resource.data.get('projectId', ''))
+        && validTaskRelease(request.resource.data, null);
       allow update: if signedIn() && me() in resource.data.access
         && writableProject(resource.data.get('projectId', ''))
-        && writableProject(request.resource.data.get('projectId', '')) && (
+        && writableProject(request.resource.data.get('projectId', ''))
+        && validTaskRelease(request.resource.data, resource.data) && (
         (request.resource.data.access == resource.data.access
           && request.resource.data.projectId == resource.data.projectId)
         || validAccess(request.resource.data, true));
@@ -223,6 +256,28 @@ service cloud.firestore {
         || (request.resource.data.get('private', false) != true
           && validAccess(request.resource.data, false))
         || validPrivateNote(request.resource.data));
+    }
+
+    // Release-ek: a projekt tagjai (access) olvassák. Létrehozni és
+    // módosítani csak fizetős projektben lehet, törölni (pl. visszaváltás
+    // után a takarításhoz) a csomagtól függetlenül. A projekt nem változhat.
+    match /releases/{id} {
+      allow read: if signedIn() && me() in resource.data.access;
+      allow create: if signedIn()
+        && validAccess(request.resource.data, false)
+        && request.resource.data.get('createdBy', '') == me()
+        && validRelease(request.resource.data)
+        && writableProject(request.resource.data.projectId)
+        && projectAllowsReleases(request.resource.data.projectId);
+      allow update: if signedIn() && me() in resource.data.access
+        && request.resource.data.projectId == resource.data.projectId
+        && validRelease(request.resource.data)
+        && writableProject(resource.data.projectId)
+        && projectAllowsReleases(resource.data.projectId)
+        && (request.resource.data.access == resource.data.access
+          || validAccess(request.resource.data, false));
+      allow delete: if signedIn() && me() in resource.data.access
+        && writableProject(resource.data.get('projectId', ''));
     }
 
     // Csapat: a tagjai olvassák; írni csak a Cloud Functions ír. A

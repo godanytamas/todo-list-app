@@ -35,7 +35,11 @@ class TaskTile extends ConsumerStatefulWidget {
     this.showCompletedAt = false,
     this.featuredColor,
     this.showState = false,
+    this.trailing,
   });
+
+  /// A kártya jobb szélén (pl. a release adatlapján a kivétel gombja).
+  final Widget? trailing;
 
   /// A munkafolyamat-állapot (pl. „Folyamatban”) a soron: a projekt
   /// listanézetében, ha a projektnek saját állapotai vannak.
@@ -338,6 +342,7 @@ class _TaskTileState extends ConsumerState<TaskTile> {
                     child: const Icon(Icons.expand_more),
                   ),
                 ),
+              ?widget.trailing,
             ],
           ),
         ),

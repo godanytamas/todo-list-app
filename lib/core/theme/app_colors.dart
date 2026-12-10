@@ -75,6 +75,23 @@ abstract final class AppColors {
   /// Szöveg a világos (szinkronizálás, ütközés) sávon.
   static const onSyncLight = brandDeep;
 
+  // Release-ek állapota (release nézet, roadmap).
+
+  /// Tervezett release (semleges szürke).
+  static const releasePlanned = Color(0xFF7A8794);
+
+  /// Folyamatban lévő release.
+  static const releaseInProgress = accent;
+
+  /// Kiadott release.
+  static const releaseReleased = success;
+
+  /// Lejárt, de még nem kiadott release (piros jelzés).
+  static const releaseOverdue = urgent;
+
+  /// A roadmap „ma” vonala.
+  static const roadmapToday = accent;
+
   /// A projektekhez választható színek.
   static const projectPalette = <int>[
     0xFF003049, // brand (sötétkék)

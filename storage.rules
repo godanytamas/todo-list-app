@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Csatolt fájlok: a feltöltő a saját users/{uid} ágára ír, de a fájl a
+// Csatolt fájlok (feladatok és release-ek): a feltöltő a saját users/{uid} ágára ír, de a fájl a
 // feladat projektje tulajdonosának tárhelykvótájába számít (customMetadata
 // billTo; gyors listás feladatnál a feltöltőé). Feltölteni csak fizetős
 // csomaggal lehet; a korlátok a functions/tiers.js táblázatát követik
@@ -49,6 +49,10 @@ service firebase.storage {
         && size <= 50 * 1024 * 1024;
     }
 
+    function releaseAccess(releaseId) {
+      return firestore.get(/databases/(default)/documents/releases/$(releaseId)).data.access;
+    }
+
     match /users/{uid}/{allPaths=**} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
     }
@@ -65,6 +69,23 @@ service firebase.storage {
               request.resource.size)
           : ((request.resource.metadata.billTo == uid
               || request.resource.metadata.billTo in taskAccess(taskId))
+            && fitsQuota(subOf(request.resource.metadata.billTo), request.resource.size)));
+    }
+
+    // Release dokumentumai: ugyanaz a számlázás, mint a feladat
+    // csatolmányainál (a release projektjének tulajdonosa / csapata).
+    match /users/{uid}/releases/{releaseId}/{file} {
+      allow read, delete: if request.auth != null
+        && request.auth.uid in releaseAccess(releaseId);
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.metadata.billTo is string
+        && request.auth.uid in releaseAccess(releaseId)
+        && (request.resource.metadata.billTo.matches('team:.+')
+          ? teamUploadOk(teamOf(request.resource.metadata.billTo.split(':')[1]),
+              request.resource.size)
+          : ((request.resource.metadata.billTo == uid
+              || request.resource.metadata.billTo in releaseAccess(releaseId))
             && fitsQuota(subOf(request.resource.metadata.billTo), request.resource.size)));
     }
   }

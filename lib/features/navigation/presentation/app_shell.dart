@@ -10,9 +10,17 @@ import 'app_sidebar.dart';
 /// Az alkalmazás kerete. Széles képernyőn (desktop, tablet) állandó
 /// oldalmenü, keskenyen (telefon) ugyanez fiókként (drawer) nyílik.
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, required this.location, required this.child});
+  const AppShell({
+    super.key,
+    required this.location,
+    this.tag,
+    required this.child,
+  });
 
   final String location;
+
+  /// A cím `tag` paramétere (a projekt címke szűrője).
+  final String? tag;
   final Widget child;
 
   @override
@@ -37,7 +45,9 @@ class _AppShellState extends State<AppShell> {
               width: 280,
               child: Material(
                 color: Theme.of(context).colorScheme.surfaceContainerLow,
-                child: SafeArea(child: AppSidebar(location: location)),
+                child: SafeArea(
+                  child: AppSidebar(location: location, tag: widget.tag),
+                ),
               ),
             ),
             const VerticalDivider(width: 1),
@@ -55,6 +65,7 @@ class _AppShellState extends State<AppShell> {
             child: Builder(
               builder: (context) => AppSidebar(
                 location: location,
+                tag: widget.tag,
                 onNavigated: () => Navigator.of(context).maybePop(),
               ),
             ),

@@ -126,4 +126,33 @@ abstract final class AppFontSizes {
 
   /// A PDF lábléce (oldalszám).
   static const double pdfFooter = 8;
+
+  // Release-ek és roadmap.
+
+  /// A release szekció fejlécében a név.
+  static const double releaseTitle = 15;
+
+  /// A release fejlécének adatai (dátum, darabszám, idő).
+  static const double releaseMeta = 12;
+
+  /// Állapot címke (Tervezett, Folyamatban, Kiadva).
+  static const double releaseStatus = 11;
+
+  /// A roadmap idővonalán a hónap / negyedév fejléc.
+  static const double roadmapPeriod = 12;
+
+  /// A roadmapen a release neve.
+  static const double roadmapLabel = 12;
+
+  /// A roadmap sávjának neve (projekt).
+  static const double roadmapLane = 13;
+
+  /// A projekt összefoglalójának számai (pl. nyitott feladatok).
+  static const double summaryStatValue = 22;
+
+  /// A számok alatti felirat az összefoglalóban.
+  static const double summaryStatLabel = 12;
+
+  /// Az oldalmenü projekt fejléce (← projekt neve).
+  static const double navProjectHeader = 14;
 }

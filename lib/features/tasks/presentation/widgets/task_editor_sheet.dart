@@ -46,11 +46,14 @@ import '../../data/task_sync.dart';
 
 import 'package:firebase_kit/firebase_kit.dart' show FieldSync;
 
+import '../../../releases/application/releases_providers.dart';
+import '../../../releases/domain/release.dart';
 import '../../../team/application/team_providers.dart';
 import '../../../team/domain/team.dart';
 import '../../../subscription/application/subscription_providers.dart';
 import '../../../subscription/presentation/pro_gate.dart';
 import '../../../../core/theme/app_font_sizes.dart';
+import '../../../projects/presentation/widgets/project_view.dart';
 
 /// Feladat létrehozása (kis felugró: cím és típus) vagy egy meglévő
 /// feladat adatlapjának megnyitása (teljes képernyő).
@@ -91,8 +94,8 @@ void leaveTask(BuildContext context, TodoTask task) {
   final to =
       taskReturnTo ??
       (task.projectId.isEmpty
-          ? AppRoutes.home
-          : AppRoutes.project(task.projectId));
+          ? AppRoutes.projects
+          : AppRoutes.projectSection(task.projectId, ProjectSection.tasks));
   taskReturnTo = null;
   GoRouter.of(context).go(to);
 }
@@ -281,6 +284,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
   /// A választott köztes állapot (a kész állapotot az [_isDone] jelzi).
   late String? _stateId = widget.task.stateId;
   late String? _assigneeId = widget.task.assigneeId;
+  late String? _releaseId = widget.task.releaseId;
   bool _titleError = false;
 
   /// A szerkesztés alapja: amiből a szerkesztő indult, illetve a legutóbbi
@@ -311,6 +315,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     'attachments': [for (final a in _attachments) a.id],
     'type': _type.name,
     'assignee': _assigneeId,
+    'release': _releaseId,
     'project': _projectId,
   });
 
@@ -616,6 +621,8 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
           _subtasks = [...t.subtasks];
         case TaskSync.attachments:
           _attachments = [...t.attachments];
+        case TaskSync.release:
+          _releaseId = t.releaseId;
       }
     }
   }
@@ -663,6 +670,10 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
       hasDueTime: _due != null && _hasTime,
       tags: _tags,
       attachments: _attachments,
+      // Release csak ugyanabban a projektben (áthelyezéskor elvész).
+      releaseId: () => projectId.isEmpty || projectId != widget.task.projectId
+          ? null
+          : _releaseId,
       // Csak a (cél)projekt tagja lehet felelős.
       assigneeId: () {
         final members = ref.read(projectProvider(projectId))?.members;
@@ -764,6 +775,14 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
       if (me != null && (project?.members.contains(me) ?? false)) me,
       for (final m in otherMembers(project, me)) m.uid,
     ];
+    // A projekt release-ei (csak fizetős projektben választható).
+    final releases =
+        _projectId.isNotEmpty &&
+            _projectId == widget.task.projectId &&
+            ref.watch(releasesEnabledProvider(_projectId))
+        ? (ref.watch(projectReleasesProvider(_projectId)).value ??
+              const <Release>[])
+        : const <Release>[];
     final states = _projectId.isEmpty
         ? null
         : ref.watch(projectProvider(_projectId))?.states;
@@ -1021,6 +1040,31 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
             ),
           ),
         ],
+      ],
+      if (releases.isNotEmpty || _releaseId != null) ...[
+        _Section(title: l10n.taskRelease),
+        AdaptiveDropdown<String>(
+          key: ValueKey('taskRelease-$_releaseId'),
+          fieldKey: const Key('taskRelease'),
+          value: _releaseId ?? '',
+          sheetTitle: l10n.taskRelease,
+          items: [
+            DropdownMenuItem(value: '', child: Text(l10n.releaseBacklog)),
+            for (final r in releases)
+              DropdownMenuItem(
+                value: r.id,
+                child: Text(r.name, overflow: TextOverflow.ellipsis),
+              ),
+            // Törölt / nem látható release: maradjon kiválasztható érték.
+            if (_releaseId != null && !releases.any((r) => r.id == _releaseId))
+              DropdownMenuItem(
+                value: _releaseId!,
+                child: Text(l10n.releaseUnknown),
+              ),
+          ],
+          onChanged: (v) =>
+              setState(() => _releaseId = (v == null || v.isEmpty) ? null : v),
+        ),
       ],
       _Section(title: l10n.taskDue),
       Wrap(

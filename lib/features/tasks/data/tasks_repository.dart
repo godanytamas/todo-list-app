@@ -235,6 +235,23 @@ class TasksRepository {
     }
   }
 
+  /// Áthelyezés egy release-be (null: vissza a Backlogba), azonnal (pl.
+  /// a release nézetben húzva). Csak a `releaseId` mező íródik.
+  Future<void> setRelease(TodoTask task, String? releaseId) async {
+    if (task.projectId.isEmpty || task.releaseId == releaseId) return;
+    await _col.update(task.id, {
+      'releaseId': releaseId,
+      ..._stamp(
+        task.id,
+        TaskSync.groups(task),
+        TaskSync.groups(task.copyWith(releaseId: () => releaseId)),
+        const [TaskSync.release],
+      ),
+      'updatedBy': _uid,
+      'updatedAt': FirestoreConverters.serverTimestamp,
+    });
+  }
+
   /// Kész állapot beállítása. Ütemezett feladat teljesítésekor létrejön a
   /// következő előfordulás (új feladat a következő határidővel, kipipálatlan
   /// részfeladatokkal); a pipa visszavonásakor ez törlődik, ha még nincs
@@ -393,6 +410,8 @@ class TasksRepository {
     'tags': t.tags,
     'subtasks': t.subtasks.map(_subtaskTo).toList(),
     'attachments': [for (final a in t.attachments) a.toMap()],
+    // Gyors listán nincs release.
+    'releaseId': t.projectId.isEmpty ? null : t.releaseId,
     'subtaskDoneAt': FirestoreConverters.fromDateTime(
       _lastSubtaskDone(t.subtasks),
     ),
@@ -444,6 +463,7 @@ class TasksRepository {
     assigneeId: d['assigneeId'] as String?,
     updatedBy: d['updatedBy'] as String?,
     timeEntries: TimeEntry.listFrom(d['timeEntries']),
+    releaseId: d['releaseId'] as String?,
   );
 
   Map<String, dynamic> _to(TodoTask t) => {

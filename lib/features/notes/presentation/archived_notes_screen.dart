@@ -19,6 +19,7 @@ import '../application/notes_providers.dart';
 import '../domain/project_note.dart';
 import 'note_actions.dart';
 import 'widgets/note_card.dart';
+import '../../projects/presentation/widgets/project_view.dart';
 
 /// Egy projekt archivált jegyzetei. Innen lehet őket visszaállítani vagy
 /// véglegesen törölni; rákoppintva megnyílnak (olvasásra, szerkesztésre).
@@ -55,7 +56,9 @@ class ArchivedNotesScreen extends ConsumerWidget {
         title: ProjectBreadcrumb(
           project: project,
           subtitle: l10n.notesArchivedTitle,
-          onBack: () => context.go(AppRoutes.project(projectId)),
+          onBack: () => context.go(
+            AppRoutes.projectSection(projectId, ProjectSection.notes),
+          ),
         ),
         actions: appBarActions(),
       ),

@@ -12,6 +12,9 @@ import '../../features/notes/presentation/archived_notes_screen.dart';
 import '../../features/notes/presentation/note_screen.dart';
 import '../../features/projects/presentation/project_detail_screen.dart';
 import '../../features/projects/presentation/projects_screen.dart';
+import '../../features/projects/presentation/widgets/project_view.dart';
+import '../../features/releases/presentation/release_screen.dart';
+import '../../features/releases/presentation/roadmap_screen.dart';
 import '../../features/search/presentation/search_screen.dart';
 import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/search/presentation/recently_done_screen.dart';
@@ -41,6 +44,9 @@ abstract final class AppRoutes {
   static const notifications = '/notifications';
   static const timeReport = '/time-report';
 
+  /// Összesített roadmap (minden projekt release-ei).
+  static const roadmap = '/roadmap';
+
   /// Keresés, opcionálisan előre kitöltött szöveggel vagy címkével.
   static String search({String? query, String? tag, String? segment}) => Uri(
     path: searchPath,
@@ -51,7 +57,24 @@ abstract final class AppRoutes {
     },
   ).toString().replaceFirst(RegExp(r'\?$'), '');
 
+  /// A projekt összefoglalója (a projekt kiválasztásakor ez nyílik meg).
   static String project(String id) => '/project/$id';
+
+  /// A projekt egy oldala (jegyzetek, feladatok, board…). A feladatok és a
+  /// board egy címkére szűrhető ([tag]).
+  static String projectSection(
+    String id,
+    ProjectSection section, {
+    String? tag,
+  }) {
+    final segment = section.segment;
+    if (segment == null) return project(id);
+    return Uri(
+      path: '/project/$id/$segment',
+      queryParameters: tag == null ? null : {'tag': tag},
+    ).toString();
+  }
+
   static String projectSettings(String id) => '/project/$id/settings';
 
   /// A projekt archivált jegyzetei.
@@ -64,6 +87,10 @@ abstract final class AppRoutes {
 
   /// A feladat adatlapja (a helyén, megnyitott szerkesztővel).
   static String task(String id) => '/task/$id';
+
+  /// Egy release adatlapja.
+  static String release(String projectId, String releaseId) =>
+      '/project/$projectId/release/$releaseId';
 
   static const _public = {signIn, register, forgotPassword};
 }
@@ -79,7 +106,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   ref.onDispose(refresh.dispose);
 
   return GoRouter(
-    initialLocation: AppRoutes.home,
+    // Nyitóoldal: a projektek listája (még nincs projekt kiválasztva).
+    initialLocation: AppRoutes.projects,
     refreshListenable: refresh,
     redirect: (context, state) {
       final auth = ref.read(authStateProvider);
@@ -95,7 +123,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       if (isPublic || loc == AppRoutes.splash) {
         // A meghívó linkjéről indult bejelentkezés után oda térünk vissza.
         final invite = ref.read(pendingInviteProvider);
-        return invite == null ? AppRoutes.home : AppRoutes.invite(invite);
+        return invite == null ? AppRoutes.projects : AppRoutes.invite(invite);
       }
       return null;
     },
@@ -131,8 +159,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // tartalom képernyője újraépül, így pl. a kipipált feladatok csak a
       // képernyő elhagyásakor kerülnek át a lezártak közé.
       ShellRoute(
-        builder: (context, state, child) =>
-            AppShell(location: state.uri.path, child: child),
+        builder: (context, state, child) => AppShell(
+          location: state.uri.path,
+          tag: state.uri.queryParameters['tag'],
+          child: child,
+        ),
         routes: [
           GoRoute(
             path: AppRoutes.home,
@@ -172,6 +203,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ),
           ),
           GoRoute(
+            path: AppRoutes.roadmap,
+            pageBuilder: (_, state) => NoTransitionPage(
+              key: state.pageKey,
+              child: const RoadmapScreen(),
+            ),
+          ),
+          GoRoute(
             path: AppRoutes.tags,
             pageBuilder: (_, state) =>
                 NoTransitionPage(key: state.pageKey, child: const TagsScreen()),
@@ -183,11 +221,19 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               child: const ProjectsScreen(),
             ),
           ),
-          // A projekt oldala: jegyzetek és feladatok.
+          // A projekt összefoglalója és oldalai (jegyzetek, feladatok,
+          // board, release-ek, roadmap).
           GoRoute(
             path: '/project/:projectId',
-            pageBuilder: (_, state) => _projectPage(state),
+            pageBuilder: (_, state) =>
+                _projectPage(state, ProjectSection.summary),
           ),
+          for (final section in ProjectSection.values)
+            if (section.segment != null)
+              GoRoute(
+                path: '/project/:projectId/${section.segment}',
+                pageBuilder: (_, state) => _projectPage(state, section),
+              ),
           // A jegyzet teljes képernyőn (a fejléc mutatja a projektet).
           GoRoute(
             path: '/project/:projectId/note/:noteId',
@@ -196,6 +242,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               child: NoteScreen(
                 projectId: state.pathParameters['projectId']!,
                 noteId: state.pathParameters['noteId']!,
+              ),
+            ),
+          ),
+          // Egy release adatlapja (jegyzet, dokumentumok, feladatok).
+          GoRoute(
+            path: '/project/:projectId/release/:releaseId',
+            pageBuilder: (_, state) => NoTransitionPage(
+              key: state.pageKey,
+              child: ReleaseScreen(
+                projectId: state.pathParameters['projectId']!,
+                releaseId: state.pathParameters['releaseId']!,
               ),
             ),
           ),
@@ -277,10 +334,15 @@ bool get _instantTransitions =>
       _ => false,
     };
 
-Page<void> _projectPage(GoRouterState state) {
+Page<void> _projectPage(GoRouterState state, ProjectSection section) {
   final projectId = state.pathParameters['projectId']!;
+  final tag = state.uri.queryParameters['tag'];
   return NoTransitionPage(
-    key: ValueKey('project-$projectId'),
-    child: ProjectDetailScreen(projectId: projectId),
+    key: ValueKey('project-$projectId-${section.name}-${tag ?? ''}'),
+    child: ProjectDetailScreen(
+      projectId: projectId,
+      section: section,
+      tag: tag,
+    ),
   );
 }

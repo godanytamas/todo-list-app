@@ -4,6 +4,7 @@ import 'package:firebase_kit/firebase_kit.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../releases/application/releases_providers.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/firebase_providers.dart';
 import '../../../core/theme/app_theme.dart';
@@ -85,6 +86,7 @@ class _ConflictCard extends ConsumerWidget {
       value: FieldSync.decode(encoded),
       project: project,
       me: me,
+      releaseNames: ref.watch(releaseNamesProvider),
     );
     final isNote = c.collection == NotesRepository.syncCollection;
 
@@ -229,6 +231,7 @@ Future<bool?> showSaveConflictSheet(
         value: v,
         project: project,
         me: me,
+        releaseNames: ref.watch(releaseNamesProvider),
       );
       return AdaptiveForm(
         title: Text(l10n.syncSaveConflictTitle),

@@ -23,6 +23,7 @@ A korlátok egyetlen táblázatban vannak, három helyen tükrözve:
 | időkimutatás export (vágólap, CSV, PDF) | nincs | van | van |
 | jegyzetzár kulcsszinkron (iCloud, KMS letét) | nincs | van | van |
 | privát jegyzet közös projektben | nincs | nincs | van |
+| release-ek és roadmap (a projekt tulajdonosáé dönt) | nincs | van | van |
 | tevékenységnapló megőrzése | 30 nap | 90 nap | 365 nap |
 | ár | 0 | €2.99/hó, €24.99/év | €4.99/fő/hó, €49.99/fő/év, min. 2 hely |
 

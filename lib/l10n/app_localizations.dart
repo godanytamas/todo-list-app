@@ -1811,7 +1811,7 @@ abstract class AppLocalizations {
   /// No description provided for @stateTodo.
   ///
   /// In en, this message translates to:
-  /// **'To do'**
+  /// **'Backlog'**
   String get stateTodo;
 
   /// No description provided for @stateDone.
@@ -4183,6 +4183,384 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Invite user'**
   String get shareInviteTitle;
+
+  /// No description provided for @viewReleases.
+  ///
+  /// In en, this message translates to:
+  /// **'Releases'**
+  String get viewReleases;
+
+  /// No description provided for @viewRoadmap.
+  ///
+  /// In en, this message translates to:
+  /// **'Roadmap'**
+  String get viewRoadmap;
+
+  /// No description provided for @navRoadmap.
+  ///
+  /// In en, this message translates to:
+  /// **'Roadmap'**
+  String get navRoadmap;
+
+  /// No description provided for @proReleases.
+  ///
+  /// In en, this message translates to:
+  /// **'Releases and the roadmap are a Pro feature. With Pro you can group tasks into releases, track their progress and plan them on a timeline.'**
+  String get proReleases;
+
+  /// No description provided for @syncGroupRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Release'**
+  String get syncGroupRelease;
+
+  /// No description provided for @taskRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Release'**
+  String get taskRelease;
+
+  /// No description provided for @releaseUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown release'**
+  String get releaseUnknown;
+
+  /// No description provided for @releaseBacklog.
+  ///
+  /// In en, this message translates to:
+  /// **'Backlog'**
+  String get releaseBacklog;
+
+  /// No description provided for @releaseBacklogEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No open tasks outside releases.'**
+  String get releaseBacklogEmpty;
+
+  /// No description provided for @releaseStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get releaseStatus;
+
+  /// No description provided for @releaseStatusPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned'**
+  String get releaseStatusPlanned;
+
+  /// No description provided for @releaseStatusInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get releaseStatusInProgress;
+
+  /// No description provided for @releaseStatusReleased.
+  ///
+  /// In en, this message translates to:
+  /// **'Released'**
+  String get releaseStatusReleased;
+
+  /// No description provided for @releaseNoDate.
+  ///
+  /// In en, this message translates to:
+  /// **'No target date'**
+  String get releaseNoDate;
+
+  /// No description provided for @releaseOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue · {date}'**
+  String releaseOverdue(String date);
+
+  /// No description provided for @releaseNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New release'**
+  String get releaseNew;
+
+  /// No description provided for @releaseNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Release name, e.g. v1.2'**
+  String get releaseNameHint;
+
+  /// No description provided for @releaseNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the release a name.'**
+  String get releaseNameRequired;
+
+  /// No description provided for @releaseTargetDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Target date'**
+  String get releaseTargetDate;
+
+  /// No description provided for @releaseStartDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get releaseStartDate;
+
+  /// No description provided for @releaseDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Dates'**
+  String get releaseDates;
+
+  /// No description provided for @releaseDatesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'With a start date the release shows as a bar on the roadmap, otherwise as a milestone.'**
+  String get releaseDatesHint;
+
+  /// No description provided for @releaseColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Color'**
+  String get releaseColor;
+
+  /// No description provided for @releaseColorProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Project color'**
+  String get releaseColorProject;
+
+  /// No description provided for @releaseHideReleased.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide released ({count})'**
+  String releaseHideReleased(int count);
+
+  /// No description provided for @releaseEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No releases yet. Create one, then drag tasks into it.'**
+  String get releaseEmpty;
+
+  /// No description provided for @releaseExpand.
+  ///
+  /// In en, this message translates to:
+  /// **'Show tasks'**
+  String get releaseExpand;
+
+  /// No description provided for @releaseCollapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide tasks'**
+  String get releaseCollapse;
+
+  /// No description provided for @releaseProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done}/{total} done ({percent}%)'**
+  String releaseProgress(int done, int total, int percent);
+
+  /// No description provided for @releaseDropHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag tasks here.'**
+  String get releaseDropHere;
+
+  /// No description provided for @releaseNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This release doesn\'t exist or you no longer have access to it.'**
+  String get releaseNotFound;
+
+  /// No description provided for @releaseSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Release saved'**
+  String get releaseSaved;
+
+  /// No description provided for @releaseDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete release'**
+  String get releaseDeleteTitle;
+
+  /// No description provided for @releaseDeleteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The release and its documents will be deleted. Its tasks stay and move back to the Backlog.'**
+  String get releaseDeleteMessage;
+
+  /// No description provided for @releaseAddTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Add task'**
+  String get releaseAddTask;
+
+  /// No description provided for @releaseRemoveTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get releaseRemoveTask;
+
+  /// No description provided for @releaseNotesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Description, release notes…'**
+  String get releaseNotesHint;
+
+  /// No description provided for @releaseDocuments.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents'**
+  String get releaseDocuments;
+
+  /// No description provided for @releaseTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks'**
+  String get releaseTasks;
+
+  /// No description provided for @releaseNoTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'No tasks in this release yet.'**
+  String get releaseNoTasks;
+
+  /// No description provided for @roadmapMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'Months'**
+  String get roadmapMonths;
+
+  /// No description provided for @roadmapQuarters.
+  ///
+  /// In en, this message translates to:
+  /// **'Quarters'**
+  String get roadmapQuarters;
+
+  /// No description provided for @roadmapQuarter.
+  ///
+  /// In en, this message translates to:
+  /// **'Q{quarter} {year}'**
+  String roadmapQuarter(int quarter, String year);
+
+  /// No description provided for @roadmapEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No releases yet. Create releases in a project\'s Releases view.'**
+  String get roadmapEmpty;
+
+  /// No description provided for @roadmapUndated.
+  ///
+  /// In en, this message translates to:
+  /// **'No target date'**
+  String get roadmapUndated;
+
+  /// No description provided for @roadmapProTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Roadmap'**
+  String get roadmapProTitle;
+
+  /// No description provided for @projectSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary'**
+  String get projectSummary;
+
+  /// No description provided for @navBackToProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to projects'**
+  String get navBackToProjects;
+
+  /// No description provided for @tasksTabOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get tasksTabOpen;
+
+  /// No description provided for @tasksTabRecentlyDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently completed'**
+  String get tasksTabRecentlyDone;
+
+  /// No description provided for @projectRecentlyDoneEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No completed tasks in this project yet.'**
+  String get projectRecentlyDoneEmpty;
+
+  /// No description provided for @summaryOpenTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Open tasks'**
+  String get summaryOpenTasks;
+
+  /// No description provided for @summaryDoneTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get summaryDoneTasks;
+
+  /// No description provided for @summaryNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get summaryNotes;
+
+  /// No description provided for @summaryActiveRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Current release'**
+  String get summaryActiveRelease;
+
+  /// No description provided for @summaryUpNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Up next'**
+  String get summaryUpNext;
+
+  /// No description provided for @summaryRecentNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent notes'**
+  String get summaryRecentNotes;
+
+  /// No description provided for @summaryShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get summaryShowAll;
+
+  /// No description provided for @summaryNoOpenTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'No open tasks.'**
+  String get summaryNoOpenTasks;
+
+  /// No description provided for @notesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No notes yet.'**
+  String get notesEmpty;
+
+  /// No description provided for @releaseRemoveTaskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove task'**
+  String get releaseRemoveTaskTitle;
+
+  /// No description provided for @releaseRemoveTaskMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” will be removed from this release. The task itself is not deleted.'**
+  String releaseRemoveTaskMessage(String name);
+
+  /// No description provided for @releaseAddTaskSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search tasks…'**
+  String get releaseAddTaskSearchHint;
 }
 
 class _AppLocalizationsDelegate

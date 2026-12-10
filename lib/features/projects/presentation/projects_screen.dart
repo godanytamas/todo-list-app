@@ -10,6 +10,7 @@ import '../../../core/router/app_router.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/breakpoints.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/page_width.dart';
 import '../../navigation/presentation/app_shell.dart';
 import '../../sharing/application/sharing_providers.dart';
 import '../../sharing/presentation/widgets/invite_card.dart';
@@ -102,48 +103,54 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
               message: l10n.projectsEmptyMessage,
             );
           }
-          return ListView(
-            key: const Key('projectList'),
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-            children: [
-              // A nekem szóló, még megválaszolatlan meghívók.
-              if (invites.isNotEmpty) ...[
-                section(l10n.shareInvitesSection),
-                for (final i in invites)
+          // Középen, fix szélességgel (mint a többi listaoldal).
+          return PageGutterBuilder(
+            builder: (context, gutter) => ListView(
+              key: const Key('projectList'),
+              padding: EdgeInsets.fromLTRB(gutter, 8, gutter, 96),
+              children: [
+                // A nekem szóló, még megválaszolatlan meghívók.
+                if (invites.isNotEmpty) ...[
+                  section(l10n.shareInvitesSection),
+                  for (final i in invites)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: InviteCard(invite: i),
+                    ),
+                ],
+                if (invites.isNotEmpty || shared.isNotEmpty)
+                  section(l10n.shareMyProjects),
+                if (wide && active.isNotEmpty) const ProjectListHeader(),
+                if (active.isEmpty)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: InviteCard(invite: i),
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Text(
+                      l10n.projectsEmpty,
+                      textAlign: TextAlign.center,
+                    ),
                   ),
-              ],
-              if (invites.isNotEmpty || shared.isNotEmpty)
-                section(l10n.shareMyProjects),
-              if (wide && active.isNotEmpty) const ProjectListHeader(),
-              if (active.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 24),
-                  child: Text(l10n.projectsEmpty, textAlign: TextAlign.center),
-                ),
-              for (final p in active) row(p),
-              if (shared.isNotEmpty) ...[
-                section(
-                  l10n.shareSharedWithMe,
-                  key: const Key('sharedProjectsSection'),
-                ),
-                for (final p in shared) row(p),
-              ],
-              if (archived.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                _ArchivedToggle(
-                  count: archived.length,
-                  expanded: _showArchived,
-                  onTap: () => setState(() => _showArchived = !_showArchived),
-                ),
-                if (_showArchived) ...[
+                for (final p in active) row(p),
+                if (shared.isNotEmpty) ...[
+                  section(
+                    l10n.shareSharedWithMe,
+                    key: const Key('sharedProjectsSection'),
+                  ),
+                  for (final p in shared) row(p),
+                ],
+                if (archived.isNotEmpty) ...[
                   const SizedBox(height: 8),
-                  for (final p in archived) row(p),
+                  _ArchivedToggle(
+                    count: archived.length,
+                    expanded: _showArchived,
+                    onTap: () => setState(() => _showArchived = !_showArchived),
+                  ),
+                  if (_showArchived) ...[
+                    const SizedBox(height: 8),
+                    for (final p in archived) row(p),
+                  ],
                 ],
               ],
-            ],
+            ),
           );
         },
       ),

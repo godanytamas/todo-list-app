@@ -45,7 +45,12 @@ class TodoTask {
     this.assigneeId,
     this.updatedBy,
     this.timeEntries = const [],
+    this.releaseId,
   });
+
+  /// A projekt release-e, amelybe a feladat tartozik (egyszerre legfeljebb
+  /// egy), vagy null: a „Backlog” (gyors listán mindig null).
+  final String? releaseId;
 
   /// Típus: feladat, hiba vagy kérdés.
   final TaskType type;
@@ -171,6 +176,7 @@ class TodoTask {
     String? Function()? stateId,
     List<TaskAttachment>? attachments,
     String? Function()? assigneeId,
+    String? Function()? releaseId,
   }) => TodoTask(
     id: id,
     projectId: projectId ?? this.projectId,
@@ -197,5 +203,6 @@ class TodoTask {
     assigneeId: assigneeId != null ? assigneeId() : this.assigneeId,
     updatedBy: updatedBy,
     timeEntries: timeEntries,
+    releaseId: releaseId != null ? releaseId() : this.releaseId,
   );
 }

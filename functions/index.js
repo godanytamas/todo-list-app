@@ -421,9 +421,9 @@ async function userByEmail(email) {
   }
 }
 
-/** A projekt feladatainak és jegyzeteinek `access` mezője = a tagok. */
+/** A projekt feladatainak, jegyzeteinek és release-einek `access` mezője = a tagok. */
 async function syncAccess(projectId, members) {
-  for (const name of ["tasks", "notes"]) {
+  for (const name of ["tasks", "notes", "releases"]) {
     const snap = await db.collection(name).where("projectId", "==", projectId).get();
     // A privát jegyzet csak a szerzőjéé marad (Team funkció).
     const docs = snap.docs.filter((d) => d.get("private") !== true);
@@ -1363,16 +1363,18 @@ exports.adminSubscription = onRequest(
 // fizetős csomagot ellenőrzik, itt a pontos kvótát és a billTo helyességét.
 // ---------------------------------------------------------------------------
 
-const TASK_FILE = /^users\/([^/]+)\/tasks\/([^/]+)\/[^/]+$/;
+// Feladat csatolmánya (users/{uid}/tasks/{taskId}/…) vagy release
+// dokumentuma (users/{uid}/releases/{releaseId}/…).
+const TASK_FILE = /^users\/([^/]+)\/(tasks|releases)\/([^/]+)\/[^/]+$/;
 
 /**
- * Kinek a kvótájába számít a feladat csatolmánya: csapatprojektben a
- * csapatéba ("team:<id>"), személyes projektben a tulajdonoséba, gyors
- * listán a feltöltőjébe.
+ * Kinek a kvótájába számít a feladat csatolmánya / release dokumentuma:
+ * csapatprojektben a csapatéba ("team:<id>"), személyes projektben a
+ * tulajdonoséba, gyors listán a feltöltőjébe.
  */
-async function billingTarget(uploader, taskId) {
-  const task = await db.doc(`tasks/${taskId}`).get();
-  const projectId = task.exists ? task.get("projectId") : "";
+async function billingTarget(uploader, docId, kind = "tasks") {
+  const doc = await db.doc(`${kind}/${docId}`).get();
+  const projectId = doc.exists ? doc.get("projectId") : "";
   if (!projectId) return uploader;
   const project = await db.doc(`projects/${projectId}`).get();
   if (!project.exists) return uploader;
@@ -1384,12 +1386,12 @@ exports.onAttachmentUploaded = onObjectFinalized({ region: "us-east1" }, async (
   const obj = event.data;
   const m = TASK_FILE.exec(obj.name || "");
   if (!m) return;
-  const [, uploader, taskId] = m;
+  const [, uploader, kind, docId] = m;
   const meta = obj.metadata || {};
   if (meta.billed === "yes") return;
   const size = Number(obj.size) || 0;
   const file = admin.storage().bucket(obj.bucket).file(obj.name);
-  const target = await billingTarget(uploader, taskId);
+  const target = await billingTarget(uploader, docId, kind);
 
   let accepted = meta.billTo === target;
   let billedTeam = "";
@@ -2445,7 +2447,7 @@ exports.deleteAccount = onCall({ region: "europe-west1", timeoutSeconds: 300 }, 
   const projects = await db.collection("projects").where("members", "array-contains", uid).get();
   for (const p of projects.docs) {
     if (p.get("ownerId") === uid) {
-      for (const name of ["tasks", "notes"]) {
+      for (const name of ["tasks", "notes", "releases"]) {
         const docs = await db.collection(name).where("projectId", "==", p.id).get();
         for (const d of docs.docs) await db.recursiveDelete(d.ref);
       }

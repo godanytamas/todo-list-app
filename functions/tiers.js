@@ -23,6 +23,7 @@ const TIERS = {
     noteKeySync: false,
     privateNotes: false,
     activityRetentionDays: 30,
+    releases: false,
   },
   pro: {
     paid: true,
@@ -36,6 +37,7 @@ const TIERS = {
     noteKeySync: true,
     privateNotes: false,
     activityRetentionDays: 90,
+    releases: true,
   },
   // Csapat csomag: helyenként fizetett, a tárhely a csapaté
   // (storageQuotaBytes helyenként értendő), legalább 2 hely.
@@ -51,6 +53,7 @@ const TIERS = {
     noteKeySync: true,
     privateNotes: true,
     activityRetentionDays: 365,
+    releases: true,
   },
 };
 

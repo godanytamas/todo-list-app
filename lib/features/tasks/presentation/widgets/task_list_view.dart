@@ -26,7 +26,12 @@ class TaskListView extends ConsumerStatefulWidget {
     this.header = const [],
     this.showQuickAdd = true,
     this.showState = false,
+    this.showCompleted = true,
   });
+
+  /// A lezárt feladatok lenyitható szakasza a lista alján. A projekt
+  /// feladatainál nincs: ott külön „Nemrég lezárt” fül van.
+  final bool showCompleted;
 
   /// Gyors hozzáadás mező a lista tetején (projektben nincs, ott a „+”).
   final bool showQuickAdd;
@@ -114,11 +119,13 @@ class _TaskListViewState extends ConsumerState<TaskListView> {
                 child: Center(child: Text(l10n.listAllDone)),
               ),
             for (final t in open) _tile(t),
-            const SizedBox(height: 8),
-            CompletedSection(
-              count: done.length,
-              children: [for (final t in done) _tile(t)],
-            ),
+            if (widget.showCompleted) ...[
+              const SizedBox(height: 8),
+              CompletedSection(
+                count: done.length,
+                children: [for (final t in done) _tile(t)],
+              ),
+            ],
           ],
         );
       },
