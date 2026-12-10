@@ -14,6 +14,7 @@ import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/actions_menu.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/page_width.dart';
 import '../../../core/widgets/swipe_to_delete.dart';
 import '../../goals/presentation/daily_goal_chip.dart';
 import '../../navigation/presentation/app_shell.dart';
@@ -77,65 +78,67 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             ),
         ]),
       ),
-      body: Column(
-        children: [
-          const _PushStatusBanner(),
-          if ((items.value ?? const []).isNotEmpty)
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: _KindFilter(
-                value: _filter,
-                onChanged: (k) => setState(() => _filter = k),
+      body: PageGutterBuilder(
+        builder: (context, gutter) => Column(
+          children: [
+            _PushStatusBanner(gutter: gutter),
+            if ((items.value ?? const []).isNotEmpty)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: _KindFilter(
+                  value: _filter,
+                  onChanged: (k) => setState(() => _filter = k),
+                ),
               ),
-            ),
-          Expanded(
-            child: AsyncValueView(
-              value: items.whenData(
-                (all) => _filter == null
-                    ? all
-                    : all.where((n) => n.kind == _filter).toList(),
-              ),
-              data: (list) => list.isEmpty
-                  ? EmptyState(
-                      icon: Icons.notifications_none_rounded,
-                      title: l10n.notificationsEmpty,
-                    )
-                  : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                      itemCount: list.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
-                      itemBuilder: (context, i) => SwipeToDelete(
-                        key: ValueKey(list[i].id),
-                        itemKey: list[i].id,
-                        onDelete: () => unawaited(repo.delete(list[i].id)),
-                        actions: [
-                          SwipeAction(
-                            key: Key('swipeRead-${list[i].id}'),
-                            icon: list[i].read
-                                ? Icons.mark_email_unread_outlined
-                                : Icons.drafts_outlined,
-                            label: list[i].read
-                                ? l10n.notificationsUnreadShort
-                                : l10n.notificationsReadShort,
-                            color: AppColors.brand,
-                            onTap: () => unawaited(
+            Expanded(
+              child: AsyncValueView(
+                value: items.whenData(
+                  (all) => _filter == null
+                      ? all
+                      : all.where((n) => n.kind == _filter).toList(),
+                ),
+                data: (list) => list.isEmpty
+                    ? EmptyState(
+                        icon: Icons.notifications_none_rounded,
+                        title: l10n.notificationsEmpty,
+                      )
+                    : ListView.separated(
+                        padding: EdgeInsets.fromLTRB(gutter, 8, gutter, 32),
+                        itemCount: list.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
+                        itemBuilder: (context, i) => SwipeToDelete(
+                          key: ValueKey(list[i].id),
+                          itemKey: list[i].id,
+                          onDelete: () => unawaited(repo.delete(list[i].id)),
+                          actions: [
+                            SwipeAction(
+                              key: Key('swipeRead-${list[i].id}'),
+                              icon: list[i].read
+                                  ? Icons.mark_email_unread_outlined
+                                  : Icons.drafts_outlined,
+                              label: list[i].read
+                                  ? l10n.notificationsUnreadShort
+                                  : l10n.notificationsReadShort,
+                              color: AppColors.brand,
+                              onTap: () => unawaited(
+                                repo.setRead(list[i].id, !list[i].read),
+                              ),
+                            ),
+                          ],
+                          child: NotificationTile(
+                            notification: list[i],
+                            onTap: () => unawaited(open(list[i])),
+                            onToggleRead: () => unawaited(
                               repo.setRead(list[i].id, !list[i].read),
                             ),
+                            onDelete: () => unawaited(repo.delete(list[i].id)),
                           ),
-                        ],
-                        child: NotificationTile(
-                          notification: list[i],
-                          onTap: () => unawaited(open(list[i])),
-                          onToggleRead: () => unawaited(
-                            repo.setRead(list[i].id, !list[i].read),
-                          ),
-                          onDelete: () => unawaited(repo.delete(list[i].id)),
                         ),
                       ),
-                    ),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -192,7 +195,9 @@ Future<void> openNotification(
 /// Ha ezen az eszközön nem sikerült a push regisztráció, itt látszik az
 /// oka, és újra lehet próbálni.
 class _PushStatusBanner extends ConsumerWidget {
-  const _PushStatusBanner();
+  const _PushStatusBanner({required this.gutter});
+
+  final double gutter;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -208,7 +213,7 @@ class _PushStatusBanner extends ConsumerWidget {
         return Container(
           key: const Key('pushStatus'),
           width: double.infinity,
-          margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          margin: EdgeInsets.fromLTRB(gutter, 8, gutter, 0),
           padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
           decoration: BoxDecoration(
             color: scheme.errorContainer,
@@ -392,6 +397,7 @@ class _KindFilter extends StatelessWidget {
     return SingleChildScrollView(
       key: const Key('notifFilters'),
       scrollDirection: Axis.horizontal,
+      // Teljes szélességű, nem a lista szélességéhez igazodik.
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Row(
         spacing: 8,

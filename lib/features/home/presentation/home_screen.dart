@@ -16,6 +16,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/providers/firebase_providers.dart';
 import '../../profile/application/user_profile.dart';
 import '../../../core/widgets/async_value_view.dart';
+import '../../../core/widgets/page_width.dart';
 import '../../navigation/presentation/app_shell.dart';
 import '../../projects/application/projects_providers.dart';
 import '../../projects/presentation/widgets/project_appearance.dart';
@@ -168,91 +169,100 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 s.urgent.isEmpty &&
                 s.byProject.isEmpty &&
                 pending.isEmpty;
-            return CustomScrollView(
-              slivers: [
-                if (allClear)
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: _AllClear(
-                      title: l10n.homeAllClearTitle,
-                      message: l10n.homeAllClearMessage,
+            return PageGutterBuilder(
+              builder: (context, gutter) => CustomScrollView(
+                slivers: [
+                  if (allClear)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: _AllClear(
+                        title: l10n.homeAllClearTitle,
+                        message: l10n.homeAllClearMessage,
+                      ),
                     ),
-                  ),
-                // Az olvasatlan értesítések legfelül.
-                if (pending.isNotEmpty) ...[
-                  _header(
-                    context,
-                    icon: Icons.notifications_active_rounded,
-                    title: l10n.homeNotifications,
-                    count: pending.length,
-                    color: AppColors.accent,
-                  ),
-                  SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    sliver: SliverList.separated(
-                      itemCount: pending.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
-                      itemBuilder: (context, i) {
-                        final n = pending[i];
-                        final repo = ref.read(notificationsRepositoryProvider);
-                        return NotificationTile(
-                          key: ValueKey('homeNotification-${n.id}'),
-                          notification: n,
-                          onTap: () =>
-                              unawaited(openNotification(context, ref, n)),
-                          onToggleRead: () => unawaited(repo.markRead(n.id)),
-                          onDelete: () => unawaited(repo.delete(n.id)),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-                // A sürgős feladatok elöl, külön szegmensben.
-                ..._section(
-                  context,
-                  icon: Icons.flag_rounded,
-                  title: l10n.homeUrgent,
-                  segment: 'urgent',
-                  tasks: s.urgent,
-                  contextOf: contextOf,
-                  color: AppColors.urgent,
-                  // A szegmens már jelzi, a soron nem kell külön.
-                  showUrgent: false,
-                ),
-                ..._section(
-                  context,
-                  icon: Icons.today_rounded,
-                  title: l10n.homeToday,
-                  segment: 'today',
-                  tasks: s.today,
-                  contextOf: contextOf,
-                ),
-                // Projektenként a nyitott feladatok (a projektek sorrendjében).
-                for (final p in projectList)
-                  if (s.byProject[p.id] case final tasks?)
-                    ..._section(
+                  // Az olvasatlan értesítések legfelül.
+                  if (pending.isNotEmpty) ...[
+                    _header(
                       context,
-                      icon: ProjectAppearance.icon(p.iconKey),
-                      title: p.name,
-                      segment: 'project-${p.id}',
-                      tasks: tasks,
-                      contextOf: (_) => '',
-                      color: Color(p.colorValue),
-                      onMore: () => context.go(AppRoutes.project(p.id)),
+                      icon: Icons.notifications_active_rounded,
+                      title: l10n.homeNotifications,
+                      count: pending.length,
+                      color: AppColors.accent,
+                      gutter: gutter,
                     ),
-                ..._section(
-                  context,
-                  icon: Icons.bolt_rounded,
-                  title: l10n.quickList,
-                  segment: 'quick',
-                  tasks: s.quick,
-                  contextOf: (_) => '',
-                ),
-                // Hely a lebegő + gombnak (üres oldalon nem kell, ott ne
-                // legyen görgethető az oldal).
-                if (!allClear)
-                  const SliverToBoxAdapter(child: SizedBox(height: 96)),
-              ],
+                    SliverPadding(
+                      padding: EdgeInsets.symmetric(horizontal: gutter),
+                      sliver: SliverList.separated(
+                        itemCount: pending.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
+                        itemBuilder: (context, i) {
+                          final n = pending[i];
+                          final repo = ref.read(
+                            notificationsRepositoryProvider,
+                          );
+                          return NotificationTile(
+                            key: ValueKey('homeNotification-${n.id}'),
+                            notification: n,
+                            onTap: () =>
+                                unawaited(openNotification(context, ref, n)),
+                            onToggleRead: () => unawaited(repo.markRead(n.id)),
+                            onDelete: () => unawaited(repo.delete(n.id)),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                  // A sürgős feladatok elöl, külön szegmensben.
+                  ..._section(
+                    context,
+                    icon: Icons.flag_rounded,
+                    title: l10n.homeUrgent,
+                    segment: 'urgent',
+                    tasks: s.urgent,
+                    contextOf: contextOf,
+                    color: AppColors.urgent,
+                    // A szegmens már jelzi, a soron nem kell külön.
+                    showUrgent: false,
+                    gutter: gutter,
+                  ),
+                  ..._section(
+                    context,
+                    icon: Icons.today_rounded,
+                    title: l10n.homeToday,
+                    segment: 'today',
+                    tasks: s.today,
+                    contextOf: contextOf,
+                    gutter: gutter,
+                  ),
+                  // Projektenként a nyitott feladatok (a projektek sorrendjében).
+                  for (final p in projectList)
+                    if (s.byProject[p.id] case final tasks?)
+                      ..._section(
+                        context,
+                        icon: ProjectAppearance.icon(p.iconKey),
+                        title: p.name,
+                        segment: 'project-${p.id}',
+                        tasks: tasks,
+                        contextOf: (_) => '',
+                        color: Color(p.colorValue),
+                        onMore: () => context.go(AppRoutes.project(p.id)),
+                        gutter: gutter,
+                      ),
+                  ..._section(
+                    context,
+                    icon: Icons.bolt_rounded,
+                    title: l10n.quickList,
+                    segment: 'quick',
+                    tasks: s.quick,
+                    contextOf: (_) => '',
+                    gutter: gutter,
+                  ),
+                  // Hely a lebegő + gombnak (üres oldalon nem kell, ott ne
+                  // legyen görgethető az oldal).
+                  if (!allClear)
+                    const SliverToBoxAdapter(child: SizedBox(height: 96)),
+                ],
+              ),
             );
           },
         ),
@@ -267,10 +277,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     String? subtitle,
     required int count,
     Color? color,
+    required double gutter,
   }) {
     final theme = Theme.of(context);
+    // A fejléc 4 px-szel beljebb kezdődik, mint a kártyák.
     return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
+      padding: EdgeInsets.fromLTRB(gutter + 4, 18, gutter + 4, 10),
       sliver: SliverToBoxAdapter(
         child: Row(
           children: [
@@ -331,6 +343,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     Color? color,
     bool showUrgent = true,
     VoidCallback? onMore,
+    required double gutter,
   }) {
     // Az üres szekció meg sem jelenik.
     if (tasks.isEmpty) return const [];
@@ -345,9 +358,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         subtitle: subtitle,
         count: tasks.length,
         color: color,
+        gutter: gutter,
       ),
       SliverPadding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: EdgeInsets.symmetric(horizontal: gutter),
         sliver: SliverList.separated(
           itemCount: shown.length,
           separatorBuilder: (_, _) => const SizedBox(height: 8),

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/widgets/async_value_view.dart';
+import '../../../../core/widgets/page_width.dart';
 import '../../application/task_sorting.dart';
 import '../../domain/todo_task.dart';
 import 'completed_section.dart';
@@ -59,13 +60,17 @@ class _TaskListViewState extends ConsumerState<TaskListView> {
     });
   }
 
-  Widget _tile(TodoTask t) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: TaskTile(
-      key: ValueKey(t.id),
-      task: t,
-      onDoneChanged: _onDoneChanged,
-      showState: widget.showState,
+  // Csak a listaelemek kapják a közös tartalomszélességet (mint az
+  // Összegzés), a fejléc, a gyors hozzáadás és a többi teljes szélességű.
+  Widget _tile(TodoTask t) => ContentWidth(
+    key: ValueKey(t.id),
+    child: Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: TaskTile(
+        task: t,
+        onDoneChanged: _onDoneChanged,
+        showState: widget.showState,
+      ),
     ),
   );
 

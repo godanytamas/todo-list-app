@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/utils/date_utils.dart';
 import '../../../core/widgets/async_value_view.dart';
+import '../../../core/widgets/page_width.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../goals/presentation/daily_goal_chip.dart';
 import '../../navigation/presentation/app_shell.dart';
@@ -60,31 +61,33 @@ class RecentlyDoneScreen extends ConsumerWidget {
             );
           }
           String? lastDay;
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-            children: [
-              for (final t in done) ...[
-                if (AppDates.friendly(t.completedAt ?? now, l10n) != lastDay)
+          return PageGutterBuilder(
+            builder: (context, gutter) => ListView(
+              padding: EdgeInsets.fromLTRB(gutter, 8, gutter, 32),
+              children: [
+                for (final t in done) ...[
+                  if (AppDates.friendly(t.completedAt ?? now, l10n) != lastDay)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
+                      child: Text(
+                        lastDay = AppDates.friendly(t.completedAt ?? now, l10n),
+                        // Ugyanolyan, mint a ráfordított idő kimutatás
+                        // szakaszcímei.
+                        style: theme.textTheme.labelLarge,
+                      ),
+                    ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
-                    child: Text(
-                      lastDay = AppDates.friendly(t.completedAt ?? now, l10n),
-                      // Ugyanolyan, mint a ráfordított idő kimutatás
-                      // szakaszcímei.
-                      style: theme.textTheme.labelLarge,
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: TaskTile(
+                      key: ValueKey(t.id),
+                      task: t,
+                      contextLabel: contextOf(t),
+                      showCompletedAt: true,
                     ),
                   ),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: TaskTile(
-                    key: ValueKey(t.id),
-                    task: t,
-                    contextLabel: contextOf(t),
-                    showCompletedAt: true,
-                  ),
-                ),
+                ],
               ],
-            ],
+            ),
           );
         },
       ),

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/async_value_view.dart';
+import '../../../core/widgets/page_width.dart';
 import '../../goals/presentation/daily_goal_chip.dart';
 import '../../navigation/presentation/app_shell.dart';
 import '../../projects/application/projects_providers.dart';
@@ -86,6 +87,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           final results = _filter.isEmpty
               ? const <TodoTask>[]
               : TaskSearch.apply(all, _filter);
+          // A keresőmező és a szűrők teljes szélességűek, a találatok
+          // a közös tartalomszélességen (mint az Időkimutatás).
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [
@@ -237,22 +240,31 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               else if (results.isEmpty)
                 _Hint(text: l10n.searchNoResults, icon: Icons.search_off)
               else ...[
-                Padding(
-                  padding: const EdgeInsets.only(left: 4, bottom: 8),
-                  child: Text(
-                    l10n.searchResults(results.length),
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                ContentWidth(
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 4, bottom: 8),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        l10n.searchResults(results.length),
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
                     ),
                   ),
                 ),
                 for (final t in results)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: TaskTile(
-                      key: ValueKey(t.id),
-                      task: t,
-                      contextLabel: contextOf(t).isEmpty ? null : contextOf(t),
+                  ContentWidth(
+                    key: ValueKey(t.id),
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: TaskTile(
+                        task: t,
+                        contextLabel: contextOf(t).isEmpty
+                            ? null
+                            : contextOf(t),
+                      ),
                     ),
                   ),
               ],

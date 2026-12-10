@@ -1864,22 +1864,32 @@ void main() {
     expect((await db.doc('tasks/t1').get()).exists, isFalse);
   });
 
-  testWidgets('asztalin az értesítés szűrők balra zárnak', (tester) async {
-    final db = await _seed();
-    await db.collection('users/u1/notifications').doc('n1').set({
-      'title': 'Emlékeztető',
-      'body': 'Tej',
-      'taskId': 't1',
-      'createdAt': DateTime.now(),
-      'read': false,
-    });
-    final container = await _pumpApp(tester, db);
-    container.read(appRouterProvider).go('/notifications');
-    await tester.pumpAndSettle();
-    final chip = tester.getTopLeft(find.byKey(const Key('notifFilter-all')));
-    final card = tester.getTopLeft(find.byType(Card).first);
-    expect((chip.dx - card.dx).abs(), lessThan(2));
-  });
+  testWidgets(
+    'asztalin az értesítés szűrők teljes szélességűek, balra zárnak',
+    (tester) async {
+      final db = await _seed();
+      await db.collection('users/u1/notifications').doc('n1').set({
+        'title': 'Emlékeztető',
+        'body': 'Tej',
+        'taskId': 't1',
+        'createdAt': DateTime.now(),
+        'read': false,
+      });
+      final container = await _pumpApp(tester, db);
+      container.read(appRouterProvider).go('/notifications');
+      await tester.pumpAndSettle();
+      // A szűrők nem a lista (tartalom) szélességéhez igazodnak, hanem a
+      // teljes szélességhez: 16 px-re a lista bal szélétől.
+      final chip = tester.getTopLeft(find.byKey(const Key('notifFilter-all')));
+      final list = tester.getTopLeft(
+        find.ancestor(
+          of: find.byType(Card).first,
+          matching: find.byType(ListView),
+        ),
+      );
+      expect((chip.dx - list.dx - 16).abs(), lessThan(2));
+    },
+  );
 
   testWidgets('jegyzet jelszóval zárolható és titkosítva tárolódik', (
     tester,

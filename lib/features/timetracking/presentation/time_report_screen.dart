@@ -9,6 +9,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/firebase_providers.dart';
 import '../../../core/utils/date_utils.dart';
 import '../../../core/widgets/async_value_view.dart';
+import '../../../core/widgets/page_width.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../goals/presentation/daily_goal_chip.dart';
@@ -98,7 +99,9 @@ class _TimeReportScreenState extends ConsumerState<TimeReportScreen> {
             children: [
               Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 760),
+                  constraints: const BoxConstraints(
+                    maxWidth: PageWidth.content,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
