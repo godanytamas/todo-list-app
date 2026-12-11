@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/empty_state.dart';
+
 import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/firebase_providers.dart';
 import '../../../core/utils/date_utils.dart';
@@ -102,14 +104,10 @@ class _TaskCommentsState extends ConsumerState<TaskComments> {
         ),
         const SizedBox(height: 16),
         if (comments.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text(
-              l10n.commentsEmpty,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
+          EmptyListText(
+            l10n.commentsEmpty,
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            small: true,
           ),
         for (final c in roots) ...[
           tile(c, root: c.id),

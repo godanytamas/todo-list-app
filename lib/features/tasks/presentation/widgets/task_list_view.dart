@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/widgets/empty_state.dart';
+
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/widgets/async_value_view.dart';
 import '../../../../core/widgets/page_width.dart';
@@ -9,7 +11,6 @@ import '../../domain/todo_task.dart';
 import 'completed_section.dart';
 import 'quick_add_field.dart';
 import 'task_tile.dart';
-import '../../../../core/theme/app_font_sizes.dart';
 
 /// Feladatlista gyors hozzáadással, nyitott feladatokkal és alul a
 /// lenyitható „Lezárt feladatok” szekcióval. A projektben és a gyors
@@ -82,7 +83,6 @@ class _TaskListViewState extends ConsumerState<TaskListView> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
     return AsyncValueView(
       value: widget.tasks,
       data: (all) {
@@ -92,41 +92,31 @@ class _TaskListViewState extends ConsumerState<TaskListView> {
           ..sort(TaskSorting.compareIgnoringDone);
         final done = all.where((t) => !visibleAsOpen(t)).toList();
 
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-          children: [
-            ...widget.header,
-            if (widget.showQuickAdd) ...[
-              QuickAddField(projectId: widget.projectId),
-              const SizedBox(height: 8),
-            ],
-            if (all.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 24),
-                child: Center(
-                  child: Text(
-                    widget.emptyText,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontSize: AppFontSizes.taskListEmpty,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
+        // A teljes lista (a fejléc szűrőivel együtt) a közös
+        // tartalomszélességen, középen.
+        return PageGutterBuilder(
+          builder: (context, gutter) => ListView(
+            padding: EdgeInsets.fromLTRB(gutter, 8, gutter, 96),
+            children: [
+              ...widget.header,
+              if (widget.showQuickAdd) ...[
+                QuickAddField(projectId: widget.projectId),
+                const SizedBox(height: 8),
+              ],
+              if (all.isEmpty)
+                EmptyListText(widget.emptyText)
+              else if (open.isEmpty)
+                EmptyListText(l10n.listAllDone, key: const Key('listAllDone')),
+              for (final t in open) _tile(t),
+              if (widget.showCompleted) ...[
+                const SizedBox(height: 8),
+                CompletedSection(
+                  count: done.length,
+                  children: [for (final t in done) _tile(t)],
                 ),
-              )
-            else if (open.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 24),
-                child: Center(child: Text(l10n.listAllDone)),
-              ),
-            for (final t in open) _tile(t),
-            if (widget.showCompleted) ...[
-              const SizedBox(height: 8),
-              CompletedSection(
-                count: done.length,
-                children: [for (final t in done) _tile(t)],
-              ),
+              ],
             ],
-          ],
+          ),
         );
       },
     );

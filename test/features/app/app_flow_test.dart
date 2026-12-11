@@ -43,7 +43,11 @@ import 'package:alpha_todo/core/crypto/note_crypto.dart';
 import 'dart:convert';
 
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:alpha_todo/core/widgets/empty_state.dart';
+import 'package:alpha_todo/core/widgets/symbol_icon.dart';
+import 'package:alpha_todo/features/projects/presentation/widgets/project_row.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -392,6 +396,193 @@ void main() {
     expect(find.byType(QuickAddField), findsNothing);
   });
 
+  testWidgets('r78: menü jelvények, jegyzet dátuma, korona, üres lista', (
+    tester,
+  ) async {
+    final db = await _seed();
+    await db.doc('subscriptions/u1').set({'tier': 'pro'});
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go(AppRoutes.project('p1'));
+    await tester.pumpAndSettle();
+    // A jegyzetek száma jelvényben (a nem archiváltak).
+    final notes = find.byKey(const Key('navBadge-notes-p1'));
+    expect(notes, findsOneWidget);
+    expect(
+      find.descendant(of: notes, matching: find.text('1')),
+      findsOneWidget,
+    );
+    // Nincs release: nincs jelvény.
+    expect(find.byKey(const Key('navBadge-releases-p1')), findsNothing);
+    // Az összefoglalóban a jegyzet dátuma a cím alatt.
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('noteRow-n1')),
+        matching: find.textContaining('Utoljára frissítve:'),
+      ),
+      findsOneWidget,
+    );
+    // Pro: korona a jelvényben.
+    expect(find.byKey(const Key('navTierCrown')), findsOneWidget);
+    // Release-ek: a tervezett és folyamatban lévők száma.
+    for (final (id, status) in [('r1', 'planned'), ('r2', 'released')]) {
+      await db.collection('releases').doc(id).set({
+        'projectId': 'p1',
+        'access': ['u1'],
+        'name': id,
+        'status': status,
+      });
+    }
+    await tester.pumpAndSettle();
+    for (final k in ['releases', 'roadmap']) {
+      final b = find.byKey(Key('navBadge-$k-p1'));
+      expect(b, findsOneWidget, reason: k);
+      expect(find.descendant(of: b, matching: find.text('1')), findsOneWidget);
+    }
+    // Üres lista: középre zárt szürke szöveg.
+    await db.collection('notes').doc('n1').update({'archived': true});
+    container
+        .read(appRouterProvider)
+        .go(AppRoutes.projectSection('p1', ProjectSection.notes));
+    await tester.pumpAndSettle();
+    final empty = find.widgetWithText(EmptyListText, 'Még nincs jegyzet.');
+    final emptyText = find.descendant(of: empty, matching: find.byType(Text));
+    expect(tester.widget<Text>(emptyText).textAlign, TextAlign.center);
+    expect(find.byKey(const Key('navBadge-notes-p1')), findsNothing);
+  });
+
+  testWidgets('feltöltött logó a projektlistában', (tester) async {
+    final db = await _seed();
+    const svg =
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4">'
+        '<rect width="4" height="4" fill="#0a0"/></svg>';
+    await db.doc('projects/p1').update({
+      'iconKey': 'data:image/svg+xml;base64,${base64Encode(utf8.encode(svg))}',
+    });
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go(AppRoutes.projects);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('projectRowIcon-p1')),
+        matching: find.byType(SvgPicture),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('projekt saját színnel (hex) és a Mégse gomb magassága', (
+    tester,
+  ) async {
+    final db = await _seed();
+    await _pumpApp(tester, db);
+    await tester.tap(find.byKey(const Key('navNewProject')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('projectIconUpload')), findsOneWidget);
+    final cancel = find.widgetWithText(TextButton, 'Mégse');
+    final save = find.widgetWithText(FilledButton, 'Mentés');
+    expect(tester.getSize(cancel).height, tester.getSize(save).height);
+    await tester.tap(find.byKey(const Key('projectColorCustom')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('colorPickerHex')), '#123456');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('projectColorCustomDot')), findsOneWidget);
+    await tester.enterText(
+      find
+          .descendant(
+            of: find.byKey(const Key('projectEditorForm')),
+            matching: find.byType(TextField),
+          )
+          .first,
+      'Színes',
+    );
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    final docs = await db
+        .collection('projects')
+        .where('name', isEqualTo: 'Színes')
+        .get();
+    expect(docs.docs.single.data()['colorValue'], 0xFF123456);
+  });
+
+  testWidgets('r80: összefoglaló lezártak, új projekt gomb, board szűrők', (
+    tester,
+  ) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db);
+    final router = container.read(appRouterProvider);
+    String path() => router.routerDelegate.currentConfiguration.uri.path;
+
+    // A projektek listáján nincs FAB: az „Új projekt” a lista fölött jobbra.
+    router.go(AppRoutes.projects);
+    await tester.pumpAndSettle();
+    expect(find.byType(FloatingActionButton), findsNothing);
+    final newBtn = find.byKey(const Key('projectsNew'));
+    expect(newBtn, findsOneWidget);
+    expect(
+      tester.getTopRight(newBtn).dx,
+      moreOrLessEquals(
+        tester.getTopRight(find.byType(ProjectRow).first).dx,
+        epsilon: 1,
+      ),
+    );
+
+    // Összefoglaló: a lezártak csempe a Nemrég lezárt fület nyitja.
+    router.go(AppRoutes.project('p1'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SymbolIcon), findsWidgets);
+    await tester.tap(find.byKey(const Key('summaryDone')));
+    await tester.pumpAndSettle();
+    expect(path(), '/project/p1/tasks');
+    expect(
+      tester
+          .widget<ChoiceChip>(find.byKey(const Key('projectRecentlyDoneTab')))
+          .selected,
+      isTrue,
+    );
+    expect(find.text('Alma'), findsOneWidget);
+    // A nyitottak csempe a Nyitott fület.
+    router.go(AppRoutes.project('p1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('summaryOpen')));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<ChoiceChip>(find.byKey(const Key('projectOpenTab')))
+          .selected,
+      isTrue,
+    );
+
+    // Board: sürgős szűrő.
+    router.go(AppRoutes.projectSection('p1', ProjectSection.board));
+    await tester.pumpAndSettle();
+    expect(find.text('Tej'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('boardFilterUrgent')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(MenuItemButton, 'Sürgős'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tej'), findsNothing);
+    expect(find.text('Kenyér'), findsOneWidget);
+    // Törlés: újra minden.
+    await tester.tap(find.byKey(const Key('boardFilterClear')));
+    await tester.pumpAndSettle();
+    expect(find.text('Tej'), findsOneWidget);
+    // Címke szűrő.
+    await tester.tap(find.byKey(const Key('boardFilterTags')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(CheckboxMenuButton, 'kert'));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    expect(find.text('Fűnyírás'), findsOneWidget);
+    expect(find.text('Tej'), findsNothing);
+    // Határidő: mai és lejárt (nincs ilyen feladat a kert címkével).
+    await tester.tap(find.byKey(const Key('boardFilterDue')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(MenuItemButton, 'Mai és lejárt'));
+    await tester.pumpAndSettle();
+    expect(find.text('Fűnyírás'), findsNothing);
+  });
+
   testWidgets('angol nyelv', (tester) async {
     final db = await _seed();
     await _pumpApp(tester, db, locale: const Locale('en'));
@@ -595,6 +786,8 @@ void main() {
     expect(find.text('Alma'), findsOneWidget);
 
     // Projektből egyszerre több is választható.
+    await tester.ensureVisible(find.byKey(const Key('filterProjects')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('filterProjects')));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(CheckboxMenuButton, 'Gyors lista'));
@@ -656,8 +849,10 @@ void main() {
     router.go(AppRoutes.projectSection('p1', ProjectSection.notes));
     await tester.pumpAndSettle();
     expect(find.text('Jegyzetek'), findsWidgets);
-    // A listában a cím alatt egy soros előnézet.
-    expect(find.text('Tej, kenyér'), findsOneWidget);
+    // A listában csak a cím látszik, szövegrészlet nem.
+    expect(find.text('Tej, kenyér'), findsNothing);
+    // Új feladat a jegyzetek oldaláról is.
+    expect(find.byType(FloatingActionButton), findsOneWidget);
 
     await tester.tap(find.text('Bevásárlás'));
     await tester.pumpAndSettle();
@@ -1886,32 +2081,30 @@ void main() {
     expect((await db.doc('tasks/t1').get()).exists, isFalse);
   });
 
-  testWidgets(
-    'asztalin az értesítés szűrők teljes szélességűek, balra zárnak',
-    (tester) async {
-      final db = await _seed();
-      await db.collection('users/u1/notifications').doc('n1').set({
-        'title': 'Emlékeztető',
-        'body': 'Tej',
-        'taskId': 't1',
-        'createdAt': DateTime.now(),
-        'read': false,
-      });
-      final container = await _pumpApp(tester, db);
-      container.read(appRouterProvider).go('/notifications');
-      await tester.pumpAndSettle();
-      // A szűrők nem a lista (tartalom) szélességéhez igazodnak, hanem a
-      // teljes szélességhez: 16 px-re a lista bal szélétől.
-      final chip = tester.getTopLeft(find.byKey(const Key('notifFilter-all')));
-      final list = tester.getTopLeft(
-        find.ancestor(
-          of: find.byType(Card).first,
-          matching: find.byType(ListView),
-        ),
-      );
-      expect((chip.dx - list.dx - 16).abs(), lessThan(2));
-    },
-  );
+  testWidgets('asztalin az értesítés szűrők a lista szélétől kezdődnek', (
+    tester,
+  ) async {
+    final db = await _seed();
+    await db.collection('users/u1/notifications').doc('n1').set({
+      'title': 'Emlékeztető',
+      'body': 'Tej',
+      'taskId': 't1',
+      'createdAt': DateTime.now(),
+      'read': false,
+    });
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go('/notifications');
+    await tester.pumpAndSettle();
+    // A szűrők a lista (tartalom) bal szélétől kezdődnek.
+    final chip = tester.getTopLeft(find.byKey(const Key('notifFilter-all')));
+    final card = tester.getTopLeft(find.byType(Card).first);
+    expect((chip.dx - card.dx).abs(), lessThan(2));
+    expect(chip.dx, greaterThan(100));
+    // Csak négy szűrő: a visszatérő az ütemezettbe tartozik.
+    expect(find.byKey(const Key('notifFilter-recurring')), findsNothing);
+    expect(find.byKey(const Key('notifFilter-mention')), findsNothing);
+    expect(find.byKey(const Key('notifFilter-invite')), findsOneWidget);
+  });
 
   testWidgets('jegyzet jelszóval zárolható és titkosítva tárolódik', (
     tester,
@@ -2121,6 +2314,12 @@ void main() {
     await tester.tap(find.byKey(const Key('navSection-board')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('taskBoard')), findsOneWidget);
+    // A vízszintes görgetés a teljes tartalomterületen működik, az üres
+    // rész fölött is (kevés feladatnál is az ablak aljáig ér).
+    expect(
+      tester.getSize(find.byKey(const Key('taskBoard'))).height,
+      greaterThan(600),
+    );
     expect(find.byKey(const Key('boardColumn-todo')), findsOneWidget);
     expect(find.byKey(Key('boardColumn-$doing')), findsOneWidget);
     expect(find.byKey(const Key('boardColumn-done')), findsOneWidget);
@@ -2247,7 +2446,12 @@ void main() {
     // meg.
     await tester.tap(find.byKey(const Key('archivedNotesLink')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('noteDeleteForever-n1')));
+    await tester.tap(find.byKey(const Key('archivedNoteMenu-n1')));
+    await tester.pumpAndSettle();
+    // Az alsó lap aljánál még ott lehet az archiválás értesítője.
+    tester
+        .widget<ListTile>(find.byKey(const Key('noteDeleteForever-n1')))
+        .onTap!();
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
     expect(find.byType(BottomSheet), findsOneWidget);
@@ -2335,6 +2539,8 @@ void main() {
     await tester.pumpAndSettle();
     router.go(AppRoutes.archivedNotes('p1'));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('archivedNoteMenu-n1')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('noteRestore-n1')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('archivedNote-n1')), findsNothing);
@@ -2351,6 +2557,8 @@ void main() {
     await tester.tap(find.byKey(const Key('noteArchive')));
     await tester.pumpAndSettle();
     router.go(AppRoutes.archivedNotes('p1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('archivedNoteMenu-n1')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('noteDeleteForever-n1')));
     await tester.pumpAndSettle();
@@ -3433,6 +3641,12 @@ void main() {
       'Régi',
       target: DateTime.now().subtract(const Duration(days: 20)),
     );
+    await seedRelease(
+      db,
+      'r2',
+      'Következő',
+      target: DateTime.now().add(const Duration(days: 60)),
+    );
     final container = await _pumpApp(tester, db, size: const Size(390, 844));
     container.read(appRouterProvider).go(AppRoutes.roadmap);
     await tester.pumpAndSettle();
@@ -3446,6 +3660,11 @@ void main() {
         .go(AppRoutes.projectSection('p1', ProjectSection.roadmap));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('roadmapList')), findsOneWidget);
+    // A legkésőbbi release legfelül.
+    expect(
+      tester.getTopLeft(find.text('Következő')).dy,
+      lessThan(tester.getTopLeft(find.text('Régi')).dy),
+    );
   });
 
   testWidgets('összesített roadmap Pro nélkül: tájékoztató', (tester) async {

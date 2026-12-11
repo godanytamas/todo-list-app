@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/widgets/empty_state.dart';
+
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_font_sizes.dart';
@@ -16,6 +18,7 @@ import '../../../tasks/application/task_sorting.dart';
 import '../../../tasks/application/tasks_providers.dart';
 import '../../../tasks/presentation/widgets/task_tile.dart';
 import '../../domain/project.dart';
+import '../project_detail_screen.dart';
 import 'project_notes_view.dart';
 import 'project_view.dart';
 
@@ -60,6 +63,12 @@ class ProjectSummaryView extends ConsumerWidget {
 
     void go(ProjectSection s) => context.go(AppRoutes.projectSection(id, s));
 
+    // A feladatok a megfelelő fülön: nyitottak vagy nemrég lezártak.
+    void openTasks({required bool done}) {
+      ref.read(projectDoneTabProvider.notifier).set(id, done);
+      go(ProjectSection.tasks);
+    }
+
     // Szakaszcím: ugyanaz a stílus, mint a többi listaoldalon (pl. az
     // időkimutatásban).
     Widget heading(String text, {VoidCallback? onAll, Key? key}) => Padding(
@@ -99,7 +108,7 @@ class ProjectSummaryView extends ConsumerWidget {
                 label: l10n.summaryOpenTasks,
                 icon: Icons.radio_button_unchecked,
                 color: color,
-                onTap: () => go(ProjectSection.tasks),
+                onTap: () => openTasks(done: false),
               ),
               _StatTile(
                 key: const Key('summaryDone'),
@@ -107,7 +116,7 @@ class ProjectSummaryView extends ConsumerWidget {
                 label: l10n.summaryDoneTasks,
                 icon: Icons.task_alt,
                 color: color,
-                onTap: () => go(ProjectSection.tasks),
+                onTap: () => openTasks(done: true),
               ),
               _StatTile(
                 key: const Key('summaryNotes'),
@@ -133,17 +142,12 @@ class ProjectSummaryView extends ConsumerWidget {
           heading(
             l10n.summaryUpNext,
             key: const Key('summaryAllTasks'),
-            onAll: () => go(ProjectSection.tasks),
+            onAll: () => openTasks(done: false),
           ),
           if (open.isEmpty)
-            Padding(
+            EmptyListText(
+              l10n.summaryNoOpenTasks,
               padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(
-                l10n.summaryNoOpenTasks,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
             ),
           for (final t in open.take(maxTasks))
             Padding(
@@ -159,7 +163,12 @@ class ProjectSummaryView extends ConsumerWidget {
             for (final n in notes.take(maxNotes))
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: NoteRow(note: n, color: color, showMenu: false),
+                child: NoteRow(
+                  note: n,
+                  color: color,
+                  showMenu: false,
+                  dateBelow: true,
+                ),
               ),
           ],
         ],
@@ -189,11 +198,11 @@ class _StatTile extends StatelessWidget {
     final theme = Theme.of(context);
     return SizedBox(
       width: 160,
-      child: Material(
-        color: theme.colorScheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+      child: Card(
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
-          borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+          hoverColor: AppTheme.cardHover(context),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(14),
@@ -241,12 +250,13 @@ class _ReleaseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Material(
+    // Ugyanolyan kártya (háttér, hover), mint a feladatoké.
+    return Card(
       key: Key('summaryRelease-${release.id}'),
-      color: theme.colorScheme.surfaceContainerLowest,
-      borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+        hoverColor: AppTheme.cardHover(context),
         onTap: () => openRelease(context, release),
         child: Padding(
           padding: const EdgeInsets.all(14),
@@ -276,7 +286,7 @@ class _ReleaseCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 10),
-              ReleaseProgressBar(progress: progress, color: color),
+              ReleaseProgressBar(progress: progress),
             ],
           ),
         ),

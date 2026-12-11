@@ -62,7 +62,7 @@
   "projectRestoredSnack": "Project restored",
   "projectNotFound": "Project not found",
   "projectArchivedBanner": "This project is archived. Its tasks are hidden from the home page.",
-  "listAllDone": "All tasks done! 🎉",
+  "listAllDone": "All tasks done!",
   "listCompletedSection": "Completed tasks ({count})",
   "@listCompletedSection": {
     "placeholders": {
@@ -1549,7 +1549,7 @@
   "releaseCollapse": "Hide tasks",
   "releaseProgress": "{done}/{total} done ({percent}%)",
   "@releaseProgress": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}, "percent": {"type": "int"}}},
-  "releaseDropHere": "Drag tasks here.",
+  "releaseDropHere": "No tasks assigned yet.",
   "releaseNotFound": "This release doesn't exist or you no longer have access to it.",
   "releaseSaved": "Release saved",
   "releaseDeleteTitle": "Delete release",
@@ -1584,5 +1584,14 @@
   "releaseRemoveTaskTitle": "Remove task",
   "releaseRemoveTaskMessage": "“{name}” will be removed from this release. The task itself is not deleted.",
   "@releaseRemoveTaskMessage": {"placeholders": {"name": {"type": "String"}}},
-  "releaseAddTaskSearchHint": "Search tasks…"
+  "releaseAddTaskSearchHint": "Search tasks…",
+  "noteLastUpdated": "Last updated: {date}",
+  "@noteLastUpdated": {"placeholders": {"date": {"type": "String"}}},
+  "projectColorCustom": "Custom color",
+  "projectIconUpload": "Upload icon (PNG or SVG)",
+  "projectIconUploadHint": "You can also upload your own icon: PNG or SVG, up to {kb} KB.",
+  "@projectIconUploadHint": {"placeholders": {"kb": {"type": "int"}}},
+  "projectIconTooLarge": "The icon is too large (max {kb} KB).",
+  "@projectIconTooLarge": {"placeholders": {"kb": {"type": "int"}}},
+  "projectIconWrongType": "Only PNG or SVG files can be uploaded."
 }

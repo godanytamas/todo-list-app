@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -50,28 +51,58 @@ class TaskBoard extends ConsumerWidget {
         for (final list in byState.values) {
           list.sort(TaskSorting.compareIgnoringDone);
         }
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+        final columns = Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 12,
           children: [
-            ...header,
-            const SizedBox(height: 4),
-            SingleChildScrollView(
-              key: const Key('taskBoard'),
-              scrollDirection: Axis.horizontal,
-              clipBehavior: Clip.none,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 12,
-                children: [
-                  for (final s in states)
-                    _BoardColumn(
-                      state: s,
-                      isDone: s.id == states.last.id,
-                      tasks: byState[s.id]!,
-                      width: columnWidth,
-                      longPress: !wide,
+            for (final s in states)
+              _BoardColumn(
+                state: s,
+                isDone: s.id == states.last.id,
+                tasks: byState[s.id]!,
+                width: columnWidth,
+                longPress: !wide,
+              ),
+          ],
+        );
+        // Fölül a szűrők, alattuk a tábla a teljes maradék területen: az
+        // üres rész fölött is görgethető vízszintesen (és függőlegesen).
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (header.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: header,
+                ),
+              ),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  key: const Key('taskBoard'),
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: SizedBox(
+                    height: constraints.maxHeight,
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.only(top: 4, bottom: 96),
+                      child: ConstrainedBox(
+                        // Legalább a látható szélesség, így a görgetés a
+                        // tábla jobb oldali üres része fölött is működik.
+                        constraints: BoxConstraints(
+                          minWidth: math.max(0, constraints.maxWidth - 32),
+                        ),
+                        child: Align(
+                          alignment: AlignmentDirectional.topStart,
+                          widthFactor: 1,
+                          child: columns,
+                        ),
+                      ),
                     ),
-                ],
+                  ),
+                ),
               ),
             ),
           ],

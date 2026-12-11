@@ -240,6 +240,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ..._section(
                         context,
                         icon: ProjectAppearance.icon(p.iconKey),
+                        iconKey: p.iconKey,
                         title: p.name,
                         segment: 'project-${p.id}',
                         tasks: tasks,
@@ -273,6 +274,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget _header(
     BuildContext context, {
     required IconData icon,
+    String? iconKey,
     required String title,
     String? subtitle,
     required int count,
@@ -296,11 +298,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
                 borderRadius: BorderRadius.circular(AppTheme.controlRadius),
               ),
-              child: Icon(
-                icon,
-                size: 14,
-                color: color ?? theme.colorScheme.primary,
-              ),
+              alignment: Alignment.center,
+              // Projektnél a feltöltött logó is megjelenhet.
+              child: iconKey != null && ProjectAppearance.isCustom(iconKey)
+                  ? ProjectGlyph(
+                      iconKey: iconKey,
+                      color: color ?? theme.colorScheme.primary,
+                      size: 18,
+                    )
+                  : Icon(
+                      icon,
+                      size: 14,
+                      color: color ?? theme.colorScheme.primary,
+                    ),
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -335,6 +345,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   List<Widget> _section(
     BuildContext context, {
     required IconData icon,
+    String? iconKey,
     required String title,
     required String segment,
     String? subtitle,
@@ -354,6 +365,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       _header(
         context,
         icon: icon,
+        iconKey: iconKey,
         title: title,
         subtitle: subtitle,
         count: tasks.length,

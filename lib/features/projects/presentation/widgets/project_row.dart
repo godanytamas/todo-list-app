@@ -98,10 +98,12 @@ class ProjectRow extends StatelessWidget {
         color: color.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(AppTheme.controlRadius),
       ),
-      child: Icon(
-        ProjectAppearance.icon(project.iconKey),
+      alignment: Alignment.center,
+      child: ProjectGlyph(
+        key: Key('projectRowIcon-${project.id}'),
+        iconKey: project.iconKey,
         color: color,
-        size: 20,
+        size: ProjectAppearance.isCustom(project.iconKey) ? 26 : 20,
       ),
     );
     final name = Row(

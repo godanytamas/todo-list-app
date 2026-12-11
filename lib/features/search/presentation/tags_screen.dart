@@ -9,6 +9,7 @@ import '../../goals/presentation/daily_goal_chip.dart';
 import '../../navigation/presentation/app_shell.dart';
 import '../application/search_providers.dart';
 import 'tag_cloud.dart';
+import '../../../core/widgets/page_width.dart';
 
 /// Az összes használt címke, darabszámmal. Egy címkére kattintva a keresés
 /// nyílik meg, arra a címkére szűrve.
@@ -27,15 +28,17 @@ class TagsScreen extends ConsumerWidget {
       ),
       body: usage.isEmpty
           ? EmptyState(icon: Icons.sell_outlined, title: l10n.tagsEmpty)
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-              children: [
-                TagCloud(
-                  tags: usage,
-                  showCounts: true,
-                  onTap: (tag) => context.go(AppRoutes.search(tag: tag)),
-                ),
-              ],
+          : PageGutterBuilder(
+              builder: (context, gutter) => ListView(
+                padding: EdgeInsets.fromLTRB(gutter, 8, gutter, 32),
+                children: [
+                  TagCloud(
+                    tags: usage,
+                    showCounts: true,
+                    onTap: (tag) => context.go(AppRoutes.search(tag: tag)),
+                  ),
+                ],
+              ),
             ),
     );
   }

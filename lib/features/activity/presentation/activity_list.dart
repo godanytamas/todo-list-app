@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/empty_state.dart';
+
 import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/firebase_providers.dart';
 import '../../../core/utils/date_utils.dart';
@@ -48,14 +50,10 @@ class _TaskActivityState extends ConsumerState<TaskActivity> {
             .value ??
         const <ActivityEntry>[];
     if (entries.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.only(top: 4),
-        child: Text(
-          context.l10n.activityEmpty,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
+      return EmptyListText(
+        context.l10n.activityEmpty,
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        small: true,
       );
     }
     // Lapozás: oldalanként legfeljebb 10 bejegyzés.

@@ -329,7 +329,7 @@ abstract class AppLocalizations {
   /// No description provided for @listAllDone.
   ///
   /// In en, this message translates to:
-  /// **'All tasks done! 🎉'**
+  /// **'All tasks done!'**
   String get listAllDone;
 
   /// No description provided for @listCompletedSection.
@@ -4361,7 +4361,7 @@ abstract class AppLocalizations {
   /// No description provided for @releaseDropHere.
   ///
   /// In en, this message translates to:
-  /// **'Drag tasks here.'**
+  /// **'No tasks assigned yet.'**
   String get releaseDropHere;
 
   /// No description provided for @releaseNotFound.
@@ -4561,6 +4561,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search tasks…'**
   String get releaseAddTaskSearchHint;
+
+  /// No description provided for @noteLastUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Last updated: {date}'**
+  String noteLastUpdated(String date);
+
+  /// No description provided for @projectColorCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom color'**
+  String get projectColorCustom;
+
+  /// No description provided for @projectIconUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload icon (PNG or SVG)'**
+  String get projectIconUpload;
+
+  /// No description provided for @projectIconUploadHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can also upload your own icon: PNG or SVG, up to {kb} KB.'**
+  String projectIconUploadHint(int kb);
+
+  /// No description provided for @projectIconTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The icon is too large (max {kb} KB).'**
+  String projectIconTooLarge(int kb);
+
+  /// No description provided for @projectIconWrongType.
+  ///
+  /// In en, this message translates to:
+  /// **'Only PNG or SVG files can be uploaded.'**
+  String get projectIconWrongType;
 }
 
 class _AppLocalizationsDelegate

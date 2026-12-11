@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons_600.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +7,8 @@ import '../../../core/theme/app_font_sizes.dart';
 import '../../../core/theme/app_theme.dart';
 
 import '../../../core/widgets/count_badge.dart';
+import '../../../core/widgets/symbol_icon.dart';
+
 import '../../notifications/application/notifications_providers.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/firebase_providers.dart';
@@ -16,7 +19,9 @@ import '../../search/application/task_search.dart';
 import '../../projects/application/projects_providers.dart';
 import '../../projects/presentation/project_detail_screen.dart';
 import '../../projects/presentation/widgets/project_view.dart';
+import '../../notes/application/notes_providers.dart';
 import '../../releases/application/releases_providers.dart';
+import '../../releases/domain/release.dart';
 import '../../search/presentation/tag_cloud.dart';
 import '../../projects/presentation/widgets/project_appearance.dart';
 import '../../projects/presentation/widgets/project_editor_dialog.dart';
@@ -323,6 +328,16 @@ class _ProjectMenu extends ConsumerWidget {
     final wide = Breakpoints.isWide(context);
     final releasesOn = ref.watch(releasesEnabledProvider(id));
     final open = ref.watch(openCountsProvider)[id] ?? 0;
+    final notes = (ref.watch(projectNotesProvider(id)).value ?? const [])
+        .where((n) => !n.archived)
+        .length;
+    // Release-ek: a tervezett és folyamatban lévők (a roadmapen ugyanezek).
+    final releases = (ref.watch(projectReleasesProvider(id)).value ?? const [])
+        .where((r) => r.status != ReleaseStatus.released)
+        .length;
+    Widget? badge(String name, int count) => count > 0
+        ? CountBadge(key: Key('navBadge-$name-$id'), count: count)
+        : null;
     final tags = TaskSearch.tagUsage(
       ref.watch(projectTasksProvider(id)).value ?? const [],
     );
@@ -333,13 +348,15 @@ class _ProjectMenu extends ConsumerWidget {
 
     Widget item(
       ProjectSection s,
-      IconData icon,
-      IconData selectedIcon, {
+      IconData? icon,
+      IconData? selectedIcon, {
       Widget? trailing,
+      (String, String)? symbol,
     }) => _NavItem(
       key: Key('navSection-${s.name}'),
       icon: icon,
       selectedIcon: selectedIcon,
+      symbol: symbol,
       label: projectSectionLabel(l10n, s),
       selected: current == s && (tag == null || !_filterable(s)),
       trailing: s.isPro && !releasesOn
@@ -364,11 +381,17 @@ class _ProjectMenu extends ConsumerWidget {
         ),
         _ProjectHeader(project: project, onBack: () => go(AppRoutes.projects)),
         const SizedBox(height: 4),
-        item(ProjectSection.summary, Icons.dashboard_outlined, Icons.dashboard),
+        item(
+          ProjectSection.summary,
+          null,
+          null,
+          symbol: (AppSymbols.teamDashboard, AppSymbols.teamDashboardFilled),
+        ),
         item(
           ProjectSection.notes,
           Icons.sticky_note_2_outlined,
           Icons.sticky_note_2,
+          trailing: badge('notes', notes),
         ),
         item(
           ProjectSection.tasks,
@@ -388,8 +411,14 @@ class _ProjectMenu extends ConsumerWidget {
           ProjectSection.releases,
           Icons.rocket_launch_outlined,
           Icons.rocket_launch,
+          trailing: badge('releases', releases),
         ),
-        item(ProjectSection.roadmap, Icons.timeline_outlined, Icons.timeline),
+        item(
+          ProjectSection.roadmap,
+          Icons.timeline_outlined,
+          Icons.timeline,
+          trailing: badge('roadmap', releases),
+        ),
         // A projekt címkéi: nem menüpont, hanem gyűjtő (szűrők).
         if (tags.isNotEmpty) ...[
           const SizedBox(height: 16),
@@ -539,6 +568,7 @@ class _NavItem extends StatelessWidget {
     this.icon,
     this.selectedIcon,
     this.leading,
+    this.symbol,
     required this.label,
     this.labelSuffix,
     this.trailing,
@@ -552,6 +582,10 @@ class _NavItem extends StatelessWidget {
   final IconData? icon;
   final IconData? selectedIcon;
   final Widget? leading;
+
+  /// Material Symbols ikon (körvonalas, kiválasztva kitöltött) az [icon]
+  /// helyett.
+  final (String, String)? symbol;
   final String label;
   final Widget? trailing;
   final bool selected;
@@ -576,11 +610,17 @@ class _NavItem extends StatelessWidget {
             child: Row(
               children: [
                 leading ??
-                    Icon(
-                      selected ? (selectedIcon ?? icon) : icon,
-                      size: 22,
-                      color: fg,
-                    ),
+                    (symbol != null
+                        ? SymbolIcon(
+                            selected ? symbol!.$2 : symbol!.$1,
+                            size: 22,
+                            color: fg,
+                          )
+                        : Icon(
+                            selected ? (selectedIcon ?? icon) : icon,
+                            size: 22,
+                            color: fg,
+                          )),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Row(
@@ -649,13 +689,27 @@ class _TierBadge extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-          child: Text(
-            pro ? l10n.tierBadgePro : l10n.tierBadgeFree,
-            style: theme.textTheme.labelSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.4,
-              color: pro ? scheme.onPrimary : scheme.onSurfaceVariant,
-            ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (pro) ...[
+                Icon(
+                  LucideIcons600.crown,
+                  key: const Key('navTierCrown'),
+                  size: 13,
+                  color: scheme.onPrimary,
+                ),
+                const SizedBox(width: 3),
+              ],
+              Text(
+                pro ? l10n.tierBadgePro : l10n.tierBadgeFree,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.4,
+                  color: pro ? scheme.onPrimary : scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ),
         ),
       ),

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/firebase_providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/danger_card.dart';
 import '../../../core/widgets/adaptive_dropdown.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/rich_text_editor.dart' show openExternalLink;
@@ -687,6 +688,8 @@ class _TeamViewState extends ConsumerState<TeamView> {
             ),
         ],
       ),
+      // Térköz a gomb alatt, mint a projekt beállításainál.
+      const SizedBox(height: 8),
       Card(
         child: Column(
           children: [
@@ -747,38 +750,26 @@ class _TeamViewState extends ConsumerState<TeamView> {
       Text(l10n.teamPrivacyNote, style: muted),
       const SizedBox(height: 16),
       if (myRole == TeamRole.owner && team.members.length < 2)
-        OutlinedButton.icon(
+        DangerCard(
           key: const Key('teamDelete'),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: theme.colorScheme.error,
-            minimumSize: const Size(64, AppTheme.buttonHeight),
-          ),
-          onPressed: _busy != null ? null : () => _delete(team),
-          icon: const Icon(Icons.delete_outline),
-          label: Text(l10n.teamDelete),
+          icon: Icons.delete_outline,
+          label: l10n.teamDelete,
+          onTap: _busy != null ? null : () => _delete(team),
         )
       else ...[
-        OutlinedButton.icon(
+        DangerCard(
           key: const Key('teamLeave'),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: theme.colorScheme.error,
-            minimumSize: const Size(64, AppTheme.buttonHeight),
-          ),
-          onPressed: _busy != null ? null : () => _leave(team),
-          icon: const Icon(Icons.logout),
-          label: Text(l10n.teamLeave),
+          icon: Icons.logout,
+          label: l10n.teamLeave,
+          onTap: _busy != null ? null : () => _leave(team),
         ),
         if (myRole == TeamRole.owner) ...[
           const SizedBox(height: 8),
-          OutlinedButton.icon(
+          DangerCard(
             key: const Key('teamDelete'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: theme.colorScheme.error,
-              minimumSize: const Size(64, AppTheme.buttonHeight),
-            ),
-            onPressed: _busy != null ? null : () => _delete(team),
-            icon: const Icon(Icons.delete_outline),
-            label: Text(l10n.teamDelete),
+            icon: Icons.delete_outline,
+            label: l10n.teamDelete,
+            onTap: _busy != null ? null : () => _delete(team),
           ),
         ],
       ],

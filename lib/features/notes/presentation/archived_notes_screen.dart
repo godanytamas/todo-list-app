@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/actions_menu.dart';
 import '../../../core/widgets/breakpoints.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../goals/presentation/daily_goal_chip.dart';
@@ -20,6 +21,7 @@ import '../domain/project_note.dart';
 import 'note_actions.dart';
 import 'widgets/note_card.dart';
 import '../../projects/presentation/widgets/project_view.dart';
+import '../../../core/widgets/page_width.dart';
 
 /// Egy projekt archivált jegyzetei. Innen lehet őket visszaállítani vagy
 /// véglegesen törölni; rákoppintva megnyílnak (olvasásra, szerkesztésre).
@@ -71,25 +73,31 @@ class ArchivedNotesScreen extends ConsumerWidget {
             )
           // Ugyanolyan lista, mint a projekteké: széles képernyőn
           // oszlopokban, fejléccel.
-          : ListView(
-              key: const Key('archivedNotesList'),
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-              children: [
-                if (wide) const _ArchivedNotesHeader(),
-                for (final n in notes)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: _ArchivedNoteRow(note: n, color: color, wide: wide),
-                  ),
-              ],
+          : PageGutterBuilder(
+              builder: (context, gutter) => ListView(
+                key: const Key('archivedNotesList'),
+                padding: EdgeInsets.fromLTRB(gutter, 8, gutter, 96),
+                children: [
+                  if (wide) const _ArchivedNotesHeader(),
+                  for (final n in notes)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: _ArchivedNoteRow(
+                        note: n,
+                        color: color,
+                        wide: wide,
+                      ),
+                    ),
+                ],
+              ),
             ),
     );
   }
 }
 
 /// Oszlopszélességek (mint a projektlistában).
-const _colDate = 156.0;
-const _colActions = 96.0;
+const _colDate = noteListDateWidth;
+const _colActions = noteListMenuWidth;
 
 /// A lista fejléce (csak széles képernyőn).
 class _ArchivedNotesHeader extends StatelessWidget {
@@ -101,7 +109,7 @@ class _ArchivedNotesHeader extends StatelessWidget {
     final style = Theme.of(context).textTheme.labelMedium
         ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 8, 8),
+      padding: const EdgeInsets.fromLTRB(16, 4, 4, 8),
       child: Row(
         children: [
           const SizedBox(width: 50),
@@ -173,26 +181,31 @@ class _ArchivedNoteRow extends ConsumerWidget {
       overflow: TextOverflow.ellipsis,
       style: theme.textTheme.titleSmall,
     );
-    final actions = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IconButton(
-          key: Key('noteRestore-${note.id}'),
-          tooltip: l10n.noteRestore,
-          color: scheme.primary,
-          icon: const Icon(Icons.unarchive_outlined),
-          onPressed: () => setNoteArchived(context, ref, note, archived: false),
-        ),
-        IconButton(
-          key: Key('noteDeleteForever-${note.id}'),
-          tooltip: l10n.noteDeleteForever,
-          color: scheme.error,
-          icon: const Icon(Icons.delete_forever_outlined),
-          onPressed: closed
-              ? open
-              : () => unawaited(deleteNote(context, ref, note)),
-        ),
-      ],
+    // Visszaállítás és végleges törlés a „…” menüben.
+    final actions = SizedBox(
+      width: _colActions,
+      child: ActionsMenuButton(
+        key: Key('archivedNoteMenu-${note.id}'),
+        iconSize: 20,
+        actions: [
+          MenuAction(
+            key: Key('noteRestore-${note.id}'),
+            icon: Icons.unarchive_outlined,
+            label: l10n.noteRestore,
+            onSelected: () =>
+                setNoteArchived(context, ref, note, archived: false),
+          ),
+          MenuAction(
+            key: Key('noteDeleteForever-${note.id}'),
+            icon: Icons.delete_forever_outlined,
+            label: l10n.noteDeleteForever,
+            destructive: true,
+            onSelected: closed
+                ? open
+                : () => unawaited(deleteNote(context, ref, note)),
+          ),
+        ],
+      ),
     );
 
     final Widget content;
@@ -210,7 +223,7 @@ class _ArchivedNoteRow extends ConsumerWidget {
             width: _colDate,
             child: Text(updated, style: secondary),
           ),
-          SizedBox(width: _colActions, child: actions),
+          actions,
         ],
       );
     } else {

@@ -87,6 +87,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                 alignment: AlignmentDirectional.centerStart,
                 child: _KindFilter(
                   value: _filter,
+                  gutter: gutter,
                   onChanged: (k) => setState(() => _filter = k),
                 ),
               ),
@@ -95,7 +96,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                 value: items.whenData(
                   (all) => _filter == null
                       ? all
-                      : all.where((n) => n.kind == _filter).toList(),
+                      : all.where((n) => _matches(n.kind, _filter!)).toList(),
                 ),
                 data: (list) => list.isEmpty
                     ? EmptyState(
@@ -362,9 +363,24 @@ String kindLabel(NotificationKind k, AppLocalizations l10n) => switch (k) {
   NotificationKind.assigned => l10n.notifKindAssigned,
 };
 
-/// Szűrés típus szerint: mind / ütemezett / visszatérő / rendszer.
+/// A szűrő illeszkedése: az ütemezett szűrőbe a visszatérő emlékeztetők
+/// is beletartoznak.
+bool _matches(NotificationKind kind, NotificationKind filter) =>
+    filter == NotificationKind.scheduled
+    ? kind == NotificationKind.scheduled || kind == NotificationKind.recurring
+    : kind == filter;
+
+/// Szűrés típus szerint: mind / ütemezett (visszatérővel) / rendszer /
+/// meghívók.
 class _KindFilter extends StatelessWidget {
-  const _KindFilter({required this.value, required this.onChanged});
+  const _KindFilter({
+    required this.value,
+    required this.gutter,
+    required this.onChanged,
+  });
+
+  /// A lista margója: a szűrők a lista szélétől kezdődnek.
+  final double gutter;
 
   final NotificationKind? value;
   final ValueChanged<NotificationKind?> onChanged;
@@ -393,22 +409,18 @@ class _KindFilter extends StatelessWidget {
       );
     }
 
-    // Balra zárva (széles képernyőn sem középen).
+    // A lista bal szélétől kezdődik.
     return SingleChildScrollView(
       key: const Key('notifFilters'),
       scrollDirection: Axis.horizontal,
-      // Teljes szélességű, nem a lista szélességéhez igazodik.
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      padding: EdgeInsets.fromLTRB(gutter, 8, gutter, 0),
       child: Row(
         spacing: 8,
         children: [
           chip(null, l10n.notifFilterAll),
           chip(NotificationKind.scheduled, l10n.notifFilterScheduled),
-          chip(NotificationKind.recurring, l10n.notifFilterRecurring),
           chip(NotificationKind.system, l10n.notifFilterSystem),
           chip(NotificationKind.invite, l10n.notifFilterInvite),
-          chip(NotificationKind.mention, l10n.notifFilterMention),
-          chip(NotificationKind.assigned, l10n.notifFilterAssigned),
         ],
       ),
     );

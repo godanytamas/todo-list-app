@@ -59,3 +59,12 @@ projekt beállítások → egyik sem.
 
 Telefonon ugyanez a menü fiókként (drawer) nyílik; a csapatválasztó ott
 alsó lapon nyílik.
+
+## r78 (2026-12-11)
+
+- Sidebar badges: Notes = non-archived notes; Releases and Roadmap = planned + in-progress releases (hidden while the section is locked).
+- Pro tier badge shows a crown (`LucideIcons600.crown`).
+- Empty list / section text: `EmptyListText` (core/widgets/empty_state.dart), gray and centered, everywhere.
+- Destructive settings actions (sign out, delete profile, leave/delete team): `DangerCard` (white card, red icon + text on the left, task-card hover).
+- `AdaptiveForm` gives text buttons (Cancel) the same height as the filled submit button.
+- Project editor: custom color (`HsvColorPicker`, hex field) and uploaded icon (PNG/SVG, max 48 KB). The upload is stored inline in `iconKey` as a data URI (`data:image/png;base64,…`), so no Storage or rules change; rendered by `ProjectCustomIcon` (flutter_svg for SVG).

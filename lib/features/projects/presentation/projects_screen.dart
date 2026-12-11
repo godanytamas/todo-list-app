@@ -60,6 +60,13 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
       child: Text(text, style: heading),
     );
 
+    final newButton = TextButton.icon(
+      key: const Key('projectsNew'),
+      onPressed: _create,
+      icon: const Icon(Icons.add, size: 18),
+      label: Text(l10n.navNewProject),
+    );
+
     Widget row(Project p) => Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: ProjectRow(
@@ -76,11 +83,6 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
         leading: shellMenuButton(context),
         title: Text(scopeTeam?.name ?? l10n.navProjects),
         actions: appBarActions(),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _create,
-        icon: const Icon(Icons.add),
-        label: Text(l10n.navNewProject),
       ),
       body: AsyncValueView(
         value: projects,
@@ -101,6 +103,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
               icon: Icons.folder_open_outlined,
               title: l10n.projectsEmpty,
               message: l10n.projectsEmptyMessage,
+              action: newButton,
             );
           }
           // Középen, fix szélességgel (mint a többi listaoldal).
@@ -109,6 +112,15 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
               key: const Key('projectList'),
               padding: EdgeInsets.fromLTRB(gutter, 8, gutter, 96),
               children: [
+                // Az „Új projekt” gomb a lista fölött jobbra (mint a
+                // jegyzeteknél), a lista jobb szélével egy vonalban.
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: newButton,
+                  ),
+                ),
                 // A nekem szóló, még megválaszolatlan meghívók.
                 if (invites.isNotEmpty) ...[
                   section(l10n.shareInvitesSection),
@@ -121,14 +133,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
                 if (invites.isNotEmpty || shared.isNotEmpty)
                   section(l10n.shareMyProjects),
                 if (wide && active.isNotEmpty) const ProjectListHeader(),
-                if (active.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 24),
-                    child: Text(
-                      l10n.projectsEmpty,
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
+                if (active.isEmpty) EmptyListText(l10n.projectsEmpty),
                 for (final p in active) row(p),
                 if (shared.isNotEmpty) ...[
                   section(

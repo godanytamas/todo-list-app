@@ -38,7 +38,7 @@
   "projectRestoredSnack": "Projekt visszaállítva",
   "projectNotFound": "A projekt nem található",
   "projectArchivedBanner": "Ez a projekt archivált. A feladatai nem jelennek meg a főoldalon.",
-  "listAllDone": "Minden feladat kész! 🎉",
+  "listAllDone": "Minden feladat kész!",
   "listCompletedSection": "Lezárt feladatok ({count})",
   "taskQuickAdd": "Új feladat gyors hozzáadása…",
   "taskNew": "Új feladat",
@@ -738,7 +738,7 @@
   "releaseExpand": "Feladatok mutatása",
   "releaseCollapse": "Feladatok elrejtése",
   "releaseProgress": "{done}/{total} kész ({percent}%)",
-  "releaseDropHere": "Húzz ide feladatokat.",
+  "releaseDropHere": "Még nincs feladat hozzárendelve.",
   "releaseNotFound": "Ez a release nem létezik, vagy már nincs hozzáférésed.",
   "releaseSaved": "Release mentve",
   "releaseDeleteTitle": "Release törlése",
@@ -771,5 +771,11 @@
   "notesEmpty": "Még nincs jegyzet.",
   "releaseRemoveTaskTitle": "Feladat eltávolítása",
   "releaseRemoveTaskMessage": "A(z) „{name}” feladat kikerül ebből a release-ből. Maga a feladat nem törlődik.",
-  "releaseAddTaskSearchHint": "Feladat keresése…"
+  "releaseAddTaskSearchHint": "Feladat keresése…",
+  "noteLastUpdated": "Utoljára frissítve: {date}",
+  "projectColorCustom": "Saját szín",
+  "projectIconUpload": "Ikon feltöltése (PNG vagy SVG)",
+  "projectIconUploadHint": "Saját ikont is feltölthetsz: PNG vagy SVG, legfeljebb {kb} KB.",
+  "projectIconTooLarge": "Az ikon túl nagy (legfeljebb {kb} KB).",
+  "projectIconWrongType": "Csak PNG vagy SVG fájl tölthető fel."
 }

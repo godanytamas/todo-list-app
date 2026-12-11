@@ -214,8 +214,23 @@ class AdaptiveForm extends StatelessWidget {
   /// (a projekt szerkesztéséé).
   static const double standardWidth = 420;
 
+  /// A gombok: a szöveges gomb (pl. Mégse) ugyanolyan magas, mint a
+  /// jóváhagyó (kitöltött) gomb.
+  List<Widget> _actions(BuildContext context) {
+    final base = TextButtonTheme.of(context).style ?? const ButtonStyle();
+    final data = TextButtonThemeData(
+      style: base.copyWith(
+        minimumSize: const WidgetStatePropertyAll(
+          Size(64, AppTheme.buttonHeight),
+        ),
+      ),
+    );
+    return [for (final a in actions) TextButtonTheme(data: data, child: a)];
+  }
+
   @override
   Widget build(BuildContext context) {
+    final actions = _actions(context);
     if (Breakpoints.isWide(context)) {
       // Legfeljebb olyan széles, mint a feladat adatlapja.
       return AlertDialog(

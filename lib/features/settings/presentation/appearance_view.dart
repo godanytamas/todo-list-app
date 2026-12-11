@@ -3,6 +3,8 @@ import 'settings_heading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_theme.dart';
+
 import '../../../core/l10n/l10n.dart';
 import '../../../core/settings/app_preferences.dart';
 import '../../../core/theme/app_font_sizes.dart';
@@ -29,6 +31,7 @@ class AppearanceView extends ConsumerWidget {
               children: [
                 SettingsHeading(l10n.themeTitle),
                 Card(
+                  clipBehavior: Clip.antiAlias,
                   child: RadioGroup<ThemeMode>(
                     groupValue: mode,
                     onChanged: (m) {
@@ -39,6 +42,7 @@ class AppearanceView extends ConsumerWidget {
                     child: Column(
                       children: [
                         RadioListTile<ThemeMode>(
+                          hoverColor: AppTheme.cardHover(context),
                           value: ThemeMode.system,
                           secondary: const Icon(Icons.brightness_auto_outlined),
                           title: Text(l10n.themeSystem),
@@ -46,12 +50,14 @@ class AppearanceView extends ConsumerWidget {
                         ),
                         const Divider(indent: 16, endIndent: 16),
                         RadioListTile<ThemeMode>(
+                          hoverColor: AppTheme.cardHover(context),
                           value: ThemeMode.light,
                           secondary: const Icon(Icons.light_mode_outlined),
                           title: Text(l10n.themeLight),
                         ),
                         const Divider(indent: 16, endIndent: 16),
                         RadioListTile<ThemeMode>(
+                          hoverColor: AppTheme.cardHover(context),
                           value: ThemeMode.dark,
                           secondary: const Icon(Icons.dark_mode_outlined),
                           title: Text(l10n.themeDark),
@@ -63,6 +69,7 @@ class AppearanceView extends ConsumerWidget {
                 const SizedBox(height: 16),
                 SettingsHeading(l10n.languageTitle),
                 Card(
+                  clipBehavior: Clip.antiAlias,
                   child: RadioGroup<String>(
                     groupValue: locale,
                     onChanged: (code) {
@@ -74,6 +81,7 @@ class AppearanceView extends ConsumerWidget {
                     child: Column(
                       children: [
                         RadioListTile<String>(
+                          hoverColor: AppTheme.cardHover(context),
                           value: '',
                           secondary: const Icon(Icons.language),
                           title: Text(l10n.languageSystem),
@@ -81,16 +89,18 @@ class AppearanceView extends ConsumerWidget {
                         ),
                         const Divider(indent: 16, endIndent: 16),
                         // A nyelvek a saját nevükön szerepelnek.
-                        const RadioListTile<String>(
+                        RadioListTile<String>(
+                          hoverColor: AppTheme.cardHover(context),
                           value: 'en',
-                          secondary: _LangBadge('EN'),
-                          title: Text('English'),
+                          secondary: const _LangBadge('EN'),
+                          title: const Text('English'),
                         ),
                         const Divider(indent: 16, endIndent: 16),
-                        const RadioListTile<String>(
+                        RadioListTile<String>(
+                          hoverColor: AppTheme.cardHover(context),
                           value: 'hu',
-                          secondary: _LangBadge('HU'),
-                          title: Text('Magyar'),
+                          secondary: const _LangBadge('HU'),
+                          title: const Text('Magyar'),
                         ),
                       ],
                     ),

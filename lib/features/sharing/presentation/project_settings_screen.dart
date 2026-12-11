@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/providers/firebase_providers.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/actions_menu.dart';
@@ -327,9 +328,12 @@ class _ActionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final color = danger ? scheme.error : scheme.primary;
+    // A hover háttér ugyanaz, mint a feladat kártyáké.
     return Card(
       margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
       child: ListTile(
+        hoverColor: AppTheme.cardHover(context),
         leading: Icon(icon, color: color),
         title: Text(label, style: TextStyle(color: color)),
         trailing: busy

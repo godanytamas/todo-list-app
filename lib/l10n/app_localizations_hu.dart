@@ -132,7 +132,7 @@ class AppLocalizationsHu extends AppLocalizations {
       'Ez a projekt archivált. A feladatai nem jelennek meg a főoldalon.';
 
   @override
-  String get listAllDone => 'Minden feladat kész! 🎉';
+  String get listAllDone => 'Minden feladat kész!';
 
   @override
   String listCompletedSection(int count) {
@@ -2458,7 +2458,7 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
-  String get releaseDropHere => 'Húzz ide feladatokat.';
+  String get releaseDropHere => 'Még nincs feladat hozzárendelve.';
 
   @override
   String get releaseNotFound =>
@@ -2566,4 +2566,28 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get releaseAddTaskSearchHint => 'Feladat keresése…';
+
+  @override
+  String noteLastUpdated(String date) {
+    return 'Utoljára frissítve: $date';
+  }
+
+  @override
+  String get projectColorCustom => 'Saját szín';
+
+  @override
+  String get projectIconUpload => 'Ikon feltöltése (PNG vagy SVG)';
+
+  @override
+  String projectIconUploadHint(int kb) {
+    return 'Saját ikont is feltölthetsz: PNG vagy SVG, legfeljebb $kb KB.';
+  }
+
+  @override
+  String projectIconTooLarge(int kb) {
+    return 'Az ikon túl nagy (legfeljebb $kb KB).';
+  }
+
+  @override
+  String get projectIconWrongType => 'Csak PNG vagy SVG fájl tölthető fel.';
 }

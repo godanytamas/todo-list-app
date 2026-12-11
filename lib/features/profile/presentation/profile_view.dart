@@ -10,6 +10,7 @@ import '../../../core/theme/app_colors.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/firebase_providers.dart';
+import '../../../core/widgets/danger_card.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../auth/application/auth_messages.dart';
 import '../../auth/application/validators.dart';
@@ -93,9 +94,11 @@ class ProfileView extends ConsumerWidget {
                   ),
                 const SizedBox(height: 8),
                 Card(
+                  clipBehavior: Clip.antiAlias,
                   child: Column(
                     children: [
                       ListTile(
+                        hoverColor: AppTheme.cardHover(context),
                         leading: const Icon(Icons.badge_outlined),
                         title: Text(l10n.profileChangeName),
                         subtitle: Text(fullName.isEmpty ? '–' : fullName),
@@ -104,6 +107,7 @@ class ProfileView extends ConsumerWidget {
                       ),
                       const Divider(indent: 16, endIndent: 16),
                       ListTile(
+                        hoverColor: AppTheme.cardHover(context),
                         leading: const Icon(Icons.alternate_email),
                         title: Text(l10n.profileChangeEmail),
                         subtitle: Text(user.email ?? '–'),
@@ -112,6 +116,7 @@ class ProfileView extends ConsumerWidget {
                       ),
                       const Divider(indent: 16, endIndent: 16),
                       ListTile(
+                        hoverColor: AppTheme.cardHover(context),
                         leading: const Icon(Icons.password),
                         title: Text(l10n.profileChangePassword),
                         trailing: const Icon(Icons.chevron_right),
@@ -121,44 +126,31 @@ class ProfileView extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                Card(
-                  child: ListTile(
-                    leading: Icon(Icons.logout, color: theme.colorScheme.error),
-                    title: Text(
-                      l10n.profileSignOut,
-                      style: TextStyle(color: theme.colorScheme.error),
-                    ),
-                    onTap: () async {
-                      final ok = await showConfirmDialog(
-                        context,
-                        title: l10n.profileSignOut,
-                        message: l10n.profileSignOutConfirm,
-                        confirmLabel: l10n.profileSignOut,
+                DangerCard(
+                  icon: Icons.logout,
+                  label: l10n.profileSignOut,
+                  onTap: () async {
+                    final ok = await showConfirmDialog(
+                      context,
+                      title: l10n.profileSignOut,
+                      message: l10n.profileSignOutConfirm,
+                      confirmLabel: l10n.profileSignOut,
+                    );
+                    if (ok) {
+                      // Ez az eszköz ne kapjon több értesítést.
+                      await PushService.instance.stop(
+                        ref.read(notificationsRepositoryProvider),
                       );
-                      if (ok) {
-                        // Ez az eszköz ne kapjon több értesítést.
-                        await PushService.instance.stop(
-                          ref.read(notificationsRepositoryProvider),
-                        );
-                        await auth.signOut();
-                      }
-                    },
-                  ),
+                      await auth.signOut();
+                    }
+                  },
                 ),
                 const SizedBox(height: 8),
-                Card(
-                  child: ListTile(
-                    key: const Key('profileDeleteAccount'),
-                    leading: Icon(
-                      Icons.person_remove_outlined,
-                      color: theme.colorScheme.error,
-                    ),
-                    title: Text(
-                      l10n.accountDelete,
-                      style: TextStyle(color: theme.colorScheme.error),
-                    ),
-                    onTap: () => _deleteAccount(context, ref),
-                  ),
+                DangerCard(
+                  key: const Key('profileDeleteAccount'),
+                  icon: Icons.person_remove_outlined,
+                  label: l10n.accountDelete,
+                  onTap: () => _deleteAccount(context, ref),
                 ),
               ],
             ),

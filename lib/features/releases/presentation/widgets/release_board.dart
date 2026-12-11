@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/widgets/empty_state.dart';
+
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/settings/app_preferences.dart';
 import '../../../../core/theme/app_font_sizes.dart';
@@ -138,15 +140,9 @@ class ReleaseBoard extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               if (releases.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  child: Text(
-                    l10n.releaseEmpty,
-                    key: const Key('releaseEmpty'),
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
+                EmptyListText(
+                  l10n.releaseEmpty,
+                  key: const Key('releaseEmpty'),
                 ),
               for (final r in visible)
                 Padding(
@@ -332,7 +328,7 @@ class _ReleaseSection extends ConsumerWidget {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(48, 8, 4, 4),
-            child: ReleaseProgressBar(progress: progress, color: color),
+            child: ReleaseProgressBar(progress: progress),
           ),
           if (!collapsed) ...[
             const SizedBox(height: 8),
@@ -361,15 +357,8 @@ class _EmptyDrop extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 12),
-    child: Text(
-      text,
-      textAlign: TextAlign.center,
-      style: Theme.of(context).textTheme.bodySmall
-          ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      EmptyListText(text, padding: const EdgeInsets.symmetric(vertical: 12));
 }
 
 class _DraggableTask extends StatelessWidget {

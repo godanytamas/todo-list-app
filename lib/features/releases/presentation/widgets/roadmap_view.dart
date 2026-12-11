@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/widgets/empty_state.dart';
+
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/settings/app_preferences.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -139,16 +141,7 @@ class RoadmapView extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           if (empty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Text(
-                l10n.roadmapEmpty,
-                key: const Key('roadmapEmpty'),
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-            )
+            EmptyListText(l10n.roadmapEmpty, key: const Key('roadmapEmpty'))
           else if (wide)
             _Timeline(
               lanes: lanes,
@@ -565,6 +558,15 @@ class _TimelineItem extends StatelessWidget {
 
 // --- Függőleges lista (telefon) ---------------------------------------------
 
+/// A lista sorrendje: a legkésőbbi céldátum legfelül; a dátum nélküliek
+/// a végén (név szerint).
+int _latestFirst(Release a, Release b) {
+  final da = a.targetDate, db = b.targetDate;
+  if (da == null || db == null) return Release.compare(a, b);
+  if (da != db) return db.compareTo(da);
+  return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+}
+
 class _RoadmapList extends StatelessWidget {
   const _RoadmapList({
     required this.lanes,
@@ -585,7 +587,7 @@ class _RoadmapList extends StatelessWidget {
     final all = [
       for (final lane in lanes)
         for (final r in lane.releases) (lane.project, r),
-    ]..sort((a, b) => Release.compare(a.$2, b.$2));
+    ]..sort((a, b) => _latestFirst(a.$2, b.$2));
     final groups = <String, List<(Project, Release)>>{};
     for (final e in all) {
       final d = e.$2.targetDate;
@@ -647,24 +649,25 @@ class _RoadmapCard extends StatelessWidget {
     final scheme = theme.colorScheme;
     final overdue = release.isOverdue(DateTime.now());
     final color = Color(release.colorOr(project.colorValue));
-    return Material(
-      color: theme.brightness == Brightness.dark
-          ? AppColors.cardDark
-          : scheme.surface,
-      borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+    // Fehér kártya, a hover ugyanaz, mint a feladatkártyáké.
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         key: Key('roadmapItem-${release.id}'),
-        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
         onTap: () => openRelease(context, release),
+        hoverColor: AppTheme.cardHover(context),
         child: Container(
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-            border: Border.all(
-              color: overdue ? AppColors.releaseOverdue : scheme.outlineVariant,
-              width: overdue ? 1.5 : 1,
-            ),
-          ),
+          decoration: overdue
+              ? BoxDecoration(
+                  borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+                  border: Border.all(
+                    color: AppColors.releaseOverdue,
+                    width: 1.5,
+                  ),
+                )
+              : null,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 6,
@@ -708,7 +711,7 @@ class _RoadmapCard extends StatelessWidget {
                   ),
                 ],
               ),
-              ReleaseProgressBar(progress: progress, color: color),
+              ReleaseProgressBar(progress: progress),
             ],
           ),
         ),

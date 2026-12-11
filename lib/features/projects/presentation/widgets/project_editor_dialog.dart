@@ -1,7 +1,9 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/l10n/l10n.dart';
+import '../../../../core/widgets/color_picker.dart';
 import '../../../../core/widgets/dialogs.dart';
 import '../../../subscription/application/subscription_providers.dart';
 import '../../../subscription/domain/tier.dart';
@@ -91,6 +93,45 @@ class _ProjectEditorDialogState extends State<_ProjectEditorDialog> {
   late String _icon = widget.initial?.iconKey ?? 'folder';
   late bool _team = widget.teamName != null;
 
+  /// A saját színválasztó nyitva.
+  bool _customColor = false;
+
+  /// Feltöltött (vagy a projekt meglévő) saját ikonja.
+  late String? _uploaded = ProjectAppearance.isCustom(_icon) ? _icon : null;
+  String? _iconError;
+
+  Future<void> _uploadIcon() async {
+    final l10n = context.l10n;
+    final PlatformFile? file;
+    try {
+      file = await FilePicker.pickFile(
+        dialogTitle: l10n.projectIconUpload,
+        type: FileType.custom,
+        allowedExtensions: const ['png', 'svg'],
+      );
+    } catch (e) {
+      if (mounted) setState(() => _iconError = l10n.taskAttachPickFailed('$e'));
+      return;
+    }
+    if (file == null) return;
+    final bytes = await file.readAsBytes();
+    if (!mounted) return;
+    if (bytes.length > ProjectAppearance.maxCustomIconBytes) {
+      setState(() => _iconError = l10n.projectIconTooLarge(48));
+      return;
+    }
+    final key = ProjectAppearance.customKey(file.name, bytes);
+    setState(() {
+      if (key == null) {
+        _iconError = l10n.projectIconWrongType;
+      } else {
+        _iconError = null;
+        _uploaded = key;
+        _icon = key;
+      }
+    });
+  }
+
   @override
   void dispose() {
     _name.dispose();
@@ -154,8 +195,55 @@ class _ProjectEditorDialogState extends State<_ProjectEditorDialog> {
                       selected: c == _color,
                       onTap: () => setState(() => _color = c),
                     ),
+                  // Saját szín: a palettán kívüli, kiválasztott szín pöttye,
+                  // és a színválasztó nyitógombja.
+                  if (!ProjectAppearance.colors.contains(_color))
+                    _ColorDot(
+                      key: const Key('projectColorCustomDot'),
+                      color: Color(_color),
+                      selected: true,
+                      onTap: () => setState(() => _customColor = !_customColor),
+                    ),
+                  Tooltip(
+                    message: l10n.projectColorCustom,
+                    child: InkWell(
+                      key: const Key('projectColorCustom'),
+                      customBorder: const CircleBorder(),
+                      onTap: () => setState(() => _customColor = !_customColor),
+                      child: Container(
+                        width: 32,
+                        height: 32,
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: SweepGradient(
+                            colors: [
+                              Color(0xFFFF0000),
+                              Color(0xFFFFFF00),
+                              Color(0xFF00FF00),
+                              Color(0xFF00FFFF),
+                              Color(0xFF0000FF),
+                              Color(0xFFFF00FF),
+                              Color(0xFFFF0000),
+                            ],
+                          ),
+                        ),
+                        child: Icon(
+                          _customColor ? Icons.close : Icons.colorize,
+                          size: 16,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ),
+              if (_customColor) ...[
+                const SizedBox(height: 12),
+                HsvColorPicker(
+                  color: Color(_color),
+                  onChanged: (c) => setState(() => _color = c.toARGB32()),
+                ),
+              ],
               const SizedBox(height: 20),
               Text(l10n.projectIcon, style: theme.textTheme.labelLarge),
               const SizedBox(height: 8),
@@ -178,7 +266,36 @@ class _ProjectEditorDialogState extends State<_ProjectEditorDialog> {
                       icon: Icon(e.value),
                       onPressed: () => setState(() => _icon = e.key),
                     ),
+                  if (_uploaded != null)
+                    IconButton(
+                      key: const Key('projectIconCustom'),
+                      isSelected: _uploaded == _icon,
+                      style: IconButton.styleFrom(
+                        backgroundColor: _uploaded == _icon
+                            ? Color(_color).withValues(alpha: 0.16)
+                            : null,
+                      ),
+                      icon: ProjectCustomIcon(iconKey: _uploaded!),
+                      onPressed: () => setState(() => _icon = _uploaded!),
+                    ),
+                  IconButton(
+                    key: const Key('projectIconUpload'),
+                    tooltip: l10n.projectIconUpload,
+                    color: theme.colorScheme.onSurfaceVariant,
+                    icon: const Icon(Icons.upload_rounded),
+                    onPressed: _uploadIcon,
+                  ),
                 ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                _iconError ?? l10n.projectIconUploadHint(48),
+                key: const Key('projectIconHint'),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: _iconError != null
+                      ? theme.colorScheme.error
+                      : theme.colorScheme.onSurfaceVariant,
+                ),
               ),
               if (widget.initial == null && widget.teamName != null) ...[
                 const SizedBox(height: 12),
@@ -213,6 +330,7 @@ class _ProjectEditorDialogState extends State<_ProjectEditorDialog> {
 
 class _ColorDot extends StatelessWidget {
   const _ColorDot({
+    super.key,
     required this.color,
     required this.selected,
     required this.onTap,

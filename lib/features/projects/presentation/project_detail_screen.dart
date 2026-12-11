@@ -1,5 +1,8 @@
 import '../../../core/widgets/async_value_view.dart';
+import '../../search/application/task_search.dart';
+import '../../search/presentation/filter_select.dart';
 import '../../search/presentation/recently_done_screen.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../tasks/domain/todo_task.dart';
 import 'widgets/project_notes_view.dart';
 import 'widgets/project_summary_view.dart';
@@ -35,7 +38,7 @@ import '../../releases/application/releases_providers.dart';
 import '../../releases/domain/release.dart';
 import '../../releases/presentation/widgets/release_board.dart';
 import '../../releases/presentation/widgets/roadmap_view.dart';
-import '../../../core/theme/app_font_sizes.dart';
+import '../../../core/widgets/page_width.dart';
 
 /// Projektenként: csak a rám bízott feladatok látszanak (munkamenetre).
 final assignedToMeProvider = NotifierProvider<AssignedToMe, Set<String>>(
@@ -64,6 +67,20 @@ class ProjectDoneTab extends Notifier<Set<String>> {
       state = on ? {...state, projectId} : ({...state}..remove(projectId));
 }
 
+/// A board szűrői projektenként (sürgősség, határidő, címkék).
+final boardFilterProvider =
+    NotifierProvider<BoardFilters, Map<String, TaskSearchFilter>>(
+      BoardFilters.new,
+    );
+
+class BoardFilters extends Notifier<Map<String, TaskSearchFilter>> {
+  @override
+  Map<String, TaskSearchFilter> build() => const {};
+
+  void set(String projectId, TaskSearchFilter f) =>
+      state = {...state, projectId: f};
+}
+
 /// Egy projekt oldala. Az oldalmenü projekt menüje választja ki, melyik
 /// rész látszik ([section]): összefoglaló, jegyzetek, feladatok, board,
 /// release-ek vagy roadmap.
@@ -80,6 +97,71 @@ class ProjectDetailScreen extends ConsumerWidget {
 
   /// A feladatok / board szűrése egy címkére (az oldalmenü címkéiből).
   final String? tag;
+
+  /// A board szűrői: sürgősség, határidő (bármikor, mai és lejárt,
+  /// következő 7 nap) és címkék.
+  List<Widget> _boardFilters(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final f =
+        ref.watch(boardFilterProvider)[projectId] ?? const TaskSearchFilter();
+    void update(TaskSearchFilter n) =>
+        ref.read(boardFilterProvider.notifier).set(projectId, n);
+    final usage = TaskSearch.tagUsage(
+      ref.watch(projectTasksProvider(projectId)).value ?? const [],
+    );
+    return [
+      FilterSelect<bool>(
+        key: const Key('boardFilterUrgent'),
+        label: l10n.searchUrgency,
+        icon: Icons.outlined_flag_rounded,
+        multiple: false,
+        options: [
+          FilterOption(false, l10n.searchUrgencyAll),
+          FilterOption(
+            true,
+            l10n.taskUrgent,
+            leading: const Icon(
+              Icons.flag_rounded,
+              size: 18,
+              color: AppColors.urgent,
+            ),
+          ),
+        ],
+        selected: {f.urgentOnly},
+        onChanged: (s) => update(f.copyWith(urgentOnly: s.first)),
+      ),
+      FilterSelect<DueFilter>(
+        key: const Key('boardFilterDue'),
+        label: l10n.searchDue,
+        icon: Icons.event_outlined,
+        multiple: false,
+        options: [
+          FilterOption(DueFilter.any, l10n.searchDueAny),
+          FilterOption(DueFilter.today, l10n.searchDueToday),
+          FilterOption(DueFilter.upcoming, l10n.searchDueUpcoming),
+        ],
+        selected: {f.due},
+        onChanged: (s) => update(f.copyWith(due: s.first)),
+      ),
+      FilterSelect<String>(
+        key: const Key('boardFilterTags'),
+        label: l10n.searchTags,
+        icon: Icons.sell_outlined,
+        options: [
+          for (final u in usage)
+            FilterOption(u.tag, u.tag, trailing: '${u.count}'),
+        ],
+        selected: f.tags,
+        onChanged: (s) => update(f.copyWith(tags: s)),
+      ),
+      if (!f.isEmpty)
+        TextButton(
+          key: const Key('boardFilterClear'),
+          onPressed: () => update(const TaskSearchFilter()),
+          child: Text(l10n.searchClear),
+        ),
+    ];
+  }
 
   Future<void> _toggleArchive(
     BuildContext context,
@@ -185,6 +267,7 @@ class ProjectDetailScreen extends ConsumerWidget {
         ),
       ],
       if (view != ProjectSection.roadmap) ...filters,
+      if (view == ProjectSection.board) ..._boardFilters(context, ref),
     ];
     // Nincs szakaszcím: a menü és a fejléc mutatja, hol vagy. A szűrők
     // balra igazítva.
@@ -199,14 +282,23 @@ class ProjectDetailScreen extends ConsumerWidget {
         ),
     ];
     final all = ref.watch(projectTasksProvider(projectId));
-    final tasks = all.whenData(
-      (list) => [
+    final boardFilter = view == ProjectSection.board
+        ? ref.watch(boardFilterProvider)[projectId]
+        : null;
+    final tasks = all.whenData((list) {
+      final shown = [
         for (final t in list)
           if ((!mineOnly || t.assigneeId == uid) &&
               (tag == null || t.tags.contains(tag)))
             t,
-      ],
-    );
+      ];
+      return boardFilter == null
+          ? shown
+          : TaskSearch.apply(
+              shown,
+              boardFilter.copyWith(status: TaskStatusFilter.all),
+            );
+    });
 
     return Scaffold(
       appBar: AppBar(
@@ -233,11 +325,8 @@ class ProjectDetailScreen extends ConsumerWidget {
           ),
         ]),
       ),
-      floatingActionButton:
-          project.locked ||
-              locked ||
-              view == ProjectSection.notes ||
-              view == ProjectSection.roadmap
+      // Új feladat a projekt minden oldaláról (jobb alul).
+      floatingActionButton: project.locked
           ? null
           : FloatingActionButton(
               tooltip: l10n.taskNew,
@@ -393,31 +482,21 @@ class _RecentlyDoneList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return AsyncValueView(
       value: tasks,
       data: (all) {
         final done = RecentlyDoneScreen.sorted(all);
-        return ListView(
-          key: const Key('projectRecentlyDone'),
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-          children: [
-            ...header,
-            if (done.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 24),
-                child: Center(
-                  child: Text(
-                    context.l10n.projectRecentlyDoneEmpty,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontSize: AppFontSizes.taskListEmpty,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ),
-            ...recentlyDoneTiles(context, done),
-          ],
+        return PageGutterBuilder(
+          builder: (context, gutter) => ListView(
+            key: const Key('projectRecentlyDone'),
+            padding: EdgeInsets.fromLTRB(gutter, 8, gutter, 96),
+            children: [
+              ...header,
+              if (done.isEmpty)
+                EmptyListText(context.l10n.projectRecentlyDoneEmpty),
+              ...recentlyDoneTiles(context, done),
+            ],
+          ),
         );
       },
     );

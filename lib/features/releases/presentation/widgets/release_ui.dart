@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/widgets/app_progress_bar.dart';
+
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -110,27 +112,14 @@ class ReleaseDateLabel extends StatelessWidget {
   }
 }
 
-/// Haladás sáv a release színével.
+/// A release haladás sávja: ugyanaz, mint az időkimutatásé.
 class ReleaseProgressBar extends StatelessWidget {
-  const ReleaseProgressBar({
-    super.key,
-    required this.progress,
-    required this.color,
-  });
+  const ReleaseProgressBar({super.key, required this.progress});
 
   final ReleaseProgress progress;
-  final Color color;
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(999),
-    child: LinearProgressIndicator(
-      value: progress.ratio,
-      minHeight: 6,
-      color: color,
-      backgroundColor: color.withValues(alpha: 0.15),
-    ),
-  );
+  Widget build(BuildContext context) => AppProgressBar(value: progress.ratio);
 }
 
 /// Ahonnan a release adatlapját megnyitották (null: közvetlen link).

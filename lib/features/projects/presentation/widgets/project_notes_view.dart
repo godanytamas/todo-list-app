@@ -2,9 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/widgets/empty_state.dart';
+
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/router/app_router.dart';
-import '../../../../core/theme/app_font_sizes.dart';
+import '../../../../core/widgets/breakpoints.dart';
 import '../../../../core/widgets/page_width.dart';
 import '../../../notes/application/notes_providers.dart';
 import '../../../notes/domain/project_note.dart';
@@ -49,19 +51,9 @@ class ProjectNotesView extends ConsumerWidget {
                 child: NewNoteButton(projectId: project.id),
               ),
             ),
-          if (notes.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 24),
-              child: Center(
-                child: Text(
-                  l10n.notesEmpty,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontSize: AppFontSizes.taskListEmpty,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ),
+          if (notes.isNotEmpty && Breakpoints.isWide(context))
+            const NoteListHeader(),
+          if (notes.isEmpty) EmptyListText(l10n.notesEmpty),
           for (final note in notes)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),

@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_font_sizes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/adaptive_dropdown.dart';
@@ -421,9 +420,6 @@ class _ReleaseEditorState extends ConsumerState<_ReleaseEditor> {
         if (t.releaseId == null && !t.isDone) t,
     ]..sort(TaskSorting.compare);
     final progress = ReleaseProgress.of(widget.release.id, tasks);
-    final projectColor = project?.colorValue ?? AppColors.brand.toARGB32();
-    // A release mindig a projekt színét használja.
-    final color = Color(projectColor);
     final errorBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(AppTheme.controlRadius),
       borderSide: BorderSide(color: scheme.error, width: 1.5),
@@ -536,9 +532,7 @@ class _ReleaseEditorState extends ConsumerState<_ReleaseEditor> {
       Row(
         spacing: 12,
         children: [
-          Expanded(
-            child: ReleaseProgressBar(progress: progress, color: color),
-          ),
+          Expanded(child: ReleaseProgressBar(progress: progress)),
           Text(
             l10n.releaseProgress(
               progress.done,
@@ -849,7 +843,7 @@ class _AddTaskPickerState extends State<_AddTaskPicker> {
             ? AdaptiveForm.standardWidth
             : double.infinity,
         child: widget.tasks.isEmpty
-            ? Text(l10n.releaseBacklogEmpty)
+            ? EmptyListText(l10n.releaseBacklogEmpty, padding: EdgeInsets.zero)
             : Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,

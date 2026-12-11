@@ -132,7 +132,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'This project is archived. Its tasks are hidden from the home page.';
 
   @override
-  String get listAllDone => 'All tasks done! 🎉';
+  String get listAllDone => 'All tasks done!';
 
   @override
   String listCompletedSection(int count) {
@@ -2532,7 +2532,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get releaseDropHere => 'Drag tasks here.';
+  String get releaseDropHere => 'No tasks assigned yet.';
 
   @override
   String get releaseNotFound =>
@@ -2640,4 +2640,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get releaseAddTaskSearchHint => 'Search tasks…';
+
+  @override
+  String noteLastUpdated(String date) {
+    return 'Last updated: $date';
+  }
+
+  @override
+  String get projectColorCustom => 'Custom color';
+
+  @override
+  String get projectIconUpload => 'Upload icon (PNG or SVG)';
+
+  @override
+  String projectIconUploadHint(int kb) {
+    return 'You can also upload your own icon: PNG or SVG, up to $kb KB.';
+  }
+
+  @override
+  String projectIconTooLarge(int kb) {
+    return 'The icon is too large (max $kb KB).';
+  }
+
+  @override
+  String get projectIconWrongType => 'Only PNG or SVG files can be uploaded.';
 }

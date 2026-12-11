@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/app_progress_bar.dart';
+
 import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/firebase_providers.dart';
 import '../../../core/utils/date_utils.dart';
@@ -641,13 +643,7 @@ class _ShareRow extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 6),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: total == 0 ? 0 : minutes / total,
-                minHeight: 4,
-              ),
-            ),
+            AppProgressBar(value: total == 0 ? 0 : minutes / total),
           ],
         ),
       ),
