@@ -894,7 +894,7 @@ class _AddTaskPickerState extends State<_AddTaskPicker> {
               ),
       ),
       actions: [
-        TextButton(
+        OutlinedButton(
           onPressed: () => Navigator.pop(context),
           child: Text(l10n.commonCancel),
         ),

@@ -1,6 +1,6 @@
 {
   "name": "alpha-plus-functions",
-  "description": "Alpha Plus: emlékeztető push értesítések (Cloud Functions)",
+  "description": "Plotlane: emlékeztető push értesítések (Cloud Functions)",
   "private": true,
   "main": "index.js",
   "engines": {

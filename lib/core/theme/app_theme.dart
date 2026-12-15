@@ -8,7 +8,10 @@ import 'app_font_sizes.dart';
 /// szürke háttéren fehér felületek. Minden szín az [AppColors]-ból jön.
 abstract final class AppTheme {
   /// A gombok (és a mellettük álló mezők) magassága.
-  static const double buttonHeight = 52;
+  static const double buttonHeight = 36;
+
+  /// Számok, dátumok, típuskódok (referencia: API-kliens felület).
+  static const monoFamily = 'JetBrainsMono';
 
   static ThemeData light() => _build(Brightness.light);
   static ThemeData dark() => _build(Brightness.dark);
@@ -17,10 +20,10 @@ abstract final class AppTheme {
   static const fontFamily = 'Poppins';
 
   /// Kártyák, lapok sarka.
-  static const cardRadius = 8.0;
+  static const cardRadius = 6.0;
 
   /// Gombok, mezők sarka.
-  static const controlRadius = 8.0;
+  static const controlRadius = 6.0;
 
   /// Szöveg- és ikonszín egy chipen: kiválasztva a teli primary háttérhez
   /// illő világos szín (a chip téma a címke színét nem állapot szerint
@@ -44,7 +47,9 @@ abstract final class AppTheme {
 
   static Color chipForeground(BuildContext context, bool selected) {
     final scheme = Theme.of(context).colorScheme;
-    return selected ? scheme.onPrimary : scheme.onSurface;
+    final light = Theme.of(context).brightness == Brightness.light;
+    if (!selected) return scheme.onSurfaceVariant;
+    return light ? AppColors.brand : AppColors.skyLight;
   }
 
   static ThemeData _build(Brightness brightness) {
@@ -80,7 +85,14 @@ abstract final class AppTheme {
             tertiary: AppColors.sky,
             surface: AppColors.backgroundDark,
             surfaceContainerLowest: AppColors.backgroundDark,
-            surfaceContainerLow: AppColors.cardDark,
+            surfaceContainerLow: AppColors.cardDarkFlat,
+            surfaceContainer: AppColors.surfaceDarkContainer,
+            surfaceContainerHigh: AppColors.surfaceDarkHigh,
+            surfaceContainerHighest: AppColors.surfaceDarkHighest,
+            onSurface: AppColors.textDark,
+            onSurfaceVariant: AppColors.textMutedDark,
+            outline: AppColors.outlineDark,
+            outlineVariant: AppColors.outlineVariantDark,
           );
 
     final base = ThemeData(
@@ -115,17 +127,20 @@ abstract final class AppTheme {
     );
 
     final control = BorderRadius.circular(controlRadius);
-    final card = BorderRadius.circular(cardRadius);
     const buttonSize = Size(64, buttonHeight);
     const buttonText = TextStyle(
       fontFamily: fontFamily,
       fontSize: AppFontSizes.button,
       fontWeight: FontWeight.w600,
     );
-    final cardColor = light ? Colors.white : AppColors.cardDark;
-    final fieldFill = light
-        ? const Color(0xFFF0F2F5)
-        : Colors.white.withValues(alpha: 0.06);
+    final cardColor = light ? Colors.white : AppColors.cardDarkFlat;
+    final fieldFill = light ? Colors.white : AppColors.backgroundDark;
+    final line = light ? AppColors.borderLight : AppColors.borderDark;
+    final cardShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(cardRadius),
+      side: BorderSide(color: line),
+    );
+    const onAccent = AppColors.onAccent;
 
     return base.copyWith(
       textTheme: textTheme,
@@ -147,7 +162,7 @@ abstract final class AppTheme {
         elevation: 0,
         color: cardColor,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: card),
+        shape: cardShape,
         margin: EdgeInsets.zero,
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -160,29 +175,31 @@ abstract final class AppTheme {
         suffixIconColor: scheme.onSurfaceVariant,
         border: OutlineInputBorder(
           borderRadius: control,
-          borderSide: BorderSide.none,
+          borderSide: BorderSide(color: line),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: control,
-          borderSide: BorderSide.none,
+          borderSide: BorderSide(color: line),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: control,
-          borderSide: BorderSide(color: scheme.primary, width: 1.5),
+          borderSide: const BorderSide(color: AppColors.accent, width: 1.2),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: control,
           borderSide: BorderSide(color: scheme.error, width: 1.2),
         ),
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 16,
+          horizontal: 12,
+          vertical: 10,
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
+          backgroundColor: light ? AppColors.brand : AppColors.skyLight,
+          foregroundColor: light ? Colors.white : AppColors.onSkyButton,
           minimumSize: buttonSize,
-          padding: const EdgeInsets.symmetric(horizontal: 24),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           textStyle: buttonText,
           shape: RoundedRectangleBorder(borderRadius: control),
         ),
@@ -198,14 +215,22 @@ abstract final class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: buttonSize,
-          padding: const EdgeInsets.symmetric(horizontal: 24),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          foregroundColor: scheme.onSurface,
           textStyle: buttonText,
-          side: BorderSide(color: scheme.outlineVariant, width: 1.5),
+          side: BorderSide(
+            color: light
+                ? AppColors.outlinedButtonBorderLight
+                : AppColors.outlinedButtonBorderDark,
+          ),
           shape: RoundedRectangleBorder(borderRadius: control),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
+          foregroundColor: light ? AppColors.brand : AppColors.skyLight,
+          minimumSize: const Size(48, 32),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
           textStyle: buttonText.copyWith(fontSize: AppFontSizes.textButton),
           shape: RoundedRectangleBorder(borderRadius: control),
         ),
@@ -217,16 +242,19 @@ abstract final class AppTheme {
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: AppColors.accent,
-        foregroundColor: Colors.white,
-        elevation: 2,
-        highlightElevation: 4,
+        foregroundColor: onAccent,
+        elevation: 0,
+        focusElevation: 0,
+        hoverElevation: 0,
+        highlightElevation: 0,
+        sizeConstraints: const BoxConstraints.tightFor(width: 48, height: 48),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(controlRadius),
         ),
       ),
       checkboxTheme: CheckboxThemeData(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
-        side: BorderSide(color: scheme.outline, width: 2),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+        side: BorderSide(color: scheme.outline, width: 1.5),
         fillColor: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.selected) ? AppColors.success : null,
         ),
@@ -259,15 +287,15 @@ abstract final class AppTheme {
       chipTheme: ChipThemeData(
         // Sötét témában telt háttér, hogy a lapokon (kártyaszínű háttéren)
         // is elüssön.
-        backgroundColor: light
-            ? fieldFill
-            : Color.alphaBlend(
-                Colors.white.withValues(alpha: 0.10),
-                AppColors.cardDark,
-              ),
-        selectedColor: scheme.primary,
-        secondarySelectedColor: scheme.primary,
-        checkmarkColor: scheme.onPrimary,
+        backgroundColor: Colors.transparent,
+        selectedColor: light
+            ? AppColors.chipSelectedLight
+            : AppColors.chipSelectedDark,
+        secondarySelectedColor: light
+            ? AppColors.chipSelectedLight
+            : AppColors.chipSelectedDark,
+        checkmarkColor: light ? AppColors.brand : AppColors.skyLight,
+        showCheckmark: false,
         side: BorderSide.none,
         labelStyle: TextStyle(
           fontFamily: fontFamily,
@@ -277,25 +305,30 @@ abstract final class AppTheme {
         secondaryLabelStyle: TextStyle(
           fontFamily: fontFamily,
           fontWeight: FontWeight.w500,
-          color: scheme.onPrimary,
+          color: light ? AppColors.brand : AppColors.skyLight,
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(controlRadius),
         ),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: SegmentedButton.styleFrom(
-          selectedBackgroundColor: scheme.primary,
-          selectedForegroundColor: scheme.onPrimary,
-          side: BorderSide(color: scheme.outlineVariant, width: 1.5),
+          selectedBackgroundColor: light
+              ? AppColors.chipSelectedLight
+              : AppColors.chipSelectedDark,
+          selectedForegroundColor: light ? AppColors.brand : AppColors.skyLight,
+          side: BorderSide(color: line),
           shape: RoundedRectangleBorder(borderRadius: control),
         ),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: cardColor,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: BorderSide(color: line),
+        ),
         titleTextStyle: textTheme.titleLarge?.copyWith(color: scheme.onSurface),
       ),
       bottomSheetTheme: BottomSheetThemeData(
@@ -311,7 +344,10 @@ abstract final class AppTheme {
         color: cardColor,
         surfaceTintColor: Colors.transparent,
         elevation: 6,
-        shape: RoundedRectangleBorder(borderRadius: control),
+        shape: RoundedRectangleBorder(
+          borderRadius: control,
+          side: BorderSide(color: line),
+        ),
       ),
       menuTheme: MenuThemeData(
         style: MenuStyle(

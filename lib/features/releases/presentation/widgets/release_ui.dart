@@ -269,7 +269,7 @@ class _NewReleaseSheetState extends ConsumerState<NewReleaseSheet> {
         ],
       ),
       actions: [
-        TextButton(
+        OutlinedButton(
           onPressed: () => Navigator.pop(context),
           child: Text(l10n.commonCancel),
         ),

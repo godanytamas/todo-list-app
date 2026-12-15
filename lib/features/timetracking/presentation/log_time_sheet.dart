@@ -142,7 +142,7 @@ class _LogTimeFormState extends ConsumerState<_LogTimeForm> {
         ),
       ),
       actions: [
-        TextButton(
+        OutlinedButton(
           onPressed: () => Navigator.of(context).pop(false),
           child: Text(l10n.commonCancel),
         ),

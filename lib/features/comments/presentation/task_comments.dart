@@ -343,7 +343,7 @@ class _CommentComposerState extends ConsumerState<_CommentComposer> {
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   if (_isReply && !_sending)
-                    TextButton(
+                    OutlinedButton(
                       key: const Key('replyCancel'),
                       onPressed: widget.onDone,
                       child: Text(l10n.commonCancel),

@@ -318,7 +318,7 @@ class _ProjectEditorDialogState extends State<_ProjectEditorDialog> {
         ),
       ),
       actions: [
-        TextButton(
+        OutlinedButton(
           onPressed: () => Navigator.pop(context),
           child: Text(l10n.commonCancel),
         ),

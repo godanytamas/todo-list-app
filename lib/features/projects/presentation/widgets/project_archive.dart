@@ -95,7 +95,7 @@ class _ArchiveConfirmState extends State<_ArchiveConfirm> {
         ),
       ),
       actions: [
-        TextButton(
+        OutlinedButton(
           style: TextButton.styleFrom(
             minimumSize: const Size(64, AppTheme.buttonHeight),
           ),

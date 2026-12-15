@@ -21,8 +21,8 @@ final appConfigProvider = StreamProvider<Map<String, dynamic>?>(
 const _defaultStoreUrls = {
   'android':
       'https://play.google.com/store/apps/details?id=com.godanytamas.alphaToDo',
-  'ios': 'https://apps.apple.com/search?term=Alpha%20Plus',
-  'macos': 'https://apps.apple.com/search?term=Alpha%20Plus',
+  'ios': 'https://apps.apple.com/search?term=Plotlane',
+  'macos': 'https://apps.apple.com/search?term=Plotlane',
 };
 
 String? _platformKey() {

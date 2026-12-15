@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/firebase_providers.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/breakpoints.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -60,7 +61,13 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
       child: Text(text, style: heading),
     );
 
-    final newButton = TextButton.icon(
+    final newButton = FilledButton.icon(
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.accent,
+        foregroundColor: AppColors.onAccent,
+        minimumSize: const Size(0, 32),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+      ),
       key: const Key('projectsNew'),
       onPressed: _create,
       icon: const Icon(Icons.add, size: 18),
@@ -68,7 +75,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
     );
 
     Widget row(Project p) => Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 6),
       child: ProjectRow(
         project: p,
         stats: stats[p.id] ?? const ProjectStats(),

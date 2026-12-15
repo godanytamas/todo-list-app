@@ -155,4 +155,27 @@ abstract final class AppFontSizes {
 
   /// Az oldalmenü projekt fejléce (← projekt neve).
   static const double navProjectHeader = 14;
+
+  // --- Tömör stílus (gombok, kártyák) ---
+
+  /// Darabszám jelvény (monospace).
+  static const double countBadgeMono = 11;
+
+  /// Feladattípus kódja a feladatsorban (HIBA, KÉRDÉS), monospace.
+  static const double taskTypeCode = 11;
+
+  /// Dátum és más adat a feladatsorban, monospace.
+  static const double taskTileMetaMono = 11.5;
+
+  /// Címke lapka a feladatsorban.
+  static const double taskTileTag = 11.5;
+
+  /// Állapot neve a feladatsorban (pötty mellett).
+  static const double taskTileState = 12;
+
+  /// Projektsor: jegyzetek és feladatok száma.
+  static const double projectRowMeta = 12.5;
+
+  /// Projektsor: utolsó frissítés (monospace).
+  static const double projectRowUpdated = 12;
 }

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Az Alpha Plus logója (forrás: store/logo/).
+/// A Plotlane logója (forrás: store/logo/).
 class AppLogo extends StatelessWidget {
   const AppLogo({super.key, this.size = 32});
 

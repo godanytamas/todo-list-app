@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_font_sizes.dart';
 import '../../../core/theme/app_theme.dart';
 
@@ -28,6 +29,7 @@ import '../../projects/presentation/widgets/project_editor_dialog.dart';
 import '../../tasks/application/tasks_providers.dart';
 import '../../profile/application/user_profile.dart';
 import '../../../core/widgets/breakpoints.dart';
+import '../../../core/widgets/desktop_window.dart';
 import '../../projects/presentation/widgets/project_row.dart';
 import '../../subscription/application/subscription_providers.dart';
 import '../../subscription/domain/subscription.dart';
@@ -103,37 +105,41 @@ class AppSidebar extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Logó és név: pontosan AppBar magasságú, így egy szintben van a
-        // tartalom fejlécével (projekt, jegyzet, beállítások címe).
-        Container(
-          height: kToolbarHeight,
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          margin: const EdgeInsets.only(bottom: 8),
-          child: Row(
-            children: [
-              const AppLogo(size: 32),
-              const SizedBox(width: 10),
-              Flexible(
-                child: Text(
-                  l10n.appName,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+        // tartalom fejlécével (projekt, jegyzet, beállítások címe). Az
+        // asztali macOS appban ezek az ablak fejlécében vannak.
+        if (DesktopWindow.hasTitleBar)
+          const SizedBox(height: 8)
+        else
+          Container(
+            height: kToolbarHeight,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            margin: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              children: [
+                const AppLogo(size: 32),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(
+                    l10n.appName,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
-              // Saját tagság jelvénye (Free / Pro); a csapattagság külön
-              // számít, ezért itt csak a saját előfizetés látszik.
-              if (ownTier != Tier.team) ...[
-                const SizedBox(width: 8),
-                _TierBadge(
-                  key: const Key('navTierBadge'),
-                  pro: ownTier == Tier.pro,
-                  onTap: () => go(AppRoutes.settingsSubscription),
-                ),
+                // Saját tagság jelvénye (Free / Pro); a csapattagság külön
+                // számít, ezért itt csak a saját előfizetés látszik.
+                if (ownTier != Tier.team) ...[
+                  const SizedBox(width: 8),
+                  TierBadge(
+                    key: const Key('navTierBadge'),
+                    pro: ownTier == Tier.pro,
+                    onTap: () => go(AppRoutes.settingsSubscription),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
-        ),
         // Nézetválasztó: váltáskor az egész menü (és a tartalom) a
         // választott nézet projektjeire frissül.
         if (teams.isNotEmpty)
@@ -471,7 +477,7 @@ class _ProjectHeader extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppTheme.controlRadius),
           onTap: onBack,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
             child: Row(
               children: [
                 Icon(
@@ -595,33 +601,37 @@ class _NavItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     // A kiválasztott elem teli, brand színű kiemelés.
-    final fg = selected ? scheme.onPrimary : scheme.onSurface;
+    final light = Theme.of(context).brightness == Brightness.light;
+    final fg = selected ? scheme.onSurface : scheme.onSurfaceVariant;
+    final labelColor = scheme.onSurface;
     return Padding(
       // A menüpontok között nincs térköz.
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Material(
-        color: selected ? scheme.primary : Colors.transparent,
+        color: selected
+            ? (light ? AppColors.navSelectedLight : AppColors.navSelectedDark)
+            : Colors.transparent,
         borderRadius: BorderRadius.circular(AppTheme.controlRadius),
         child: InkWell(
           borderRadius: BorderRadius.circular(AppTheme.controlRadius),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
             child: Row(
               children: [
                 leading ??
                     (symbol != null
                         ? SymbolIcon(
                             selected ? symbol!.$2 : symbol!.$1,
-                            size: 22,
+                            size: 18,
                             color: fg,
                           )
                         : Icon(
                             selected ? (selectedIcon ?? icon) : icon,
-                            size: 22,
+                            size: 18,
                             color: fg,
                           )),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Row(
                     children: [
@@ -630,7 +640,7 @@ class _NavItem extends StatelessWidget {
                           label,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            color: fg,
+                            color: labelColor,
                             fontSize: AppFontSizes.navItem,
                             fontWeight: selected
                                 ? FontWeight.w600
@@ -649,12 +659,7 @@ class _NavItem extends StatelessWidget {
                   const SizedBox(width: 8),
                   // A jelvény a teli háttéren is olvasható maradjon.
                   if (selected)
-                    Theme(
-                      data: Theme.of(context).copyWith(
-                        colorScheme: scheme.copyWith(primary: scheme.onPrimary),
-                      ),
-                      child: trailing!,
-                    )
+                    Theme(data: Theme.of(context), child: trailing!)
                   else
                     trailing!,
                 ],
@@ -668,8 +673,9 @@ class _NavItem extends StatelessWidget {
 }
 
 /// Free / Pro jelvény a logó melletti név után; a tagság oldalára visz.
-class _TierBadge extends StatelessWidget {
-  const _TierBadge({super.key, required this.pro, required this.onTap});
+/// Saját előfizetés jelvénye (Free / Pro); koppintásra az előfizetés oldal.
+class TierBadge extends StatelessWidget {
+  const TierBadge({super.key, required this.pro, required this.onTap});
 
   final bool pro;
   final VoidCallback onTap;
@@ -751,7 +757,7 @@ class _ScopePicker extends StatelessWidget {
           onTap: onPressed,
           child: Padding(
             // Ugyanakkora, mint egy menüpont (ikon és szöveg egy vonalban).
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
             child: Row(
               children: [
                 Icon(

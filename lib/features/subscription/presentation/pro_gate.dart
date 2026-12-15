@@ -40,7 +40,7 @@ Future<void> showProRequired(BuildContext context, String message) {
       content: Text(message),
       actions: [
         if (purchase)
-          TextButton(
+          OutlinedButton(
             style: TextButton.styleFrom(
               minimumSize: const Size(64, AppTheme.buttonHeight),
             ),

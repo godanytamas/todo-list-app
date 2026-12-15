@@ -132,4 +132,69 @@ abstract final class AppColors {
     }
     return Color(collaboratorPalette[h % collaboratorPalette.length]);
   }
+
+  // Tömör stílus (gombok, kártyák), a referencia API-kliens felülethez.
+
+  /// Szöveg a világoskék (sötét témás) gombon.
+  static const onSkyButton = Color(0xFF06233A);
+
+  /// Sötét téma: lapos, keretes kártya háttere.
+  static const cardDarkFlat = Color(0xFF0F1D29);
+
+  /// Sötét téma: felület (surfaceContainer).
+  static const surfaceDarkContainer = Color(0xFF13222E);
+
+  /// Sötét téma: kiemeltebb felület (jelvények, címkék).
+  static const surfaceDarkHigh = Color(0xFF1A2D3C);
+
+  /// Sötét téma: legkiemeltebb felület.
+  static const surfaceDarkHighest = Color(0xFF203546);
+
+  /// Sötét téma: kijelölt menüpont háttere.
+  static const navSelectedDark = Color(0xFF1C3143);
+
+  /// Sötét téma: kiválasztott chip / szegmens háttere.
+  static const chipSelectedDark = Color(0xFF1C3347);
+
+  /// Szöveg a narancs gombon.
+  static const onAccent = Color(0xFF1F1100);
+
+  /// Sötét téma: halvány vonal.
+  static const outlineVariantDark = Color(0xFF1F3242);
+
+  /// Sötét téma: kártya, mező, ablak kerete.
+  static const borderDark = Color(0xFF223747);
+
+  /// Sötét téma: keretes gomb kerete.
+  static const outlinedButtonBorderDark = Color(0xFF2E475A);
+
+  /// Sötét téma: jelölőnégyzet kerete.
+  static const outlineDark = Color(0xFF4A6175);
+
+  /// Világoskék: sötét témában a Mentés gomb, szöveges gomb, kiválasztott chip.
+  static const skyLight = Color(0xFF8EC1E4);
+
+  /// Sötét téma: másodlagos szöveg.
+  static const textMutedDark = Color(0xFF93A6B8);
+
+  /// Feladattípus kód: KÉRDÉS.
+  static const taskTypeQuestion = Color(0xFF9B6BFF);
+
+  /// Világos téma: keretes gomb kerete.
+  static const outlinedButtonBorderLight = Color(0xFFCBD3DC);
+
+  /// Világos téma: kártya, mező, ablak kerete.
+  static const borderLight = Color(0xFFDDE3E9);
+
+  /// Világos téma: kiválasztott chip / szegmens háttere.
+  static const chipSelectedLight = Color(0xFFE3ECF3);
+
+  /// Feladattípus kód: HIBA.
+  static const taskTypeBug = Color(0xFFE5484D);
+
+  /// Sötét téma: fő szöveg.
+  static const textDark = Color(0xFFE6EDF3);
+
+  /// Világos téma: kijelölt menüpont háttere.
+  static const navSelectedLight = Color(0xFFE6EDF3);
 }

@@ -157,7 +157,7 @@ class ProjectSummaryView extends ConsumerWidget {
             ),
           for (final t in open.take(maxTasks))
             Padding(
-              padding: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.only(bottom: 6),
               child: TaskTile(key: ValueKey(t.id), task: t, showState: true),
             ),
           if (notes.isNotEmpty) ...[
@@ -168,7 +168,7 @@ class ProjectSummaryView extends ConsumerWidget {
             ),
             for (final n in notes.take(maxNotes))
               Padding(
-                padding: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.only(bottom: 6),
                 child: NoteRow(
                   note: n,
                   color: color,

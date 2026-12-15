@@ -182,7 +182,7 @@ class _StatesFormState extends State<_StatesForm> {
         ),
       ),
       actions: [
-        TextButton(
+        OutlinedButton(
           onPressed: () => Navigator.pop(context),
           child: Text(l10n.commonCancel),
         ),

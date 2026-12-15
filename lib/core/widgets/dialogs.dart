@@ -21,7 +21,7 @@ Future<bool> showConfirmDialog(
       content: Text(message),
       actions: [
         // Ugyanolyan magas, mint a jóváhagyó gomb.
-        TextButton(
+        OutlinedButton(
           style: TextButton.styleFrom(
             minimumSize: const Size(64, AppTheme.buttonHeight),
           ),
@@ -162,7 +162,7 @@ class _TextInputDialogState extends State<_TextInputDialog> {
             ),
           ),
     actions: [
-      TextButton(
+      OutlinedButton(
         style: TextButton.styleFrom(
           minimumSize: const Size(64, AppTheme.buttonHeight),
         ),

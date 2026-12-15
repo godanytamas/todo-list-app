@@ -146,16 +146,16 @@ class _TaskTileState extends ConsumerState<TaskTile> {
         : null;
     final meta = <Widget>[
       if (task.type != TaskType.task)
-        _Meta(
-          icon: taskTypeIcon(task.type),
-          text: taskTypeLabel(task.type, l10n),
-          color: featured == null ? taskTypeColor(task.type, scheme) : muted,
+        _Code(
+          text: taskTypeLabel(task.type, l10n).toUpperCase(),
+          color: task.type == TaskType.bug
+              ? AppColors.taskTypeBug
+              : AppColors.taskTypeQuestion,
         ),
       if (midState != null)
-        _Meta(
-          icon: Icons.view_column_outlined,
+        _StateMeta(
           text: stateLabel(midState, l10n),
-          color: scheme.primary,
+          first: states!.first.id == midState.id,
         ),
       // A felelős (megosztott projektben).
       if (assignee != null && project != null)
@@ -191,6 +191,7 @@ class _TaskTileState extends ConsumerState<TaskTile> {
           icon: Icons.flag_rounded,
           text: l10n.taskUrgent,
           color: featured == null ? AppColors.urgent : AppColors.sun,
+          mono: false,
         ),
       if (task.dueDate != null)
         _Meta(
@@ -228,12 +229,8 @@ class _TaskTileState extends ConsumerState<TaskTile> {
       // A címkék egy elemként, vesszővel elválasztva, szürkén (mint a
       // dátum).
       if (task.tags.isNotEmpty)
-        _Meta(
-          key: const Key('taskTileTags'),
-          icon: Icons.sell_outlined,
-          text: task.tags.join(', '),
-          color: muted,
-        ),
+        for (final tag in task.tags)
+          _TagChip(key: Key('taskTileTag-$tag'), text: tag),
     ];
 
     final card = Card(
@@ -244,18 +241,17 @@ class _TaskTileState extends ConsumerState<TaskTile> {
         hoverColor: featured == null ? AppTheme.cardHover(context) : null,
         onTap: () => openTask(context, task),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(4, 6, 12, 6),
+          padding: const EdgeInsets.fromLTRB(2, 0, 10, 0),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Checkbox(
                 value: task.isDone,
-                shape: const CircleBorder(),
                 side: BorderSide(
                   color: task.isUrgent && featured == null
                       ? AppColors.urgent
                       : scheme.outline,
-                  width: 2,
+                  width: 1.5,
                 ),
                 onChanged: (v) {
                   final done = v ?? false;
@@ -267,7 +263,7 @@ class _TaskTileState extends ConsumerState<TaskTile> {
               ),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  padding: const EdgeInsets.symmetric(vertical: 9),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -296,8 +292,13 @@ class _TaskTileState extends ConsumerState<TaskTile> {
                         ),
                       ],
                       if (meta.isNotEmpty) ...[
-                        const SizedBox(height: 6),
-                        Wrap(spacing: 12, runSpacing: 4, children: meta),
+                        const SizedBox(height: 4),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: meta,
+                        ),
                       ],
                       // Kinyitva a részfeladatok is kipipálhatók a listában.
                       AnimatedSize(
@@ -451,23 +452,107 @@ class _Meta extends StatelessWidget {
     required this.icon,
     required this.text,
     required this.color,
+    this.mono = true,
   });
 
   final IconData icon;
   final String text;
   final Color color;
+  final bool mono;
 
   @override
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(icon, size: 14, color: color),
+      Icon(icon, size: 13, color: color),
       const SizedBox(width: 4),
       Text(
         text,
-        style: Theme.of(context).textTheme.bodySmall
-            ?.copyWith(fontSize: AppFontSizes.taskTileMeta, color: color),
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          fontSize: mono
+              ? AppFontSizes.taskTileMetaMono
+              : AppFontSizes.taskTileMeta,
+          fontFamily: mono ? AppTheme.monoFamily : null,
+          color: color,
+        ),
       ),
     ],
   );
+}
+
+/// Típuskód (HIBA, KÉRDÉS) nagybetűvel, monospace betűvel.
+class _Code extends StatelessWidget {
+  const _Code({required this.text, required this.color});
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: TextStyle(
+      fontFamily: AppTheme.monoFamily,
+      fontSize: AppFontSizes.taskTypeCode,
+      fontWeight: FontWeight.w600,
+      letterSpacing: 0.3,
+      color: color,
+    ),
+  );
+}
+
+/// Állapot: színes pötty + név.
+class _StateMeta extends StatelessWidget {
+  const _StateMeta({required this.text, required this.first});
+  final String text;
+  final bool first;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 7,
+          height: 7,
+          decoration: BoxDecoration(
+            color: first ? scheme.outline : AppColors.accent,
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          text,
+          style: TextStyle(
+            fontSize: AppFontSizes.taskTileState,
+            color: scheme.onSurface,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Címke kis szürke lapkán.
+class _TagChip extends StatelessWidget {
+  const _TagChip({super.key, required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: AppFontSizes.taskTileTag,
+          color: scheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
 }

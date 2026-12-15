@@ -28,6 +28,8 @@ import 'features/tasks/presentation/widgets/task_editor_sheet.dart';
 import 'core/settings/app_preferences.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/legacy_material_theme.dart';
+import 'core/widgets/desktop_window.dart';
+import 'features/navigation/presentation/desktop_title_bar.dart';
 
 class TodoApp extends ConsumerStatefulWidget {
   const TodoApp({super.key});
@@ -56,6 +58,10 @@ class _TodoAppState extends ConsumerState<TodoApp> {
     });
     // A szerver által elutasított írásokat jelezzük, hogy a szinkron hiba
     // ne maradjon észrevétlen.
+    // macOS menü: Beállítások… (⌘,).
+    DesktopWindow.onOpenSettings(
+      () => ref.read(appRouterProvider).go(AppRoutes.settings),
+    );
     _syncErrors = SyncErrors.stream.listen((e) {
       final messenger = _messenger.currentState;
       if (messenger == null || !messenger.mounted) return;
@@ -192,14 +198,17 @@ class _TodoAppState extends ConsumerState<TodoApp> {
         // színeit kapják.
         return fm.Theme(
           data: LegacyMaterialTheme.from(Theme.of(context)),
-          // Kritikus frissítésnél az app helyett a frissítés panel.
-          child: NoteAutoLock(
-            router: router,
-            child: RequiredUpdateGate(
-              // Offline mód, szinkronizálás és ütközések jelzése felül.
-              child: SyncStatusBar(
-                onReviewConflicts: _reviewConflicts,
-                child: child!,
+          // macOS-en felül a saját ablakfejléc (máshol nincs hatása).
+          child: DesktopTitleBarFrame(
+            // Kritikus frissítésnél az app helyett a frissítés panel.
+            child: NoteAutoLock(
+              router: router,
+              child: RequiredUpdateGate(
+                // Offline mód, szinkronizálás és ütközések jelzése felül.
+                child: SyncStatusBar(
+                  onReviewConflicts: _reviewConflicts,
+                  child: child!,
+                ),
               ),
             ),
           ),

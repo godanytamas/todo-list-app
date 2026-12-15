@@ -2,6 +2,7 @@ import 'package:lucide_icons_flutter/lucide_icons_200.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/l10n/l10n.dart';
+import '../../../../core/theme/app_font_sizes.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../../application/project_stats.dart';
@@ -84,6 +85,7 @@ class ProjectRow extends StatelessWidget {
     final color = muted ? scheme.outline : Color(project.colorValue);
     final secondary = theme.textTheme.bodySmall?.copyWith(
       color: scheme.onSurfaceVariant,
+      fontSize: AppFontSizes.projectRowMeta,
     );
     final tasksText = stats.tasks == 0
         ? l10n.projectsTaskCount(0)
@@ -92,8 +94,8 @@ class ProjectRow extends StatelessWidget {
     final updated = projectUpdatedLabel(context, stats.updatedAt);
 
     final icon = Container(
-      width: 38,
-      height: 38,
+      width: 28,
+      height: 28,
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(AppTheme.controlRadius),
@@ -103,7 +105,7 @@ class ProjectRow extends StatelessWidget {
         key: Key('projectRowIcon-${project.id}'),
         iconKey: project.iconKey,
         color: color,
-        size: ProjectAppearance.isCustom(project.iconKey) ? 26 : 20,
+        size: ProjectAppearance.isCustom(project.iconKey) ? 20 : 16,
       ),
     );
     final name = Row(
@@ -114,6 +116,7 @@ class ProjectRow extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w500,
               color: muted ? scheme.onSurfaceVariant : null,
             ),
           ),
@@ -130,7 +133,9 @@ class ProjectRow extends StatelessWidget {
     final settings = IconButton(
       key: Key('projectSettings-${project.id}'),
       tooltip: l10n.projectSettingsTooltip,
-      color: scheme.primary,
+      color: scheme.onSurfaceVariant,
+      iconSize: 18,
+      visualDensity: VisualDensity.compact,
       icon: const Icon(LucideIcons200.settings),
       onPressed: onSettings,
     );
@@ -152,7 +157,13 @@ class ProjectRow extends StatelessWidget {
           ),
           SizedBox(
             width: _colUpdated,
-            child: Text(updated, style: secondary),
+            child: Text(
+              updated,
+              style: secondary?.copyWith(
+                fontFamily: AppTheme.monoFamily,
+                fontSize: AppFontSizes.projectRowUpdated,
+              ),
+            ),
           ),
           SizedBox(width: _colMenu, child: settings),
         ],
@@ -196,7 +207,7 @@ class ProjectRow extends StatelessWidget {
         onTap: onTap,
         hoverColor: AppTheme.cardHover(context),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+          padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
           child: content,
         ),
       ),

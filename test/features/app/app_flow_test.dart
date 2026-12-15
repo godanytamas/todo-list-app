@@ -4,6 +4,7 @@ import 'package:alpha_todo/app.dart';
 import 'package:alpha_todo/core/l10n/l10n.dart';
 import 'package:alpha_todo/core/providers/firebase_providers.dart';
 import 'package:alpha_todo/core/router/app_router.dart';
+import 'package:alpha_todo/core/widgets/desktop_window.dart';
 import 'package:alpha_todo/core/settings/app_preferences.dart';
 import 'package:alpha_todo/core/theme/app_colors.dart';
 import 'package:alpha_todo/core/widgets/app_logo.dart';
@@ -152,7 +153,7 @@ Future<ProviderContainer> _pumpApp(
   addTearDown(tester.platformDispatcher.clearLocalesTestValue);
   SharedPreferences.setMockInitialValues({});
   PackageInfo.setMockInitialValues(
-    appName: 'Alpha Plus',
+    appName: 'Plotlane',
     packageName: 'com.godanytamas.alphaToDo',
     version: '1.0.0',
     buildNumber: '1',
@@ -479,7 +480,7 @@ void main() {
     await tester.tap(find.byKey(const Key('navNewProject')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('projectIconUpload')), findsOneWidget);
-    final cancel = find.widgetWithText(TextButton, 'Mégse');
+    final cancel = find.widgetWithText(OutlinedButton, 'Mégse');
     final save = find.widgetWithText(FilledButton, 'Mentés');
     expect(tester.getSize(cancel).height, tester.getSize(save).height);
     await tester.tap(find.byKey(const Key('projectColorCustom')));
@@ -737,9 +738,7 @@ void main() {
     expect(find.byType(FloatingActionButton), findsOneWidget);
   });
 
-  testWidgets('feladatsor: a címkék vesszővel elválasztva, szürkén', (
-    tester,
-  ) async {
+  testWidgets('feladatsor: a címkék külön szürke lapkákon', (tester) async {
     final db = await _seed();
     await db.collection('tasks').doc('tg').set({
       'access': ['u1'],
@@ -753,16 +752,22 @@ void main() {
     });
     await _pumpApp(tester, db);
     await tester.pumpAndSettle();
-    final tags = find.text('bolt, hétvége');
-    expect(tags, findsOneWidget);
-    expect(
-      find.ancestor(of: tags, matching: find.byKey(const Key('taskTileTags'))),
-      findsOneWidget,
-    );
-    expect(
-      tester.widget<Text>(tags).style?.color,
-      Theme.of(tester.element(tags)).colorScheme.onSurfaceVariant,
-    );
+    for (final name in ['bolt', 'hétvége']) {
+      final tile = find.ancestor(
+        of: find.text('Címkés'),
+        matching: find.byType(TaskTile),
+      );
+      final tag = find.descendant(
+        of: tile,
+        matching: find.byKey(Key('taskTileTag-$name')),
+      );
+      expect(tag, findsOneWidget);
+      final text = find.descendant(of: tag, matching: find.text(name));
+      expect(
+        tester.widget<Text>(text).style?.color,
+        Theme.of(tester.element(text)).colorScheme.onSurfaceVariant,
+      );
+    }
   });
 
   testWidgets(
@@ -2558,7 +2563,7 @@ void main() {
     // Vissza a projektre: a soron a típus és a köztes állapot is látszik.
     await tester.tap(find.byKey(const Key('breadcrumbBack')));
     await tester.pumpAndSettle();
-    expect(find.text('Hiba'), findsOneWidget);
+    expect(find.text('HIBA'), findsOneWidget);
     expect(find.text('Folyamatban'), findsOneWidget);
   });
 
@@ -2911,6 +2916,66 @@ void main() {
         matching: find.text('Pro'),
       ),
       findsOneWidget,
+    );
+  });
+
+  testWidgets('macOS: logó, név, jelvény és napi cél az ablak fejlécében', (
+    tester,
+  ) async {
+    DesktopWindow.debugTitleBarOverride = true;
+    addTearDown(() => DesktopWindow.debugTitleBarOverride = null);
+    final db = await _seed();
+    await db.doc('subscriptions/u1').set({
+      'tier': 'pro',
+      'tierUntil': DateTime.now().add(const Duration(days: 30)),
+    });
+    final container = await _pumpApp(tester, db);
+    final router = container.read(appRouterProvider);
+    router.go(AppRoutes.project('p1'));
+    await tester.pumpAndSettle();
+
+    final bar = find.byKey(const Key('desktopTitleBar'));
+    expect(bar, findsOneWidget);
+    final barRect = tester.getRect(bar);
+    expect(barRect.top, 0);
+    expect(barRect.height, DesktopWindow.titleBarHeight);
+    // Minden a fejlécben van, egyszer: logó, név, Pro jelvény, napi cél.
+    for (final f in [
+      find.byType(AppLogo),
+      find.byKey(const Key('navTierBadge')),
+      find.byKey(const Key('dailyGoal')),
+    ]) {
+      expect(f, findsOneWidget);
+      expect(find.descendant(of: bar, matching: f), findsOneWidget);
+    }
+    expect(
+      find.descendant(of: bar, matching: find.text('Plotlane')),
+      findsOneWidget,
+    );
+    // Az ablak gombjai után térköz, a számláló jobbra.
+    expect(
+      tester.getTopLeft(find.byType(AppLogo)).dx,
+      DesktopWindow.trafficLightsInset,
+    );
+    expect(
+      tester.getTopRight(find.byKey(const Key('dailyGoal'))).dx,
+      barRect.right - 16,
+    );
+    // A fejléc háttere az app háttere.
+    final material = tester.widget<Material>(bar);
+    final context = tester.element(bar);
+    expect(material.color, Theme.of(context).scaffoldBackgroundColor);
+    // A tartalom a fejléc alatt kezdődik.
+    expect(
+      tester.getTopLeft(find.byType(AppBar).first).dy,
+      DesktopWindow.titleBarHeight,
+    );
+    // A jelvény az előfizetés oldalra visz.
+    await tester.tap(find.byKey(const Key('navTierBadge')));
+    await tester.pumpAndSettle();
+    expect(
+      router.routerDelegate.currentConfiguration.uri.path,
+      AppRoutes.settingsSubscription,
     );
   });
 

@@ -10,7 +10,7 @@ class AppLocalizationsHu extends AppLocalizations {
   AppLocalizationsHu([String locale = 'hu']) : super(locale);
 
   @override
-  String get appName => 'Alpha Plus';
+  String get appName => 'Plotlane';
 
   @override
   String get commonCancel => 'Mégse';

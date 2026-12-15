@@ -902,7 +902,7 @@ class _RemoveMemberFormState extends State<_RemoveMemberForm> {
         ],
       ),
       actions: [
-        TextButton(
+        OutlinedButton(
           style: TextButton.styleFrom(
             minimumSize: const Size(64, AppTheme.buttonHeight),
           ),
@@ -1038,7 +1038,7 @@ class _SeatsFormState extends State<_SeatsForm> {
         ],
       ),
       actions: [
-        TextButton(
+        OutlinedButton(
           style: TextButton.styleFrom(
             minimumSize: const Size(64, AppTheme.buttonHeight),
           ),

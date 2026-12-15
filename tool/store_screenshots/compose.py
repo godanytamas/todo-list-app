@@ -92,7 +92,7 @@ def feature_graphic(lang):
     canvas.alpha_composite(ring, (68, 128))
     canvas.alpha_composite(logo, (80, 140))
     d = ImageDraw.Draw(canvas)
-    d.text((350, 190), "Alpha Plus", font=font(64), fill="white", anchor="ls")
+    d.text((350, 190), "Plotlane", font=font(64), fill="white", anchor="ls")
     tagline = HEADLINES[lang]["tagline"]
     words, lines, cur = tagline.split(), [], ""
     for w_ in words:

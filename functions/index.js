@@ -1,5 +1,5 @@
 /**
- * Alpha Plus – emlékeztetők kiküldése push értesítésként.
+ * Plotlane – emlékeztetők kiküldése push értesítésként.
  *
  * Percenként lefut: megkeresi azokat a feladatokat (bármely felhasználónál),
  * amelyek `remindAt` ideje elérkezett és még nem küldtük ki, majd
@@ -61,7 +61,7 @@ const SMTP_URI = defineSecret("SMTP_URI");
 async function sendMail({ to, subject, text }) {
   const transport = nodemailer.createTransport(SMTP_URI.value());
   const from = decodeURIComponent(new URL(SMTP_URI.value()).username);
-  await transport.sendMail({ from: `Alpha Plus <${from}>`, to, subject, text });
+  await transport.sendMail({ from: `Plotlane <${from}>`, to, subject, text });
 }
 const { logger } = require("firebase-functions");
 const admin = require("firebase-admin");
@@ -276,7 +276,7 @@ exports.requestNoteReset = onCall({ region: "europe-west1", secrets: [SMTP_URI] 
   const profile = (await db.doc(`users/${uid}`).get()).data() || {};
   const hu = (profile.locale || "hu").startsWith("hu");
   const note = snap.get("title") || "";
-  const subject = hu ? "Alpha Plus – jegyzet jelszó visszaállítása" : "Alpha Plus – reset note password";
+  const subject = hu ? "Plotlane – jegyzet jelszó visszaállítása" : "Plotlane – reset note password";
   const text = hu
     ? `A(z) „${note}” jegyzet jelszavának visszaállító kódja: ${code}\n\nA kód 15 percig érvényes. Ha nem te kérted, hagyd figyelmen kívül ezt a levelet.`
     : `Your code to reset the password of the "${note}" note: ${code}\n\nThe code is valid for 15 minutes. If you didn't ask for it, ignore this email.`;
@@ -474,8 +474,8 @@ async function ownedProject(uid, projectId) {
 
 function inviteMail({ hu, inviter, project, link, registered }) {
   const subject = hu
-    ? `${inviter} meghívott az Alpha Plus „${project}” projektjébe`
-    : `${inviter} invited you to the "${project}" project in Alpha Plus`;
+    ? `${inviter} meghívott a Plotlane „${project}” projektjébe`
+    : `${inviter} invited you to the "${project}" project in Plotlane`;
   const action = registered
     ? (hu
       ? "A meghívót az alkalmazásban, az értesítéseid között vagy az alábbi linken fogadhatod el:"
@@ -2044,8 +2044,8 @@ exports.inviteToTeam = onCall({ region: "europe-west1", secrets: [SMTP_URI] }, a
   try {
     await sendMail({
       to: email,
-      subject: `${inviter} meghívott az Alpha Plus „${team.get("name")}” csapatába`,
-      text: `Szia!\n\n${inviter} meghívott az Alpha Plus „${team.get("name")}” csapatába.\n` +
+      subject: `${inviter} meghívott a Plotlane „${team.get("name")}” csapatába`,
+      text: `Szia!\n\n${inviter} meghívott a Plotlane „${team.get("name")}” csapatába.\n` +
         `Jelentkezz be (vagy regisztrálj) ezzel az e-mail címmel: ${appUrl()}/settings/team\n` +
         "Regisztráció után automatikusan a csapat tagja leszel.\n",
     });

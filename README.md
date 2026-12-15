@@ -1,4 +1,4 @@
-# Alpha Plus
+# Plotlane
 
 Letisztult feladatkezelő Flutterben, Firebase háttérrel. Projektek, listák,
 feladatok részfeladatokkal, címkékkel, sürgős jelöléssel és ismétlődéssel; a feladatok minden

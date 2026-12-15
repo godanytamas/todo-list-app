@@ -225,7 +225,7 @@ class _CustomReminderDialogState extends State<_CustomReminderDialog> {
         ),
       ),
       actions: [
-        TextButton(
+        OutlinedButton(
           onPressed: () => Navigator.pop(context),
           child: Text(l10n.commonCancel),
         ),

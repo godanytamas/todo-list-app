@@ -7,6 +7,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_colors.dart';
 import '../application/daily_goal_providers.dart';
 import '../../../core/theme/app_font_sizes.dart';
+import '../../../core/widgets/desktop_window.dart';
 
 /// Napi cél számláló (pl. 3/5) a fejlécek jobb felső sarkában.
 ///
@@ -114,17 +115,21 @@ class DailyGoalChip extends ConsumerWidget {
 }
 
 /// Egy AppBar jobb oldali elemei, a végén a napi cél számlálóval, hogy az
-/// minden képernyőn a jobb felső sarokban látsszon.
-List<Widget> appBarActions([List<Widget> actions = const []]) => [
-  ...actions,
-  const SizedBox(width: 8),
-  // A fejléc jobb felső sarkában (magasabb fejlécben sem középen).
-  const Align(
-    alignment: Alignment.topCenter,
-    child: Padding(
-      padding: EdgeInsets.only(top: (kToolbarHeight - 32) / 2),
-      child: DailyGoalChip(),
-    ),
-  ),
-  const SizedBox(width: 16),
-];
+/// minden képernyőn a jobb felső sarokban látsszon. Az asztali macOS appban
+/// a számláló az ablak fejlécében van, ezért itt nincs.
+List<Widget> appBarActions([List<Widget> actions = const []]) =>
+    DesktopWindow.hasTitleBar
+    ? [...actions, const SizedBox(width: 16)]
+    : [
+        ...actions,
+        const SizedBox(width: 8),
+        // A fejléc jobb felső sarkában (magasabb fejlécben sem középen).
+        const Align(
+          alignment: Alignment.topCenter,
+          child: Padding(
+            padding: EdgeInsets.only(top: (kToolbarHeight - 32) / 2),
+            child: DailyGoalChip(),
+          ),
+        ),
+        const SizedBox(width: 16),
+      ];

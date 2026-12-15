@@ -419,7 +419,7 @@ class _CredentialDialogState extends State<_CredentialDialog> {
         ),
       ),
       actions: [
-        TextButton(
+        OutlinedButton(
           onPressed: _busy ? null : () => Navigator.pop(context),
           child: Text(context.l10n.commonCancel),
         ),

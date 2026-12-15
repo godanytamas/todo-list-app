@@ -126,7 +126,7 @@ class _NameDialogState extends State<_NameDialog> {
       ),
     ),
     actions: [
-      TextButton(
+      OutlinedButton(
         onPressed: () => Navigator.pop(context),
         child: Text(context.l10n.commonCancel),
       ),

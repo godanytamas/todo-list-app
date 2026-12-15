@@ -11,9 +11,10 @@ Forrásfájlok: [`store/logo/`](../store/logo/)
 | `icon_macos.*` | macOS ikon (margóval) |
 | `icon_foreground.*` | Android adaptív ikon előtere (háttér: `#003049`) |
 
-A motívum egy „α” és mellette felső indexben egy „+” jel: *Alpha Plus*.
-Flat design: egyszínű `#003049` háttér, fehér jel, átmenet, fény és
-árnyék nélkül. A store képek háttere is ez a szín.
+A motívum két szögletes zárójel, köztük egy narancs pipa: `[✓]`
+(*Plotlane*). Flat design: egyszínű `#003049` háttér, fehér zárójelek,
+narancs (`#F77F00`) pipa, átmenet, fény és árnyék nélkül. A felirat
+Poppins SemiBold. A store képek háttere is ez a szín.
 
 Az appon belül a `assets/branding/logo.png` jelenik meg (oldalmenü,
 bejelentkezés) az `AppLogo` widgeten keresztül.

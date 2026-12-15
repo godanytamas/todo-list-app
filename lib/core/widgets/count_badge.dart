@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_font_sizes.dart';
+import '../theme/app_theme.dart';
 
 /// Darabszám jelvény (szekciók fejléce, oldalmenü projektjei).
 class CountBadge extends StatelessWidget {
@@ -11,21 +12,25 @@ class CountBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = color ?? Theme.of(context).colorScheme.primary;
+    final scheme = Theme.of(context).colorScheme;
+    final fg = color ?? scheme.onSurfaceVariant;
     return Container(
-      constraints: const BoxConstraints(minWidth: 24),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      constraints: const BoxConstraints(minWidth: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
       decoration: BoxDecoration(
-        color: fg.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(12),
+        color: color == null
+            ? scheme.surfaceContainerHigh
+            : fg.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
         '$count',
         textAlign: TextAlign.center,
         style: TextStyle(
           color: fg,
-          fontWeight: FontWeight.w700,
-          fontSize: AppFontSizes.countBadge,
+          fontFamily: AppTheme.monoFamily,
+          fontWeight: FontWeight.w500,
+          fontSize: AppFontSizes.countBadgeMono,
         ),
       ),
     );

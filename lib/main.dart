@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app.dart';
 import 'core/settings/app_preferences.dart';
 import 'core/widgets/config_error_app.dart';
+import 'core/widgets/desktop_window.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -24,6 +25,8 @@ Future<void> main() async {
     await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   }
   await initializeDateFormatting();
+  // macOS-en saját ablakfejléc (logó, név, napi cél) az ablak gombjai mellett.
+  await DesktopWindow.setup();
 
   try {
     await FirebaseKit.initialize(
