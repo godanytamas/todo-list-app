@@ -777,5 +777,11 @@
   "projectIconUpload": "Ikon feltöltése (PNG vagy SVG)",
   "projectIconUploadHint": "Saját ikont is feltölthetsz: PNG vagy SVG, legfeljebb {kb} KB.",
   "projectIconTooLarge": "Az ikon túl nagy (legfeljebb {kb} KB).",
-  "projectIconWrongType": "Csak PNG vagy SVG fájl tölthető fel."
+  "projectIconWrongType": "Csak PNG vagy SVG fájl tölthető fel.",
+  "noteArchivedBadge": "Archivált",
+  "searchSectionTasks": "Feladatok",
+  "searchSectionNotes": "Jegyzetek",
+  "searchMoreResults": "További találatok",
+  "searchBackToAll": "Vissza az összes találathoz",
+  "releaseStatusReadyToRelease": "Kiadásra kész"
 }

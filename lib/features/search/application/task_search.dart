@@ -1,4 +1,5 @@
 import '../../../core/utils/date_utils.dart';
+import '../../notes/domain/project_note.dart';
 import '../../tasks/domain/todo_task.dart';
 
 /// Melyik állapotú feladatok között keresünk.
@@ -24,6 +25,7 @@ class TaskSearchFilter {
     this.projectIds = const {},
     this.status = TaskStatusFilter.open,
     this.due = DueFilter.any,
+    this.types = const {},
   });
 
   /// Az összesítő egy szegmensének megfelelő szűrő ('urgent', 'today',
@@ -50,12 +52,25 @@ class TaskSearchFilter {
   final TaskStatusFilter status;
   final DueFilter due;
 
+  /// Ha nem üres, csak ezek a típusok (feladat, hiba, kérdés).
+  final Set<TaskType> types;
+
   bool get isEmpty =>
       query.trim().isEmpty &&
       tags.isEmpty &&
       !urgentOnly &&
       projectIds.isEmpty &&
+      types.isEmpty &&
       due == DueFilter.any;
+
+  /// Csak feladatokra értelmezhető szűrő van beállítva (címke, sürgősség,
+  /// típus, határidő, lezártak): ilyenkor jegyzetek nem jelennek meg.
+  bool get tasksOnly =>
+      tags.isNotEmpty ||
+      urgentOnly ||
+      types.isNotEmpty ||
+      due != DueFilter.any ||
+      status == TaskStatusFilter.done;
 
   TaskSearchFilter copyWith({
     String? query,
@@ -64,6 +79,7 @@ class TaskSearchFilter {
     Set<String>? projectIds,
     TaskStatusFilter? status,
     DueFilter? due,
+    Set<TaskType>? types,
   }) => TaskSearchFilter(
     query: query ?? this.query,
     tags: tags ?? this.tags,
@@ -71,6 +87,7 @@ class TaskSearchFilter {
     projectIds: projectIds ?? this.projectIds,
     status: status ?? this.status,
     due: due ?? this.due,
+    types: types ?? this.types,
   );
 }
 
@@ -119,6 +136,7 @@ abstract final class TaskSearch {
         default:
       }
       if (f.urgentOnly && !t.isUrgent) return false;
+      if (f.types.isNotEmpty && !f.types.contains(t.type)) return false;
       final dueAt = t.dueDate;
       switch (f.due) {
         case DueFilter.today when dueAt == null || dueAt.isAfter(endToday):
@@ -136,7 +154,10 @@ abstract final class TaskSearch {
         return false;
       }
       final tags = {for (final tag in t.tags) normalize(tag)};
-      if (!tags.containsAll(wantedTags)) return false;
+      // A címkék között VAGY kapcsolat: elég, ha egy kiválasztott rajta van.
+      if (wantedTags.isNotEmpty && !wantedTags.any(tags.contains)) {
+        return false;
+      }
       if (words.isEmpty) return true;
       final haystack = [normalize(t.title), ...tags, normalize(t.notes)];
       return words.every((w) => haystack.any((h) => h.contains(w)));
@@ -155,6 +176,38 @@ abstract final class TaskSearch {
     list.sort((a, b) {
       final c = b.count.compareTo(a.count);
       return c != 0 ? c : normalize(a.tag).compareTo(normalize(b.tag));
+    });
+    return list;
+  }
+}
+
+/// Keresés a jegyzetekben: cím és szöveges tartalom. A zárolt (titkos)
+/// jegyzetekben nem keresünk; az archiváltak is találatok (a lista
+/// jelzi), a nem archiváltak után, a legutóbb módosított elöl.
+abstract final class NoteSearch {
+  static List<ProjectNote> apply(List<ProjectNote> notes, TaskSearchFilter f) {
+    final words = TaskSearch.normalize(f.query)
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
+    // Csak beírt szövegre, és csak ha nincs feladatra vonatkozó szűrő.
+    if (words.isEmpty || f.tasksOnly) return const [];
+    final list = notes.where((n) {
+      if (n.isLocked) return false;
+      if (f.projectIds.isNotEmpty && !f.projectIds.contains(n.projectId)) {
+        return false;
+      }
+      final haystack =
+          '${TaskSearch.normalize(n.title)}\n'
+          '${TaskSearch.normalize(notePlainText(n.content))}';
+      return words.every(haystack.contains);
+    }).toList();
+    final far = DateTime(0);
+    list.sort((a, b) {
+      if (a.archived != b.archived) return a.archived ? 1 : -1;
+      return (b.updatedAt ?? b.createdAt ?? far).compareTo(
+        a.updatedAt ?? a.createdAt ?? far,
+      );
     });
     return list;
   }

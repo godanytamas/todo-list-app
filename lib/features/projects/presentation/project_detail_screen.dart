@@ -155,10 +155,10 @@ class ProjectDetailScreen extends ConsumerWidget {
         onChanged: (s) => update(f.copyWith(tags: s)),
       ),
       if (!f.isEmpty)
-        TextButton(
+        FilterClearChip(
           key: const Key('boardFilterClear'),
+          label: l10n.searchClear,
           onPressed: () => update(const TaskSearchFilter()),
-          child: Text(l10n.searchClear),
         ),
     ];
   }
@@ -277,7 +277,13 @@ class ProjectDetailScreen extends ConsumerWidget {
           padding: const EdgeInsets.only(top: 4, bottom: 12),
           child: Align(
             alignment: AlignmentDirectional.centerStart,
-            child: Wrap(spacing: 8, runSpacing: 8, children: chips),
+            // Függőlegesen középre: a szűrőgombok és a chipek egy vonalban.
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: chips,
+            ),
           ),
         ),
     ];

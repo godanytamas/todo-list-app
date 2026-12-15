@@ -136,7 +136,7 @@ service cloud.firestore {
 
     function validRelease(d) {
       return d.name is string && d.name.size() > 0 && d.name.size() <= 200
-        && d.get('status', 'planned') in ['planned', 'inProgress', 'released']
+        && d.get('status', 'planned') in ['planned', 'inProgress', 'readyToRelease', 'released']
         && (!('notesDelta' in d) || d.notesDelta == null
           || (d.notesDelta is string && d.notesDelta.size() <= 200000))
         && (!('attachments' in d) || (d.attachments is list && d.attachments.size() <= 10));

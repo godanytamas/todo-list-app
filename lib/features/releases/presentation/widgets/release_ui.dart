@@ -22,18 +22,21 @@ String releaseStatusLabel(ReleaseStatus s, AppLocalizations l10n) =>
     switch (s) {
       ReleaseStatus.planned => l10n.releaseStatusPlanned,
       ReleaseStatus.inProgress => l10n.releaseStatusInProgress,
+      ReleaseStatus.readyToRelease => l10n.releaseStatusReadyToRelease,
       ReleaseStatus.released => l10n.releaseStatusReleased,
     };
 
 Color releaseStatusColor(ReleaseStatus s) => switch (s) {
   ReleaseStatus.planned => AppColors.releasePlanned,
   ReleaseStatus.inProgress => AppColors.releaseInProgress,
+  ReleaseStatus.readyToRelease => AppColors.releaseReady,
   ReleaseStatus.released => AppColors.releaseReleased,
 };
 
 IconData releaseStatusIcon(ReleaseStatus s) => switch (s) {
   ReleaseStatus.planned => Icons.event_note_outlined,
   ReleaseStatus.inProgress => Icons.autorenew,
+  ReleaseStatus.readyToRelease => Icons.rocket_launch_outlined,
   ReleaseStatus.released => Icons.check_circle_outline,
 };
 

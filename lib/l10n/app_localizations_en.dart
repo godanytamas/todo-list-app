@@ -2664,4 +2664,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get projectIconWrongType => 'Only PNG or SVG files can be uploaded.';
+
+  @override
+  String get noteArchivedBadge => 'Archived';
+
+  @override
+  String get searchSectionTasks => 'Tasks';
+
+  @override
+  String get searchSectionNotes => 'Notes';
+
+  @override
+  String get searchMoreResults => 'More results';
+
+  @override
+  String get searchBackToAll => 'Back to all results';
+
+  @override
+  String get releaseStatusReadyToRelease => 'Ready to release';
 }

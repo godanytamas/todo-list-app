@@ -54,8 +54,14 @@ class ProjectSummaryView extends ConsumerWidget {
               .where((r) => !r.isReleased)
               .toList()
             ..sort((a, b) {
-              final ia = a.status == ReleaseStatus.inProgress ? 0 : 1;
-              final ib = b.status == ReleaseStatus.inProgress ? 0 : 1;
+              // Elöl a kiadásra kész, majd a folyamatban lévő.
+              int rank(Release r) => switch (r.status) {
+                ReleaseStatus.readyToRelease => 0,
+                ReleaseStatus.inProgress => 1,
+                _ => 2,
+              };
+              final ia = rank(a);
+              final ib = rank(b);
               return ia != ib ? ia - ib : Release.compare(a, b);
             }))
         : const <Release>[];

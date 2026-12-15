@@ -2590,4 +2590,22 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get projectIconWrongType => 'Csak PNG vagy SVG fájl tölthető fel.';
+
+  @override
+  String get noteArchivedBadge => 'Archivált';
+
+  @override
+  String get searchSectionTasks => 'Feladatok';
+
+  @override
+  String get searchSectionNotes => 'Jegyzetek';
+
+  @override
+  String get searchMoreResults => 'További találatok';
+
+  @override
+  String get searchBackToAll => 'Vissza az összes találathoz';
+
+  @override
+  String get releaseStatusReadyToRelease => 'Kiadásra kész';
 }

@@ -1593,5 +1593,11 @@
   "@projectIconUploadHint": {"placeholders": {"kb": {"type": "int"}}},
   "projectIconTooLarge": "The icon is too large (max {kb} KB).",
   "@projectIconTooLarge": {"placeholders": {"kb": {"type": "int"}}},
-  "projectIconWrongType": "Only PNG or SVG files can be uploaded."
+  "projectIconWrongType": "Only PNG or SVG files can be uploaded.",
+  "noteArchivedBadge": "Archived",
+  "searchSectionTasks": "Tasks",
+  "searchSectionNotes": "Notes",
+  "searchMoreResults": "More results",
+  "searchBackToAll": "Back to all results",
+  "releaseStatusReadyToRelease": "Ready to release"
 }

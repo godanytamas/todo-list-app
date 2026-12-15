@@ -21,34 +21,6 @@ const noteListDateWidth = 156.0;
 /// A „…” menü oszlopa.
 const noteListMenuWidth = 48.0;
 
-/// A jegyzetlista fejléce (csak széles képernyőn): Jegyzet, Utoljára
-/// frissítve. Ugyanolyan, mint az archivált jegyzeteké.
-class NoteListHeader extends StatelessWidget {
-  const NoteListHeader({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final style = Theme.of(context).textTheme.labelMedium
-        ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
-    return Padding(
-      key: const Key('noteListHeader'),
-      padding: const EdgeInsets.fromLTRB(16, 4, 4, 8),
-      child: Row(
-        children: [
-          const SizedBox(width: 50),
-          Expanded(child: Text(l10n.noteColName, style: style)),
-          SizedBox(
-            width: noteListDateWidth,
-            child: Text(l10n.projectsColUpdated, style: style),
-          ),
-          const SizedBox(width: noteListMenuWidth),
-        ],
-      ),
-    );
-  }
-}
-
 /// Egy jegyzet sora a projekt jegyzetlistájában (mint az archivált
 /// jegyzeteké): ikon, cím, utolsó módosítás, „…” menü. Széles
 /// képernyőn oszlopokban, telefonon a dátum az előnézet alatt.
@@ -59,6 +31,7 @@ class NoteRow extends ConsumerWidget {
     required this.color,
     this.showMenu = true,
     this.dateBelow = false,
+    this.contextLabel,
   });
 
   final ProjectNote note;
@@ -70,6 +43,9 @@ class NoteRow extends ConsumerWidget {
   /// A dátum mindig a cím alatt („Utoljára frissítve: …”), külön
   /// oszlop nélkül (az összefoglalóban).
   final bool dateBelow;
+
+  /// A dátum előtt (pl. a keresésben a projekt neve).
+  final String? contextLabel;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -116,6 +92,23 @@ class NoteRow extends ConsumerWidget {
             color: color,
           ),
         ],
+        if (note.archived) ...[
+          const SizedBox(width: 8),
+          Container(
+            key: Key('noteArchivedBadge-${note.id}'),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+            ),
+            child: Text(
+              l10n.noteArchivedBadge,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ],
         if (note.isPrivate) ...[
           const SizedBox(width: 6),
           Tooltip(
@@ -153,9 +146,12 @@ class NoteRow extends ConsumerWidget {
               if (!wide) ...[
                 const SizedBox(height: 2),
                 Text(
-                  dateBelow
-                      ? l10n.noteLastUpdated(updated)
-                      : l10n.projectsUpdated(updated),
+                  [
+                    ?contextLabel,
+                    dateBelow
+                        ? l10n.noteLastUpdated(updated)
+                        : l10n.projectsUpdated(updated),
+                  ].join(' · '),
                   key: Key('noteUpdated-${note.id}'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

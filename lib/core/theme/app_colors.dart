@@ -56,18 +56,18 @@ abstract final class AppColors {
   /// Jegyzet fejléce: szinkronban (pipa korongban).
   static const syncOk = success;
 
-  /// A pipa korongja körüli világosabb gyűrű.
-  static const syncOkHalo = Color(0xFFBFE8D3);
+  /// A pipa korongja körüli áttetsző gyűrű (sötét témában is áttetsző).
+  static const syncOkHalo = Color(0x4D22A06B);
 
   /// Jegyzet fejléce: nincs szinkronban (x korongban).
   static const syncNotSynced = urgent;
 
-  /// Az x korongja körüli világosabb gyűrű.
-  static const syncNotSyncedHalo = Color(0xFFF6C3C3);
+  /// Az x korongja körüli áttetsző gyűrű.
+  static const syncNotSyncedHalo = Color(0x4DD62828);
 
   /// Jegyzet fejléce: a változás éppen megy fel (forgó jelző).
   static const syncBusy = sky;
-  static const syncBusyHalo = Color(0xFFD5E5EF);
+  static const syncBusyHalo = Color(0x4D669BBC);
 
   /// Szöveg a sötét (offline, kész) sávon.
   static const onSyncDark = Color(0xFFFFFFFF);
@@ -83,8 +83,12 @@ abstract final class AppColors {
   /// Folyamatban lévő release.
   static const releaseInProgress = accent;
 
-  /// Kiadott release.
-  static const releaseReleased = success;
+  /// Kiadásra kész release (zöld).
+  static const releaseReady = success;
+
+  /// Kiadott release (kék, hogy elváljon a zöld „kiadásra kész”-től; sötét
+  /// témában is jól látszik).
+  static const releaseReleased = sky;
 
   /// Lejárt, de még nem kiadott release (piros jelzés).
   static const releaseOverdue = urgent;

@@ -266,3 +266,29 @@ class _SelectButton extends StatelessWidget {
     );
   }
 }
+
+/// „Szűrők törlése” a szűrők sorában: ugyanolyan magas chip, mint a
+/// szűrők, így a sor nem mozdul el, amikor megjelenik. Szövegként (háttér
+/// nélkül) jelenik meg, mint egy szöveges gomb.
+class FilterClearChip extends StatelessWidget {
+  const FilterClearChip({
+    super.key,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    return ActionChip(
+      label: Text(label),
+      labelStyle: TextStyle(color: primary, fontWeight: FontWeight.w600),
+      backgroundColor: Colors.transparent,
+      side: BorderSide.none,
+      onPressed: onPressed,
+    );
+  }
+}

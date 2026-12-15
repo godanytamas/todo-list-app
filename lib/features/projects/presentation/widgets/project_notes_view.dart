@@ -6,7 +6,6 @@ import '../../../../core/widgets/empty_state.dart';
 
 import '../../../../core/l10n/l10n.dart';
 import '../../../../core/router/app_router.dart';
-import '../../../../core/widgets/breakpoints.dart';
 import '../../../../core/widgets/page_width.dart';
 import '../../../notes/application/notes_providers.dart';
 import '../../../notes/domain/project_note.dart';
@@ -51,13 +50,11 @@ class ProjectNotesView extends ConsumerWidget {
                 child: NewNoteButton(projectId: project.id),
               ),
             ),
-          if (notes.isNotEmpty && Breakpoints.isWide(context))
-            const NoteListHeader(),
           if (notes.isEmpty) EmptyListText(l10n.notesEmpty),
           for (final note in notes)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: NoteRow(note: note, color: color),
+              child: NoteRow(note: note, color: color, dateBelow: true),
             ),
           if (archived > 0)
             Align(

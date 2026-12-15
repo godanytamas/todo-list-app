@@ -79,3 +79,7 @@ npx -y firebase-tools@13.29.1 deploy --only firestore:rules,storage,functions --
 
 Index nem kell (az `access` array-contains + `projectId` egyenlőség
 automatikusan megy).
+
+## r84 (2026-12-11)
+
+- New status `readyToRelease` ("Ready to release", green) listed before `inProgress` in the status picker (enum order: planned, readyToRelease, inProgress, released). Released is now sky blue so the two don't clash. firestore.rules `validRelease` accepts it (deploy rules). The summary's current release prefers ready, then in progress.

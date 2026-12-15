@@ -48,12 +48,18 @@ abstract final class AppRoutes {
   static const roadmap = '/roadmap';
 
   /// Keresés, opcionálisan előre kitöltött szöveggel vagy címkével.
-  static String search({String? query, String? tag, String? segment}) => Uri(
+  static String search({
+    String? query,
+    String? tag,
+    String? segment,
+    String? type,
+  }) => Uri(
     path: searchPath,
     queryParameters: {
       if (query != null && query.isNotEmpty) 'q': query,
       'tag': ?tag,
       'segment': ?segment,
+      'type': ?type,
     },
   ).toString().replaceFirst(RegExp(r'\?$'), '');
 
@@ -178,6 +184,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 initialQuery: state.uri.queryParameters['q'] ?? '',
                 initialTag: state.uri.queryParameters['tag'],
                 initialSegment: state.uri.queryParameters['segment'],
+                only: SearchSection.tryParse(state.uri.queryParameters['type']),
               ),
             ),
           ),

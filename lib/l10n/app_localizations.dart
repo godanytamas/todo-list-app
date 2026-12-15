@@ -4597,6 +4597,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Only PNG or SVG files can be uploaded.'**
   String get projectIconWrongType;
+
+  /// No description provided for @noteArchivedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get noteArchivedBadge;
+
+  /// No description provided for @searchSectionTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks'**
+  String get searchSectionTasks;
+
+  /// No description provided for @searchSectionNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get searchSectionNotes;
+
+  /// No description provided for @searchMoreResults.
+  ///
+  /// In en, this message translates to:
+  /// **'More results'**
+  String get searchMoreResults;
+
+  /// No description provided for @searchBackToAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to all results'**
+  String get searchBackToAll;
+
+  /// No description provided for @releaseStatusReadyToRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to release'**
+  String get releaseStatusReadyToRelease;
 }
 
 class _AppLocalizationsDelegate

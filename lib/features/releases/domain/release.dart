@@ -4,6 +4,9 @@ import '../../tasks/domain/todo_task.dart';
 /// Egy release állapota.
 enum ReleaseStatus {
   planned,
+  /// Kiadásra kész (zöld). A választóban a „folyamatban” előtt (a
+  /// felhasználó kérése szerint).
+  readyToRelease,
   inProgress,
   released;
 

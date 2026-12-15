@@ -47,6 +47,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:alpha_todo/core/widgets/empty_state.dart';
 import 'package:alpha_todo/core/widgets/symbol_icon.dart';
+import 'package:alpha_todo/features/tasks/presentation/widgets/task_tile.dart';
 import 'package:alpha_todo/features/projects/presentation/widgets/project_row.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -583,6 +584,49 @@ void main() {
     expect(find.text('Fűnyírás'), findsNothing);
   });
 
+  testWidgets('jegyzetlisták fejléc nélkül, a dátumok a cím alatt', (
+    tester,
+  ) async {
+    final db = await _seed();
+    await db.collection('notes').doc('n2').set({
+      'projectId': 'p1',
+      'access': ['u1'],
+      'title': 'Régi',
+      'content': '[]',
+      'archived': true,
+      'archivedAt': DateTime.now(),
+      'createdAt': DateTime.now(),
+    });
+    final container = await _pumpApp(tester, db);
+    final router = container.read(appRouterProvider);
+    router.go(AppRoutes.projectSection('p1', ProjectSection.notes));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('noteListHeader')), findsNothing);
+    expect(find.text('Jegyzet'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('noteRow-n1')),
+        matching: find.textContaining('Utoljára frissítve:'),
+      ),
+      findsOneWidget,
+    );
+    router.go('/project/p1/notes/archived');
+    await tester.pumpAndSettle();
+    final row = find.byKey(const Key('archivedNote-n2'));
+    expect(row, findsOneWidget);
+    expect(
+      find.descendant(of: row, matching: find.textContaining('Archiválva')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: row,
+        matching: find.textContaining('Utoljára frissítve:'),
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('angol nyelv', (tester) async {
     final db = await _seed();
     await _pumpApp(tester, db, locale: const Locale('en'));
@@ -755,11 +799,115 @@ void main() {
     await tester.enterText(find.byKey(const Key('searchField')), 'funy');
     await tester.pumpAndSettle();
     expect(find.text('Fűnyírás'), findsOneWidget);
-    expect(find.text('1 találat'), findsOneWidget);
+    expect(find.text('Feladatok (1)'), findsOneWidget);
 
     await tester.enterText(find.byKey(const Key('searchField')), 'kiőrlésű');
     await tester.pumpAndSettle();
     expect(find.text('Kenyér'), findsOneWidget);
+  });
+
+  testWidgets(
+    'keresés: feladatok és jegyzetek szekciókban, további találatok',
+    (tester) async {
+      final db = await _seed();
+      for (var i = 1; i <= 6; i++) {
+        await db.collection('tasks').doc('k$i').set({
+          'projectId': 'p1',
+          'access': ['u1'],
+          'title': 'Kenyér $i',
+          'isDone': false,
+          'createdAt': DateTime.now(),
+        });
+      }
+      await db.collection('notes').doc('n2').set({
+        'projectId': 'p1',
+        'access': ['u1'],
+        'title': 'Régi recept',
+        'content': '[{"insert":"rozsos kenyér\\n"}]',
+        'archived': true,
+        'createdAt': DateTime.now(),
+      });
+      final container = await _pumpApp(
+        tester,
+        db,
+        size: const Size(1280, 1600),
+      );
+      final router = container.read(appRouterProvider);
+      router.go(AppRoutes.searchPath);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('searchField')), 'kenyer');
+      await tester.pumpAndSettle();
+
+      // Mindkét szekcióban van találat: szekciónként legfeljebb 5.
+      expect(find.text('Feladatok (7)'), findsOneWidget);
+      expect(find.text('Jegyzetek (2)'), findsOneWidget);
+      expect(find.byType(TaskTile), findsNWidgets(5));
+      expect(find.byKey(const Key('searchMore-tasks')), findsOneWidget);
+      expect(find.byKey(const Key('searchMore-notes')), findsNothing);
+      // A jegyzet a tartalma alapján is találat; az archivált jelölve.
+      expect(find.byKey(const Key('noteRow-n1')), findsOneWidget);
+      expect(find.byKey(const Key('noteArchivedBadge-n2')), findsOneWidget);
+      expect(find.byKey(const Key('noteArchivedBadge-n1')), findsNothing);
+      expect(find.textContaining('Utoljára frissítve:'), findsNWidgets(2));
+
+      // További találatok: csak a feladatok, mind.
+      await tester.tap(find.byKey(const Key('searchMore-tasks')));
+      await tester.pumpAndSettle();
+      expect(
+        router.routerDelegate.currentConfiguration.uri.queryParameters['type'],
+        'tasks',
+      );
+      expect(find.byType(TaskTile), findsNWidgets(7));
+      expect(find.text('Jegyzetek (2)'), findsNothing);
+      expect(find.byType(TextField).first, findsOneWidget);
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('searchField')))
+            .controller!
+            .text,
+        'kenyer',
+      );
+
+      // Vissza az összesített listához.
+      await tester.tap(find.byKey(const Key('searchBack')));
+      await tester.pumpAndSettle();
+      expect(find.text('Jegyzetek (2)'), findsOneWidget);
+      expect(find.byType(TaskTile), findsNWidgets(5));
+
+      // Ha csak az egyik szekcióban van találat, nincs korlát.
+      await tester.enterText(find.byKey(const Key('searchField')), 'kenyer ');
+      await tester.tap(find.byKey(const Key('filterType')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(CheckboxMenuButton, 'Feladat'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(find.text('Jegyzetek (2)'), findsNothing);
+      expect(find.byType(TaskTile), findsNWidgets(7));
+      expect(find.byKey(const Key('searchMore-tasks')), findsNothing);
+    },
+  );
+
+  testWidgets('a szűrők törlése gomb nem tolja el a szűrők sorát', (
+    tester,
+  ) async {
+    final db = await _seed();
+    final container = await _pumpApp(tester, db);
+    container.read(appRouterProvider).go(AppRoutes.searchPath);
+    await tester.pumpAndSettle();
+    final row = find.byKey(const Key('searchFilters'));
+    final before = tester.getRect(row);
+    final chip = tester.getSize(find.byKey(const Key('filterStatus')));
+    await tester.tap(find.byKey(const Key('filterUrgent')));
+    await tester.pumpAndSettle();
+    final clear = find.byKey(const Key('searchClearFilters'));
+    expect(clear, findsOneWidget);
+    expect(tester.getRect(row), before);
+    expect(tester.getSize(clear).height, chip.height);
+    expect(
+      tester.getSize(find.byKey(const Key('filterUrgent'))).height,
+      chip.height,
+    );
   });
 
   testWidgets('címkére szűrt keresés', (tester) async {
@@ -775,14 +923,14 @@ void main() {
       findsOneWidget,
     );
     // Alapból a nyitott feladatok: Tej, Kenyér (az Alma kész).
-    expect(find.text('2 találat'), findsOneWidget);
+    expect(find.text('Feladatok (2)'), findsOneWidget);
     expect(find.text('Alma'), findsNothing);
     // Desktopon lenyíló menü; az állapotból egyszerre egy választható.
     await tester.tap(find.byKey(const Key('filterStatus')));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(MenuItemButton, 'Mind'));
     await tester.pumpAndSettle();
-    expect(find.text('3 találat'), findsOneWidget);
+    expect(find.text('Feladatok (3)'), findsOneWidget);
     expect(find.text('Alma'), findsOneWidget);
 
     // Projektből egyszerre több is választható.
@@ -798,7 +946,7 @@ void main() {
     );
     await tester.tap(find.widgetWithText(CheckboxMenuButton, 'Otthon'));
     await tester.pumpAndSettle();
-    expect(find.text('3 találat'), findsOneWidget);
+    expect(find.text('Feladatok (3)'), findsOneWidget);
   });
 
   testWidgets('telefonon a szűrő alulról felúszó panel', (tester) async {
@@ -823,21 +971,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsNothing);
     expect(find.text('Címkék: 2'), findsOneWidget);
+    // A címkék között VAGY kapcsolat: a „bolt” vagy „reggeli” címkések.
     expect(find.text('Tej'), findsOneWidget);
-    expect(find.text('Kenyér'), findsNothing);
+    expect(find.text('Kenyér'), findsOneWidget);
+    expect(find.text('Fűnyírás'), findsNothing);
 
-    // Sürgősség: egyszerre egy, a panel választáskor bezárul.
+    // Sürgős: egyetlen kapcsoló gomb (nincs panel).
     await tester.ensureVisible(find.byKey(const Key('filterUrgent')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('filterUrgent')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Sürgős').last);
-    await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsNothing);
-    expect(
-      find.text('Nincs a feltételeknek megfelelő feladat.'),
-      findsOneWidget,
-    );
+    expect(find.text('Tej'), findsNothing);
+    expect(find.text('Kenyér'), findsOneWidget);
   });
 
   testWidgets('jegyzet teljes képernyőn nyílik, morzsamenü fejléc', (
@@ -1380,7 +1526,7 @@ void main() {
     expect(find.byIcon(Icons.flag_rounded), findsOneWidget);
     await tester.tap(more);
     await tester.pumpAndSettle();
-    expect(find.text('7 találat'), findsOneWidget);
+    expect(find.text('Feladatok (7)'), findsOneWidget);
   });
 
   testWidgets('címkefelhő: egységes betűméret', (tester) async {
@@ -3509,6 +3655,21 @@ void main() {
     // Az állapot azonnal mentődik.
     final status = find.byKey(const Key('releaseStatus'));
     await tester.ensureVisible(status);
+    await tester.pumpAndSettle();
+    await tester.tap(status);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kiadásra kész').last);
+    await tester.pumpAndSettle();
+    raw = (await db.doc('releases/r1').get()).data()!;
+    expect(raw['status'], 'readyToRelease');
+    // A választóban a „Kiadásra kész” a „Folyamatban” előtt.
+    await tester.tap(status);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text('Kiadásra kész').last).dy,
+      lessThan(tester.getTopLeft(find.text('Folyamatban').last).dy),
+    );
+    await tester.tap(find.text('Kiadásra kész').last);
     await tester.pumpAndSettle();
     await tester.tap(status);
     await tester.pumpAndSettle();

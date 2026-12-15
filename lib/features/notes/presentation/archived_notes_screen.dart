@@ -50,7 +50,6 @@ class ArchivedNotesScreen extends ConsumerWidget {
 
     final notes = async.value ?? const <ProjectNote>[];
     final color = Color(project.colorValue);
-    final wide = Breakpoints.isWide(context);
     return Scaffold(
       appBar: AppBar(
         leading: shellMenuButton(context),
@@ -78,15 +77,10 @@ class ArchivedNotesScreen extends ConsumerWidget {
                 key: const Key('archivedNotesList'),
                 padding: EdgeInsets.fromLTRB(gutter, 8, gutter, 96),
                 children: [
-                  if (wide) const _ArchivedNotesHeader(),
                   for (final n in notes)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
-                      child: _ArchivedNoteRow(
-                        note: n,
-                        color: color,
-                        wide: wide,
-                      ),
+                      child: _ArchivedNoteRow(note: n, color: color),
                     ),
                 ],
               ),
@@ -96,52 +90,16 @@ class ArchivedNotesScreen extends ConsumerWidget {
 }
 
 /// Oszlopszélességek (mint a projektlistában).
-const _colDate = noteListDateWidth;
 const _colActions = noteListMenuWidth;
-
-/// A lista fejléce (csak széles képernyőn).
-class _ArchivedNotesHeader extends StatelessWidget {
-  const _ArchivedNotesHeader();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final style = Theme.of(context).textTheme.labelMedium
-        ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 4, 8),
-      child: Row(
-        children: [
-          const SizedBox(width: 50),
-          Expanded(child: Text(l10n.noteColName, style: style)),
-          SizedBox(
-            width: _colDate,
-            child: Text(l10n.notesColArchived, style: style),
-          ),
-          SizedBox(
-            width: _colDate,
-            child: Text(l10n.projectsColUpdated, style: style),
-          ),
-          const SizedBox(width: _colActions),
-        ],
-      ),
-    );
-  }
-}
 
 /// Egy archivált jegyzet sora: ikon, cím, archiválás és utolsó módosítás
 /// ideje, visszaállítás és végleges törlés. Széles képernyőn oszlopokban,
 /// telefonon alcímben (mint a projektlista sorai).
 class _ArchivedNoteRow extends ConsumerWidget {
-  const _ArchivedNoteRow({
-    required this.note,
-    required this.color,
-    required this.wide,
-  });
+  const _ArchivedNoteRow({required this.note, required this.color});
 
   final ProjectNote note;
   final Color color;
-  final bool wide;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -208,54 +166,35 @@ class _ArchivedNoteRow extends ConsumerWidget {
       ),
     );
 
-    final Widget content;
-    if (wide) {
-      content = Row(
-        children: [
-          icon,
-          const SizedBox(width: 12),
-          Expanded(child: title),
-          SizedBox(
-            width: _colDate,
-            child: Text(archived, style: secondary),
+    // Fejlécek nélkül: az archiválás és az utolsó módosítás a cím alatt.
+    final content = Row(
+      children: [
+        icon,
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              title,
+              const SizedBox(height: 2),
+              Text(
+                '${l10n.notesColArchived}: $archived',
+                style: secondary,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                l10n.noteLastUpdated(updated),
+                style: secondary,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
           ),
-          SizedBox(
-            width: _colDate,
-            child: Text(updated, style: secondary),
-          ),
-          actions,
-        ],
-      );
-    } else {
-      content = Row(
-        children: [
-          icon,
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                title,
-                const SizedBox(height: 2),
-                Text(
-                  '${l10n.notesColArchived}: $archived',
-                  style: secondary,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  l10n.projectsUpdated(updated),
-                  style: secondary,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-          actions,
-        ],
-      );
-    }
+        ),
+        actions,
+      ],
+    );
 
     return Card(
       key: Key('archivedNote-${note.id}'),
